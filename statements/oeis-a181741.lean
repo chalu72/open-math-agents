@@ -20,6 +20,11 @@ Formalization notes.
 * A089633: numbers having no more than one 0 in their binary representation.
 * The two descriptions in the conjecture are read as alternative descriptions of the same
   set, so the statement is the conjunction of the two set equalities.
+* Corrected version (review report 122232). A089633 also contains the numbers 2^t - 2^0 - 1 =
+  2^t - 2, which are even; the only prime among them is 2 (binary 10, one 0). The prime 2 is
+  not of the form 2^t - 2^k - 1 with k >= 1, because those numbers are odd. So the second
+  description is stated for the primes other than 2. Without this exclusion the statement is
+  refuted by p = 2 alone, which says nothing about the conjecture.
 -/
 
 namespace OMA.S_oeis_a181741
@@ -43,7 +48,7 @@ def IsA089633 (m : ℕ) : Prop := zeros m ≤ 1
 
 theorem main :
     {p : ℕ | IsA181741 p} = {p : ℕ | p.Prime} ∩ {m : ℕ | IsA081118 m} ∧
-    {p : ℕ | IsA181741 p} = {p : ℕ | p.Prime} ∩ {m : ℕ | IsA089633 m} := by
+    {p : ℕ | IsA181741 p} = {p : ℕ | p.Prime ∧ p ≠ 2} ∩ {m : ℕ | IsA089633 m} := by
   sorry
 
 end OMA.S_oeis_a181741
