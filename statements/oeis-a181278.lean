@@ -16,6 +16,11 @@ published range n > 3.
 
 Source: https://oeis.org/A181278
 Formalization: @KoaOkano
+
+Corrected statement (review report #143841; the result is flagged in content/open_review.json): the
+recurrence is stated for n > 4 (`sequence (k+5)`), the range in which the g.f. of the same
+conjecture implies it (numerator of degree 4). With the published range n > 3 it fails at n = 4
+(48 against 4*11 + 4*3 - 16*0 = 56). The g.f. conjunct is unchanged.
 -/
 
 namespace OMA.S_oeis_a181278
@@ -38,8 +43,8 @@ def numerator (n : ℕ) : ℤ := if n = 2 then 3 else if n = 3 then -1 else if n
 
 theorem main :
     (∀ n : ℕ, lag 0 n - 4*lag 1 n - 4*lag 2 n + 16*lag 3 n = numerator n) ∧
-    (∀ k : ℕ, sequence (k+4) = 4*sequence (k+3) +
-      4*sequence (k+2) - 16*sequence (k+1)) := by
+    (∀ k : ℕ, sequence (k+5) = 4*sequence (k+4) +
+      4*sequence (k+3) - 16*sequence (k+2)) := by
   sorry
 
 end OMA.S_oeis_a181278
