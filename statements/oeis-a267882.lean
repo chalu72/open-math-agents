@@ -33,6 +33,10 @@ How it is stated:
   series over the rationals with coefficients a(n) / n!, and exp(x) is the formal power series
   PowerSeries.exp.
 * Check against the entry's data: this definition gives 1, 1, 4, 10, 19, 30, 43 for n = 0..6.
+
+Corrected statement (review report #146972): the recurrence is stated for n > 5, the range in which
+the g.f. of the same conjecture implies it (numerator of degree 5). As printed ("for n>2") it fails
+at n = 5. The g.f. and the e.g.f. conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a267882
@@ -56,7 +60,7 @@ def on (t : ℕ) : ℕ := ∑ k ∈ Finset.range (2 * t + 1), if row t ((t : ℤ
 def a (n : ℕ) : ℕ := ∑ t ∈ Finset.range (n + 1), on t
 
 theorem main :
-    (∀ n : ℕ, 2 < n → (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3)) ∧
+    (∀ n : ℕ, 5 < n → (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3)) ∧
     PowerSeries.mk (fun n => (a n : ℤ)) * (1 - X) ^ 3 = 1 - 2 * X + 4 * X ^ 2 - X ^ 5 ∧
     PowerSeries.mk (fun n => (a n : ℚ) / (Nat.factorial n : ℚ)) =
       PowerSeries.exp ℚ * (X ^ 2 + 3 * X - 5) + C (1 / 2 : ℚ) * X ^ 2 + 3 * X + 6 := by
