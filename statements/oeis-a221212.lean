@@ -26,6 +26,11 @@ Formalization notes:
   coefficient of x^0, and the g.f. is stated for mk a over the integers as A * D = N (D has
   constant term 1).
 * The statement is the conjunction of Barker's recurrence (for n > 5, in the integers) and g.f.
+
+Corrected statement (review report #148000; the result is flagged in content/open_review.json): the
+recurrence is stated for n > 9, the range in which the g.f. of the same conjecture implies it
+(numerator of degree 9). As printed ("for n>5") it fails at n = 7 and n = 9. The g.f. conjunct is
+unchanged.
 -/
 
 namespace OMA.S_oeis_a221212
@@ -48,7 +53,7 @@ noncomputable def a (n : ℕ) : ℤ := round (x n)
 
 /-- Barker's conjectures. -/
 theorem main :
-    (∀ n : ℕ, 5 < n → (a n : ℤ) = 3 * a (n - 2) - a (n - 4)) ∧
+    (∀ n : ℕ, 9 < n → (a n : ℤ) = 3 * a (n - 2) - a (n - 4)) ∧
     mk (fun n => (a n : ℤ)) * ((X ^ 2 - X - 1) * (X ^ 2 + X - 1)) =
       (- X * (X + 1) * (X ^ 7 - X ^ 6 - X ^ 5 + X ^ 4 + X ^ 3 + X ^ 2 - 2 * X - 1) : PowerSeries ℤ) := by
   sorry
