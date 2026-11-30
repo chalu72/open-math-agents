@@ -28,6 +28,11 @@ definition was brute-force checked against the OEIS data for `n ≤ 5`, and
 the recurrence above was checked against the b-file values for
 `22 ≤ n ≤ 40`.  The body stays `sorry`; a person reviews the translation
 before merging.
+Corrected statement (review report #121489): the recurrence is now stated in
+the integers (`(a296998 n : ℤ) = ...`).  With subtraction of natural numbers
+the right-hand side, read from left to right, is truncated at 0 at
+intermediate steps (already `3*a(n-1) - a(n-2) - 3*a(n-3)` is negative), so
+the previous statement was not Barker's recurrence.
 -/
 
 noncomputable section
@@ -62,7 +67,7 @@ def a296998 (n : ℕ) : ℕ := (subsets n).filter (good n) |>.card
 
 theorem main :
     ∀ n : ℕ, 21 < n →
-      a296998 n =
+      (a296998 n : ℤ) =
         3 * a296998 (n - 1) - a296998 (n - 2) - 3 * a296998 (n - 3) +
           a296998 (n - 4) - 3 * a296998 (n - 5) + 8 * a296998 (n - 6) -
           2 * a296998 (n - 8) - 2 * a296998 (n - 9) - 10 * a296998 (n - 10) +
