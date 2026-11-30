@@ -17,6 +17,11 @@ would also involve a(0) at n = 2).
 Definition: M(n) has the entries min(i, j) for 1 ≤ i, j ≤ n; with the indices i, j : Fin n counted
 from 0 the entry is min(i+1, j+1). M(n) is invertible (det M(n) = 1); M(n)^(-4) is taken as the
 fourth power of the inverse matrix (Matrix.inv over ℚ), which is also the inverse of M(n)^4.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated
+for n ≥ 4, the range in which the g.f. of the same conjecture implies it (numerator of degree 3).
+As printed it fails at n = 3 (a(3) = 117, while 2*47 - 1 = 93). The g.f. conjunct and the values
+a(1) = 1, a(2) = 47 are unchanged.
 -/
 
 namespace OMA.S_oeis_a114646
@@ -32,7 +37,7 @@ noncomputable def a (n : ℕ) : ℚ := Matrix.trace ((M n)⁻¹ ^ 4)
 a(1) = 1, a(2) = 47. -/
 theorem main : PowerSeries.mk a * (1 - PowerSeries.X) ^ 2 =
       PowerSeries.X * (1 + 45 * PowerSeries.X + 24 * PowerSeries.X ^ 2) ∧
-    (a 1 = 1 ∧ a 2 = 47 ∧ ∀ n : ℕ, 3 ≤ n → a n = 2 * a (n - 1) - a (n - 2)) := by
+    (a 1 = 1 ∧ a 2 = 47 ∧ ∀ n : ℕ, 4 ≤ n → a n = 2 * a (n - 1) - a (n - 2)) := by
   sorry
 
 end OMA.S_oeis_a114646
