@@ -16,6 +16,11 @@ Conjectures listed in the entry, stated below as one conjunction:
 Conventions (as in the merged statement of the sibling entry A266838): at time n the list represents sites
 -n through n on the integer line, both infinite tails carry the evolving background value, and the row is
 read left to right in base 2 (most significant digit first). Offset 0.
+
+Corrected statement (the result is flagged in content/open_review.json): Keller's odd-index formula
+is stated for odd n > 3 (that is, n ≥ 5), the range in which it holds; as printed ("for odd
+n > 2") it fails at n = 3 (a(3) = 97, the formula gives 193/2), as the status line above says.
+The recurrence for n > 9, the g.f. and the even-index formula are unchanged.
 -/
 
 namespace OMA.S_oeis_a266839
@@ -46,7 +51,7 @@ open PowerSeries in
 theorem main :
     (∀ n : ℕ, 9 < n → (a n : ℚ) = 25 * a (n - 2) - 152 * a (n - 4) + 128 * a (n - 6)) ∧
     (PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 8 * X ^ 2) : PowerSeries ℚ) = 1 + 4 * X - 15 * X ^ 2 - 3 * X ^ 3 - 6 * X ^ 4 - 14 * X ^ 5 - 172 * X ^ 6 - 28 * X ^ 7 + 192 * X ^ 8 - 64 * X ^ 9) ∧
-    (∀ n : ℕ, 2 < n → Odd n → (a n : ℚ) = 2 * 4 ^ n - 61 * 8 ^ (⌊((n : ℚ) / 2)⌋).toNat / 16 - 1) ∧
+    (∀ n : ℕ, 3 < n → Odd n → (a n : ℚ) = 2 * 4 ^ n - 61 * 8 ^ (⌊((n : ℚ) / 2)⌋).toNat / 16 - 1) ∧
     (∀ n : ℕ, 3 < n → Even n → (a n : ℚ) = 23 * 8 ^ (n / 2) / 16) := by
   sorry
 
