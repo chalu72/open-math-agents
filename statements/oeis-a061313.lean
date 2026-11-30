@@ -18,6 +18,10 @@ when the current quotient is integral. Its single term at 1/1 is 1.
 Sources: OEIS A061313, A007305, A007306. The related statement in
 Left to Solve PR 38892 uses the same interior indices and the same
 continued fraction for the length question A008687.
+
+Corrected statement (review report #145774): the identity is stated for n ≥ 2. Index 1 is the
+endpoint 1/1, which is not a fraction of the tree: its continued fraction is the single term 1,
+while a(1)+2 = 2. The fractions of the tree (strictly between 0 and 1) start at index 2.
 -/
 
 namespace OMA.S_oeis_a061313
@@ -52,7 +56,7 @@ decreasing_by
   have hh := Nat.mod_lt p (Nat.pos_of_ne_zero h)
   omega
 
-theorem main : ∀ n : ℕ, 1≤n → hirzSum (sbFrac n).1 (sbFrac n).2=steps n+2 := by
+theorem main : ∀ n : ℕ, 2≤n → hirzSum (sbFrac n).1 (sbFrac n).2=steps n+2 := by
   sorry
 
 end OMA.S_oeis_a061313
