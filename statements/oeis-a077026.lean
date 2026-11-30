@@ -21,6 +21,10 @@ Conventions: offset 1 as in OEIS, so `n ≥ 1`. The summand of `a(n)` is
 `mod` is `Int.emod`, which for a positive modulus is the usual nonnegative remainder; in the
 conjecture `|n-k| = n-k > 0` for `1 ≤ k ≤ n-1`. For `n = 1` the sum `Sum_{k=1..n-1}` is
 empty (`Finset.Icc 1 0`).
+
+Corrected statement: the right-hand side has + 1. The maintainers' review (content/open_review.json,
+flagged) records that the formula as typed stops at k = n-1 while the k = n term of a(n) is always 1,
+so the two sides differ by exactly 1 for every n.
 -/
 
 namespace OMA.S_oeis_a077026
@@ -35,7 +39,7 @@ def f (x y : ℤ) : ℤ :=
 
 /-- For every `n ≥ 1`, `a(n) = Sum_{k=1..n-1} (1 - f(n,k))`. -/
 theorem main :
-    ∀ n : ℕ, 1 ≤ n → a n = ∑ k ∈ Finset.Icc 1 (n - 1), (1 - f (n : ℤ) (k : ℤ)) := by
+    ∀ n : ℕ, 1 ≤ n → a n = (∑ k ∈ Finset.Icc 1 (n - 1), (1 - f (n : ℤ) (k : ℤ))) + 1 := by
   sorry
 
 end OMA.S_oeis_a077026
