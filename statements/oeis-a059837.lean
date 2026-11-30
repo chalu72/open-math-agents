@@ -10,13 +10,17 @@ where a(n-2)=a(1). The zero-offset interpretation can be checked separately.
 
 Source: https://oeis.org/A059837 (R. J. Mathar's conjecture)
 Credit: @KoaOkano
+
+Corrected statement: n = t + 2, i.e. the recurrence is read with the terms indexed from 0
+(a(n) = n! * binomial(n, floor(n/2))). The maintainers' review (content/open_review.json, flagged)
+records that Mathar's recurrence holds in that indexing and fails at every index with offset 1.
 -/
 
 namespace OMA.S_oeis_a059837
 
 def diagonal (j : ℕ) : ℤ := (j.factorial : ℤ)*(j.choose (j/2) : ℤ)
 
-theorem main : ∀ t : ℕ, let n : ℤ := (t : ℤ)+3;
+theorem main : ∀ t : ℕ, let n : ℤ := (t : ℤ)+2;
     (n+1)*diagonal (t+2) - 2*n*diagonal (t+1) - 4*n*(n-1)^2*diagonal t = 0 := by
   sorry
 
