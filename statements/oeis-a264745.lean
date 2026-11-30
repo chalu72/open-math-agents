@@ -16,6 +16,10 @@ X * ∑_{j >= 0} A(n,j+1) X^j. The conjecture is stated literally, for every n >
 formal power series over ℚ after multiplication by the denominator 1 - A001566(n) X + X^2
 (whose constant term is 1):
   (X * ∑_j A(n,j+1) X^j) * (1 - A001566(n) X + X^2) = X * (F(2^(n-1)+1) - F(2^(n-1)-1) X).
+
+Corrected statement: the denominator has A001566(n-1), not A001566(n). The maintainers' review
+(content/open_review.json, flagged 2026-11-28) records that the printed index is off by one: row 1
+is F(2k) = 1, 3, 8, 21, ... with g.f. x/(1 - 3x + x^2), and 3 = A001566(0).
 -/
 
 namespace OMA.S_oeis_a264745
@@ -28,10 +32,11 @@ def A001566 : ℕ → ℤ
   | 0 => 3
   | (n + 1) => A001566 n ^ 2 - 2
 
-/-- The conjectured g.f. of row n of A264745, for every n >= 1, as printed in the entry. -/
+/-- The conjectured g.f. of row n of A264745, for every n >= 1, with the index of A001566 corrected
+(A001566 has offset 0, so the denominator of row n has A001566(n-1) = Lucas(2^n)). -/
 theorem main : ∀ n : ℕ, 1 ≤ n →
     PowerSeries.X * PowerSeries.mk (fun j => (A n (j + 1) : ℚ)) *
-        (1 - (PowerSeries.C : ℚ →+* PowerSeries ℚ) (A001566 n : ℚ) * PowerSeries.X +
+        (1 - (PowerSeries.C : ℚ →+* PowerSeries ℚ) (A001566 (n - 1) : ℚ) * PowerSeries.X +
           PowerSeries.X ^ 2) =
       PowerSeries.X * ((PowerSeries.C : ℚ →+* PowerSeries ℚ) (Nat.fib (2 ^ (n - 1) + 1) : ℚ) -
         (PowerSeries.C : ℚ →+* PowerSeries ℚ) (Nat.fib (2 ^ (n - 1) - 1) : ℚ) *
