@@ -14,6 +14,11 @@ Initially only the origin is ON. On the whole integer plane, bit c+2s of the rul
 next state, where c is the central bit and s counts the four orthogonal ON neighbors.
 At stage t the count is restricted to the square [-t,t]². Use the count at stage n.
 The sequence starts at n = 0. Generating functions are ordinary formal power series.
+
+Corrected statement (review report #148247; the result is flagged in content/open_review.json): the recurrence is stated for n > 5, the range
+in which the g.f. of the same conjecture implies it (numerator of degree 5). As printed ("for
+n>3") it fails at n = 5 (a(5) = 112, the recurrence gives 116). The closed forms and the g.f. are
+unchanged.
 -/
 
 namespace OMA.S_oeis_a273309
@@ -39,7 +44,7 @@ theorem main :
     (∀ n : ℕ, 1 < n → (a n : ℚ) = (-15 + (-1) ^ n + 8 * (n : ℚ) + 8 * (n : ℚ) ^ 2) / 2) ∧
     (∀ n : ℕ, 1 < n → n % 2 = 0 → a n = 4 * (n : ℤ) ^ 2 + 4 * (n : ℤ) - 7) ∧
     (∀ n : ℕ, 1 < n → n % 2 = 1 → a n = 4 * (n : ℤ) ^ 2 + 4 * (n : ℤ) - 8) ∧
-    (∀ n : ℕ, 3 < n → a n = 2 * a (n - 1) - 2 * a (n - 3) + a (n - 4)) ∧
+    (∀ n : ℕ, 5 < n → a n = 2 * a (n - 1) - 2 * a (n - 3) + a (n - 4)) ∧
     (PowerSeries.mk a * ((1 - X) ^ 3 * (1 + X)) =
       1 + 2 * X + 9 * X ^ 2 + 8 * X ^ 3 - 4 * X ^ 5) := by
   sorry
