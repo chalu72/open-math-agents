@@ -22,6 +22,10 @@ Formalization notes:
   sum of 2^j over the pairs (k, j) with 2^k * (2j+1) = n + 1; both k and j are at most n + 1,
   which gives the finite double sum `b`.
 * The identity is stated for every n >= 1 (the offset of A274139), in ℕ.
+
+Corrected statement (review report #149106): the relation is stated with b (n - 1). A274139 has
+offset 1 and A082392 offset 0; as printed (A082392(n)) the relation fails from n = 2 on, while
+a(n) = 2*A082392(n-1)^2 holds for all n >= 1.
 -/
 
 namespace OMA.S_oeis_a274139
@@ -39,7 +43,7 @@ def b (n : ℕ) : ℕ :=
     if 2 ^ k * (2 * j + 1) = n + 1 then 2 ^ j else 0
 
 /-- The formula recorded (as a conjecture) in A274139: a(n) = 2*A082392(n)^2 for n >= 1. -/
-theorem main : ∀ n : ℕ, 1 ≤ n → a n = 2 * b n ^ 2 := by
+theorem main : ∀ n : ℕ, 1 ≤ n → a n = 2 * b (n - 1) ^ 2 := by
   sorry
 
 end OMA.S_oeis_a274139
