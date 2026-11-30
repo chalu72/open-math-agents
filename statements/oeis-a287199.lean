@@ -17,6 +17,11 @@ Formalization notes:
 * `%N` and all OEIS terms `1, 3, 4, 3, 16, 15, 64, 63, ...` read the diagonal cells
   `(0, 0)..(n, n)` in base 2 with the origin most significant (the last line of `%t` is a
   copy-paste x-axis typo).
+
+Corrected statement (the result is flagged in content/open_review.json): the odd closed form is stated for odd n > 1 (at n = 1 it gives 0,
+while a(1) = 3), and the recurrence for n > 5, the range in which the g.f. of the same conjecture
+implies it (numerator of degree 5; as printed, "for n>3", it fails at n = 5). The g.f. and the even
+closed form are unchanged.
 -/
 
 namespace OMA.S_oeis_a287199
@@ -42,8 +47,8 @@ theorem main :
     PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X)) =
       1 + 3 * X - X ^ 2 - 12 * X ^ 3 + 12 * X ^ 5 ∧
     (∀ n : ℕ, 1 < n → n % 2 = 0 → a n = 2 ^ n) ∧
-    (∀ n : ℕ, n % 2 = 1 → a n = 2 ^ (n - 1) - 1) ∧
-    (∀ n : ℕ, 3 < n → (a n : ℤ) = 5 * a (n - 2) - 4 * a (n - 4)) := by
+    (∀ n : ℕ, 1 < n → n % 2 = 1 → a n = 2 ^ (n - 1) - 1) ∧
+    (∀ n : ℕ, 5 < n → (a n : ℤ) = 5 * a (n - 2) - 4 * a (n - 4)) := by
   sorry
 
 end OMA.S_oeis_a287199
