@@ -28,6 +28,10 @@ Conventions:
 * The trace of the 2nd exterior power is written as the sum of all principal minors of size 2,
   `∑_{i < j} (M i i * M j j - M i j * M j i)` (the third equivalent form in the comment).
 * `a n` is computed in `ℤ`; the division by 6 is exact.
+
+Corrected statement: the left-hand side is a(n - 1). The header above and the maintainers' review
+(content/open_review.json, flagged) both record that the printed comment has an index shift and that
+|e2(M(n))| = a(n-1) holds numerically; this version states the shifted identity for all n > 1.
 -/
 
 namespace OMA.S_oeis_a330700
@@ -46,8 +50,8 @@ def M (n : ℕ) : Matrix (Fin n) (Fin n) ℤ :=
 def e2 {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ) : ℤ :=
   ∑ i : Fin n, ∑ j : Fin n, if i < j then A i i * A j j - A i j * A j i else 0
 
-/-- The conjecture as printed: for `n > 1`, `a(n) = |e2(M(n))|`. It is false (`n = 2`). -/
-theorem main : ∀ n : ℕ, 1 < n → a n = |e2 (M n)| := by
+/-- The corrected (shifted) statement: for `n > 1`, `a(n - 1) = |e2(M(n))|`. -/
+theorem main : ∀ n : ℕ, 1 < n → a (n - 1) = |e2 (M n)| := by
   sorry
 
 end OMA.S_oeis_a330700
