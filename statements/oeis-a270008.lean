@@ -16,6 +16,11 @@ next state, where c is the central bit and s counts the four orthogonal ON neigh
 At stage t the count is restricted to the square [-t,t]². Sum the counts from stage zero through
 n inclusive. The recurrence uses n ≥ 7, the domain where all seven preceding terms exist.
 The sequence starts at n = 0. Generating functions are ordinary formal power series.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 7, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 7). The entry prints it with no range; for
+n > 6 it fails at n = 7 (a(7) = 404, the recurrence gives 403). The closed forms and the g.f. are
+unchanged.
 -/
 
 namespace OMA.S_oeis_a270008
@@ -42,7 +47,7 @@ theorem main :
       * (n : ℚ) ^ 2 + 8 * (n : ℚ) ^ 3) / 12) ∧
     (∀ n : ℕ, 0 < n → n % 2 = 0 → (a n : ℚ) = (4 * (n : ℚ) ^ 3 + 6 * (n : ℚ) ^ 2 - (n : ℚ)) / 6) ∧
     (∀ n : ℕ, 0 < n → n % 2 = 1 → (a n : ℚ) = (4 * (n : ℚ) ^ 3 + 18 * (n : ℚ) ^ 2 + 23 * (n : ℚ) + 9) / 6) ∧
-    (∀ n : ℕ, 6 < n → a n = a (n - 1) + 3 * a (n - 2) - 3 * a (n - 3) - 3 * a (n - 4) + 3 * a (n - 5) + a (n
+    (∀ n : ℕ, 7 < n → a n = a (n - 1) + 3 * a (n - 2) - 3 * a (n - 3) - 3 * a (n - 4) + 3 * a (n - 5) + a (n
       - 6) - a (n - 7)) ∧
     (PowerSeries.mk a * ((1 - X) ^ 4 * (1 + X) ^ 3) =
       1 + 8 * X - 3 * X ^ 2 + 25 * X ^ 3 + 3 * X ^ 4 - 2 * X ^ 5 - X ^ 6 + X ^ 7) := by
