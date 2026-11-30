@@ -23,6 +23,11 @@ Formalization notes:
 * With offset 1 the generating function is `A(x) = Sum_(n >= 1) a(n) x^n`; since the denominator
   has constant term 1, `A = N/D` is stated as `A * D = N` in the formal power series ring over
   the integers.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated
+for n > 9, the range in which the g.f. of the same conjecture implies it (numerator of degree 9).
+As printed ("for n>3") it fails at n = 5, 8 and 9. The closed form for n > 6 and the g.f. conjunct
+are unchanged.
 -/
 
 namespace OMA.S_oeis_a276706
@@ -42,7 +47,7 @@ noncomputable def a (n : ℕ) : ℕ := Nat.nth IsRecord (n - 1)
 
 /-- The conjectured recurrence, closed form and generating function. -/
 theorem main :
-    (∀ n : ℕ, 3 < n → (a n : ℤ) = a (n - 1) + a (n - 2) - a (n - 3)) ∧
+    (∀ n : ℕ, 9 < n → (a n : ℤ) = a (n - 1) + a (n - 2) - a (n - 3)) ∧
     (∀ n : ℕ, 6 < n → 2 * (a n : ℤ) = 6 * n - 27 - (-1) ^ n) ∧
     mk (fun n => if n = 0 then 0 else (a n : ℤ)) * ((1 - X) ^ 2 * (1 + X)) =
       (X * (1 + X + X ^ 2 - X ^ 4 + X ^ 7 + 3 * X ^ 8) : PowerSeries ℤ) := by
