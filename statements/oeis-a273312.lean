@@ -16,6 +16,11 @@ next state, where c is the central bit and s counts the four orthogonal ON neigh
 At stage t the count is restricted to the square [-t,t]². Take the count at stage n+1 minus the
 count at n.
 The sequence starts at n = 0. Generating functions are ordinary formal power series.
+
+Corrected statement (review report #148258; the result is flagged in content/open_review.json): the recurrence is stated for n > 4, the range
+in which the g.f. of the same conjecture implies it (numerator of degree 4). As printed ("for
+n>2") it fails at n = 4 (a(4) = 39, the recurrence gives 43). The closed forms and the g.f. are
+unchanged.
 -/
 
 namespace OMA.S_oeis_a273312
@@ -41,7 +46,7 @@ theorem main :
     (∀ n : ℕ, 1 < n → a n = 8 - (-1) ^ n + 8 * (n : ℤ)) ∧
     (∀ n : ℕ, 1 < n → n % 2 = 0 → a n = 8 * (n : ℤ) + 7) ∧
     (∀ n : ℕ, 1 < n → n % 2 = 1 → a n = 8 * (n : ℤ) + 9) ∧
-    (∀ n : ℕ, 2 < n → a n = a (n - 1) + a (n - 2) - a (n - 3)) ∧
+    (∀ n : ℕ, 4 < n → a n = a (n - 1) + a (n - 2) - a (n - 3)) ∧
     (PowerSeries.mk a * ((1 - X) ^ 2 * (1 + X)) =
       3 + 10 * X + 7 * X ^ 2 - 4 * X ^ 4) := by
   sorry
