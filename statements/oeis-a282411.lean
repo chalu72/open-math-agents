@@ -26,6 +26,10 @@ Modeling notes:
   most significant, matching FromDigits[..., 10] in the entries' Mathematica programs.
 * Since 2 divides 1 + (-1)^n and 9 divides 10^(1+n) - 1 for every n, integer division by 18 over
   Z is exact.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 5, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 5). As printed ("for n>3") it fails at n = 5.
+All other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a282411
@@ -55,7 +59,7 @@ def A279118 (n : ℕ) : ℕ := xaxisLeft10 209 n
 /-- Barker's and Mathar's conjectures for A282411. -/
 theorem main :
     (∀ n : ℕ, 1 < n → (a n : ℤ) = (1 + (-1 : ℤ) ^ n) * (10 ^ (1 + n) - 1) / 18) ∧
-    (∀ n : ℕ, 3 < n → (a n : ℤ) = 101 * a (n - 2) - 100 * a (n - 4)) ∧
+    (∀ n : ℕ, 5 < n → (a n : ℤ) = 101 * a (n - 2) - 100 * a (n - 4)) ∧
     PowerSeries.mk (fun n => (a n : ℤ)) *
       ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X)) =
       1 + X + 10 * X ^ 2 - 101 * X ^ 3 + 100 * X ^ 5 ∧
