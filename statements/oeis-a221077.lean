@@ -23,6 +23,10 @@ Reading: for every prime `p` (no prime is excluded in the text), the residues of
 `a(n + (p - 1)) ≡ a(n) (mod p)` for all `n >= 1`. This only asks that `p - 1` be a period
 (not necessarily the least one), which is implied by any stronger reading, as in the
 formalization of the sibling oeis-a221078.
+
+Corrected statement (review report #115694): the prime 2 is excluded (`p ≠ 2`). For `p = 2`
+the period `p - 1 = 1` would make all `a(n)`, `n >= 1`, of the same parity, which the first two
+terms `a(1) = 1`, `a(2) = 8` contradict; for the odd primes the conjecture holds.
 -/
 
 namespace OMA.S_oeis_a221077
@@ -43,7 +47,7 @@ def a (n : ℕ) : ℤ :=
   ∑ m ∈ Finset.range (n + 1), (m : ℤ) ^ n * tanhPowCoeff m n
 
 theorem main :
-    ∀ p n : ℕ, p.Prime → 1 ≤ n → a (n + (p - 1)) ≡ a n [ZMOD p] := by
+    ∀ p n : ℕ, p.Prime → p ≠ 2 → 1 ≤ n → a (n + (p - 1)) ≡ a n [ZMOD p] := by
   sorry
 
 end OMA.S_oeis_a221077
