@@ -29,6 +29,10 @@ Formalization notes:
   power series ring over the integers.
 * Controls: the definition gives 1, 11, 11, 1111, 110, 111111, 1100, 11111111 for n = 0..7 (the entry's data, checked by direct
   simulation).
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 12, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 12). As printed ("for n>6") it fails at
+n = 8, 10 and 12. The g.f. conjunct is unchanged.
 -/
 
 namespace OMA.S_oeis_a284940
@@ -51,7 +55,7 @@ def a (n : ℕ) : ℕ :=
 
 /-- Barker's conjectures. -/
 theorem main :
-    (∀ n : ℕ, 6 < n → (a n : ℤ) = 111 * a (n - 2) - 1110 * a (n - 4) + 1000 * a (n - 6)) ∧
+    (∀ n : ℕ, 12 < n → (a n : ℤ) = 111 * a (n - 2) - 1110 * a (n - 4) + 1000 * a (n - 6)) ∧
     mk (fun n => (a n : ℤ)) * ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 - 10 * X ^ 2)) =
       (1 + 11 * X - 100 * X ^ 2 - 110 * X ^ 3 - X ^ 4 + 100 * X ^ 6 + 110 * X ^ 8 - 11100 * X ^ 10 + 10000 * X ^ 12 : PowerSeries ℤ) := by
   sorry
