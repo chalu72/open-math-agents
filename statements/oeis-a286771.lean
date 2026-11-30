@@ -18,6 +18,10 @@ Formalization notes:
   `(0, 0), (1, 1), ..., (n, n)` in base 10 with the origin most significant (the last line of `%t`
   is a copy-paste x-axis typo).
 * `10^n - 1` is divisible by `9` for every `n`, so `/ 9` is exact.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 6, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 6). As printed ("for n>4") it fails at n = 6
+(a(6) = 1000000, the recurrence gives 1010000). The g.f. and the two closed forms are unchanged.
 -/
 
 namespace OMA.S_oeis_a286771
@@ -44,7 +48,7 @@ theorem main :
       1 + X - 101 * X ^ 2 + 10 * X ^ 3 + 10100 * X ^ 4 - 10000 * X ^ 6 ∧
     (∀ n : ℕ, 2 < n → n % 2 = 0 → a n = 10 ^ n) ∧
     (∀ n : ℕ, 2 < n → n % 2 = 1 → a n = (10 ^ n - 1) / 9) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = 101 * a (n - 2) - 100 * a (n - 4)) := by
+    (∀ n : ℕ, 6 < n → (a n : ℤ) = 101 * a (n - 2) - 100 * a (n - 4)) := by
   sorry
 
 end OMA.S_oeis_a286771
