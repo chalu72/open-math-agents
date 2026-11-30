@@ -11,6 +11,10 @@ positive indices used in the conjecture.
 
 Sources: https://oeis.org/A126726 and https://oeis.org/A190568
 Formalization: @ecirak42.
+
+Corrected statement (review report #148335): the relation is stated with A190568(n-1), for n > 1.
+A190568 has offset -1; as printed (A190568(n), n > 0) the relation fails at n = 2, while with the
+index n - 1 it reproduces the data of A126726 from a(2) on.
 -/
 
 namespace OMA.S_oeis_a126726
@@ -29,8 +33,8 @@ def betweenPowers (n : Nat) : Nat :=
   Nat.sqrt (2 ^ (n + 1)) - Nat.sqrt (2 ^ n)
 
 theorem main :
-    ∀ n : Nat, 0 < n →
-      (squareCount n : Int) = (betweenPowers n : Int) - (-1 : Int) ^ n := by
+    ∀ n : Nat, 1 < n →
+      (squareCount n : Int) = (betweenPowers (n - 1) : Int) - (-1 : Int) ^ n := by
   sorry
 
 end OMA.S_oeis_a126726
