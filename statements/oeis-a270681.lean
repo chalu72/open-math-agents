@@ -20,6 +20,10 @@ all-OFF background, and the rule is applied to every cell at each step: the new 
 c + 2s of the code, where c is its old value and s the number of ON cells among its four neighbours.
 Offset 0: a(n) is the number of ON cells in the square [-n, n] x [-n, n] after n steps.
 The definition below reproduces every term listed in the OEIS entry.
+
+Corrected statement: the recurrence is stated for n > 6, the range in which the g.f.
+of the same conjecture implies it. As printed ("for n>4") it fails at n = 6. All other
+conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a270681
@@ -43,7 +47,7 @@ theorem main :
     (∀ n : ℕ, 1 < n → (a n : ℚ) = 3 / 2 * (-1 + (-1) ^ n) - (-5 + (-1) ^ n) * n + n ^ 2) ∧
     (∀ n : ℕ, 1 < n → Even n → (a n : ℚ) = n ^ 2 + 4 * n) ∧
     (∀ n : ℕ, 1 < n → Odd n → (a n : ℚ) = n ^ 2 + 6 * n - 3) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℚ) = a (n - 1) + 2 * a (n - 2) - 2 * a (n - 3) - a (n - 4) + a (n - 5)) ∧
+    (∀ n : ℕ, 6 < n → (a n : ℚ) = a (n - 1) + 2 * a (n - 2) - 2 * a (n - 3) - a (n - 4) + a (n - 5)) ∧
     (PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X)^3 * (1 + X)^2 : PowerSeries ℚ) = 1 + 4 * X + 5 * X ^ 2 + 4 * X ^ 3 - 5 * X ^ 4 - X ^ 6) := by
   sorry
 
