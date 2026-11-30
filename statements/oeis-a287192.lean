@@ -27,6 +27,10 @@ Modeling notes:
   significant (the last line of %t in the OEIS entry extracts an x-axis row in base 10 instead).
 * The generating function identity A(x) = N(x)/D(x) is stated as A(x) * D(x) = N(x) in
   PowerSeries Z since D(0) = 1; the recurrence is stated over Z.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 6, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 6). As printed ("for n>4") it fails at n = 6
+(a(6) = 3, while 5*a(4) - 4*a(2) = 15). The g.f. and the two closed forms are unchanged.
 -/
 
 namespace OMA.S_oeis_a287192
@@ -53,7 +57,7 @@ theorem main :
       1 + 2 * X - 5 * X ^ 2 + 4 * X ^ 3 + 7 * X ^ 4 - 12 * X ^ 6 ∧
     (∀ n : ℕ, 2 < n → n % 2 = 0 → a n = 3) ∧
     (∀ n : ℕ, 2 < n → n % 2 = 1 → a n = 2 * (2 ^ n - 1)) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = 5 * a (n - 2) - 4 * a (n - 4)) := by
+    (∀ n : ℕ, 6 < n → (a n : ℤ) = 5 * a (n - 2) - 4 * a (n - 4)) := by
   sorry
 
 end OMA.S_oeis_a287192
