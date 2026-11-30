@@ -20,8 +20,12 @@ Formalization notes:
 * The recurrence is stated in the integers. Since the denominator of the generating function
   has constant term 1, the identity A(x) = N/D for A(x) = Sum_(n >= 0) a(n) x^n is stated as
   A * D = N in the formal power series ring over the integers.
-* The recurrence is stated with the range n > 5 given in the entry.
+* The entry prints the range n > 5 for the recurrence; see the correction below.
 * Controls from the entry: a(0..9) = 0, 3, 1, 4, 0, 6, 4, 7, 2, 7.
+
+Corrected statement (review report #141758): the recurrence is stated for n > 9, the range in
+which the g.f. of the same conjecture implies it (numerator of degree 9, denominator
+1 - x - x^4 + x^5). As printed ("for n>5") it holds at n = 6, 7 and fails at n = 8, 9.
 -/
 
 namespace OMA.S_oeis_a267187
@@ -40,7 +44,7 @@ def a (n : ℕ) : ℕ := T n 4
 
 /-- Barker's recurrence and generating function. -/
 theorem main :
-    (∀ n : ℕ, 5 < n → (a n : ℤ) = a (n - 1) + a (n - 4) - a (n - 5)) ∧
+    (∀ n : ℕ, 9 < n → (a n : ℤ) = a (n - 1) + a (n - 4) - a (n - 5)) ∧
     mk (fun n => (a n : ℤ)) * ((1 - X) ^ 2 * (1 + X) * (1 + X ^ 2)) =
       (X * (3 - 2 * X + 3 * X ^ 2 - 4 * X ^ 3 + 3 * X ^ 4 - X ^ 7 - X ^ 8) : PowerSeries ℤ) := by
   sorry
