@@ -11,6 +11,11 @@ The finite word stores sites -n through n from left to right; the separate bit
 represents both infinite uniform tails and is updated by the same rule.
 Count the indicated colour in the displayed window at time n.
 The ordinary generating function is stated after clearing its unit-constant denominator.
+
+Corrected statement (review report #143876; the result is flagged in content/open_review.json): the
+recurrence is stated for n > 12, the range in which the g.f. of the same conjecture implies it
+(numerator of degree 12). As printed ("for n>11") it fails at n = 12 (a(12) = 19, while
+a(10) + a(8) - a(6) = 13 + 11 - 6 = 18). The g.f. conjunct is unchanged.
 -/
 
 namespace OMA.S_oeis_a267160
@@ -33,7 +38,7 @@ def a (n : ℕ) : ℕ := (row n).2.count false
 
 open PowerSeries in
 theorem main :
-    (∀ n : ℕ, 11 < n → (a n : ℚ) = (a (n - 2) : ℚ) + (a (n - 4) : ℚ) - (a (n - 6) : ℚ)) ∧
+    (∀ n : ℕ, 12 < n → (a n : ℚ) = (a (n - 2) : ℚ) + (a (n - 4) : ℚ) - (a (n - 6) : ℚ)) ∧
     (PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) ^ 2 * (1 + X) ^ 2 * (1 + X ^ 2)) =
       X * (2 + 2 * X + X ^ 3 - X ^ 4 + X ^ 5 - X ^ 6 + 4 * X ^ 7 + X ^ 8 - X ^ 9 - X ^ 10 + X ^ 11)) := by sorry
 
