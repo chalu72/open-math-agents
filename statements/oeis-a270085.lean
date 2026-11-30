@@ -20,6 +20,10 @@ and the rule is applied to every cell at each step: the new value of a cell is b
 c is its old value and s the number of ON cells among its four neighbours. `onCount 65 t` is the number of ON
 cells in the square [-t, t] x [-t, t] after t steps (the n-th term of A269782). Offset 0.
 The definition below reproduces every term listed in the OEIS entry.
+
+Corrected statement: the recurrence is stated for n > 10, the range in which the g.f. of the same
+conjecture implies it (numerator of degree 10). As printed ("for n>8") it fails at n = 10. The
+closed forms and the g.f. conjunct are unchanged.
 -/
 
 namespace OMA.S_oeis_a270085
@@ -44,7 +48,7 @@ theorem main :
     (∀ n : ℕ, 3 < n → (a n : ℚ) = 1 / 4 * (-45 + (-1) ^ n) + (35 * n) / 6 - (-1 + (-1) ^ n) * n ^ 2 + (2 * n ^ 3) / 3) ∧
     (∀ n : ℕ, 3 < n → Even n → (a n : ℚ) = (4 * n ^ 3 + 35 * n - 66) / 6) ∧
     (∀ n : ℕ, 3 < n → Odd n → (a n : ℚ) = (4 * n ^ 3 + 12 * n ^ 2 + 35 * n - 69) / 6) ∧
-    (∀ n : ℕ, 8 < n → (a n : ℚ) = a (n - 1) + 3 * a (n - 2) - 3 * a (n - 3) - 3 * a (n - 4) + 3 * a (n - 5) + a (n - 6) - a (n - 7)) ∧
+    (∀ n : ℕ, 10 < n → (a n : ℚ) = a (n - 1) + 3 * a (n - 2) - 3 * a (n - 3) - 3 * a (n - 4) + 3 * a (n - 5) + a (n - 6) - a (n - 7)) ∧
     (PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X)^4 * (1 + X)^3 : PowerSeries ℚ) = 1 + 4 * X + 2 * X ^ 2 + 24 * X ^ 3 - 3 * X ^ 4 + 4 * X ^ 6 + 4 * X ^ 7 - 8 * X ^ 8 + 4 * X ^ 10) := by
   sorry
 
