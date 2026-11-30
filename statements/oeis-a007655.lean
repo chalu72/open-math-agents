@@ -28,6 +28,11 @@ Reading of the source (all offsets are the current OEIS offsets):
   the Chebyshev polynomial of the first kind.
 * The three identities are asserted for every `n ≥ 1` (for `n = 0` the term `A046184(0)` does
   not exist). The statement is the conjunction of the three identities, over the integers.
+
+Corrected statement (review report #116878): the index of A098301 is lowered by one,
+`A098301(n)` and `A098301(2n)` in place of `A098301(n+1)` and `A098301(2n+1)`. Dement's lines
+date from 2004; with the present offset 0 of A098301 (0, 1, 16, 225, ...) they are true in this
+form on all the data (e.g. (4*a(3))^2 = 56^2 = 3136 = A098301(4)), and false as printed.
 -/
 
 namespace OMA.S_oeis_a007655
@@ -60,9 +65,9 @@ noncomputable def A098301 (n : ℕ) : ℤ :=
 
 theorem main :
     ∀ n : ℕ, 1 ≤ n →
-      (4 * (A007655 (n + 1) : ℤ) + A046184 n = A055793 (n + 2) + A098301 (n + 1)) ∧
-      (4 * (A007655 (n + 1) : ℤ) + A098301 (n + 1) + A055793 (n + 2) = A046184 (n + 1)) ∧
-      ((4 * (A007655 (n + 1) : ℤ)) ^ 2 = A098301 (2 * n + 1)) := by
+      (4 * (A007655 (n + 1) : ℤ) + A046184 n = A055793 (n + 2) + A098301 n) ∧
+      (4 * (A007655 (n + 1) : ℤ) + A098301 n + A055793 (n + 2) = A046184 (n + 1)) ∧
+      ((4 * (A007655 (n + 1) : ℤ)) ^ 2 = A098301 (2 * n)) := by
   sorry
 
 end OMA.S_oeis_a007655
