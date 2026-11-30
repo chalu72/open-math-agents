@@ -27,6 +27,10 @@ Formalization notes:
 * Remark: since a(2), a(3), a(4) = 4, 7, 9 and 2*7 - 4 = 10, the recurrence as printed fails at
   n = 4 (the g.f., whose numerator has degree 4, gives it only for n > 4). The statement keeps the
   range the entry prints.
+
+Corrected statement (review report #143883): the recurrence is stated for n > 4, the range in which
+the g.f. of the same conjecture implies it (numerator of degree 4). As printed ("for n>2") it fails
+at n = 4.
 -/
 
 namespace OMA.S_oeis_a267873
@@ -54,7 +58,7 @@ noncomputable def A : ℚ⟦X⟧ := PowerSeries.mk fun n => (a n : ℚ)
 
 /-- Barker's recurrence and generating function for OEIS A267873. -/
 theorem main :
-    (∀ n : ℕ, 2 < n → (a n : ℤ) = 2 * a (n - 1) - a (n - 2)) ∧
+    (∀ n : ℕ, 4 < n → (a n : ℤ) = 2 * a (n - 1) - a (n - 2)) ∧
     A = (1 - X + 3 * X ^ 2 - X ^ 4) * ((1 - X) ^ 2)⁻¹ := by
   sorry
 
