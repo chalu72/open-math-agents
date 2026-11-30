@@ -26,6 +26,9 @@ Formalization notes:
 * The closed form is stated in ℂ, with i = `Complex.I`, for every n ≥ 0: the conjecture gives no
   range and the offset is 0. On the data it holds for every n ≥ 1 and fails at n = 0, where the
   right side is (i*(1 - 1) + 0)/4 = 0 while a(0) = 1.
+* Corrected version (review report 115910). The entry gives its own formulas for n>0, and
+  the closed form cannot hold at n = 0, where it gives 0 against a(0) = 1 (the numerator of the
+  g.f. has the same degree as the denominator). The statement is therefore made for n ≥ 1.
 -/
 
 namespace OMA.S_oeis_a301708
@@ -37,8 +40,8 @@ noncomputable def a (n : ℕ) : ℚ :=
   coeff n ((X ^ 4 + 4 * X ^ 3 + X ^ 2 + 4 * X + 1 : PowerSeries ℚ) *
     ((X ^ 2 + 1) * (X - 1) ^ 2)⁻¹)
 
-/-- Barker's closed form, as printed (no range given). -/
-theorem main : ∀ n : ℕ,
+/-- Barker's closed form, for every n ≥ 1. -/
+theorem main : ∀ n : ℕ, 1 ≤ n →
     ((a n : ℚ) : ℂ) = (Complex.I * ((-Complex.I) ^ n - Complex.I ^ n) + 22 * (n : ℂ)) / 4 := by
   sorry
 
