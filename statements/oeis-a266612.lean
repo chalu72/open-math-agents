@@ -31,6 +31,11 @@ How it is stated:
   The denominator of the generating function has constant term 1, so A(x) = N(x) / D(x) is stated as
   A * D = N, where A is the formal power series with coefficients a(n) over the integers.
 * Check against the entry's data: this definition gives 1, 10, 101, 1010, 10100, 101001, 1010010 for n = 0..6.
+
+Corrected statement (review report #143849; the result is flagged in content/open_review.json): the
+recurrence is stated for n > 5, the range in which the g.f. of the same conjecture implies it
+(numerator of degree 5). As printed ("for n>2") it fails at n = 4 and n = 5. The closed form and
+the g.f. conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a266612
@@ -52,7 +57,7 @@ def a (n : ℕ) : ℕ := ∑ t ∈ Finset.range (n + 1), if row t 0 then 10 ^ (n
 
 theorem main :
     (∀ n : ℕ, 2 < n → (a n : ℚ) = (-9 * (-1) ^ n + 99991 * 2 ^ (n - 2) * 5 ^ (n - 3) - 11) / 198) ∧
-    (∀ n : ℕ, 2 < n → (a n : ℤ) = 10 * a (n - 1) + a (n - 2) - 10 * a (n - 3)) ∧
+    (∀ n : ℕ, 5 < n → (a n : ℤ) = 10 * a (n - 1) + a (n - 2) - 10 * a (n - 3)) ∧
     PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) * (1 + X) * (1 - 10 * X)) = 1 - X ^ 4 + X ^ 5 := by
   sorry
 
