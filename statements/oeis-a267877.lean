@@ -29,6 +29,10 @@ Formalization notes:
   5*a(4) - 4*a(3) = 2079. The generating function is consistent with the data;
   the recurrence it implies only holds from n = 6 on.
 * Controls from the entry: the definition gives 1, 0, 21, 119, 511, 2047 for n = 0..5.
+
+Corrected statement (review report #146965): the recurrence is stated for n > 5, the range in which
+the g.f. of the same conjecture implies it (numerator of degree 5). As printed ("for n>3") it fails
+at n = 5.
 -/
 
 namespace OMA.S_oeis_a267877
@@ -49,7 +53,7 @@ def a (n : ℕ) : ℕ :=
 
 /-- Barker's recurrence and generating function. -/
 theorem main :
-    (∀ n : ℕ, 3 < n →
+    (∀ n : ℕ, 5 < n →
       (a n : ℤ) = 5 * a (n - 1) - 4 * a (n - 2)) ∧
     mk (fun n => (a n : ℤ)) * ((1 - X) * (1 - 4 * X)) =
       (1 - 5 * X + 25 * X ^ 2 + 14 * X ^ 3 - 32 * X ^ 5 : PowerSeries ℤ) := by
