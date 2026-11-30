@@ -5,11 +5,16 @@ import Mathlib.Data.Nat.Sqrt
 squarefree d with n = m²*d. The conjectured polynomial description is
 stated as printed. Its exceptional first term is relevant to the verdict.
 Source: https://oeis.org/A069187
-Credit: @DomTheDeveloper -/
+Credit: @DomTheDeveloper
+
+Corrected statement (review report #144962): the equivalence is stated for n > 1. The entry's
+formula gives a(n) = n^2*(n^2+1) only for the terms after the first one ("except for the first term",
+the term 1), so n = 1 is outside the conjecture; with 0 < n the statement fails exactly at n = 1.
+-/
 
 namespace OMA.S_oeis_a069187
 
-theorem main : ∀ n : ℕ, 0 < n →
+theorem main : ∀ n : ℕ, 1 < n →
     ((∃ m d : ℕ, Squarefree d ∧ n = m^2*d ∧ d = (n-1).sqrt+1) ↔
       ∃ m : ℕ, 0 < m ∧ Squarefree (m^2+1) ∧ n = m^2*(m^2+1)) := by
   sorry
