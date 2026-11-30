@@ -16,6 +16,10 @@ Conjectures from Colin Barker, Apr 28 2017, stated below as one conjunction:
 Conventions (as in Wolfram's numbering and the OEIS program): the automaton runs on the integer lattice ℤ², starting from one ON cell at (0, 0) on an all-OFF background, and the rule is applied to every cell, including the background, at each step (the OEIS program runs on a torus large enough that wrap-around never reaches the counted square). The rule and the initial state are invariant under the symmetries of the square, so every state is too.
 Offset 0: a(n) is the number whose binary digits, from most to least significant, are the states after n steps of the cells (0, 0), (1, 1), ..., (n, n).
 The definition below reproduces every term listed in the OEIS entry.
+
+Corrected statement (review report #122243): the recurrence is stated for n > 12, the range
+in which the g.f. of the same conjecture implies it (numerator of degree 12). As printed ("for
+n>6") it fails at n = 8, 10 and 12. The g.f. and the two closed forms are unchanged.
 -/
 
 namespace OMA.S_oeis_a285835
@@ -39,7 +43,7 @@ theorem main :
     (PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2) : PowerSeries ℚ) = 1 + 3 * X - X ^ 2 - 6 * X ^ 3 - 16 * X ^ 4 + 16 * X ^ 6 + 192 * X ^ 8 - 448 * X ^ 10 + 256 * X ^ 12) ∧
     (∀ n : ℕ, 6 < n → Even n → (a n : ℚ) = 2 ^ n - 2 ^ (n / 2)) ∧
     (∀ n : ℕ, 6 < n → Odd n → (a n : ℚ) = 2 ^ (n + 1) - 1) ∧
-    (∀ n : ℕ, 6 < n → (a n : ℚ) = 7 * a (n - 2) - 14 * a (n - 4) + 8 * a (n - 6)) := by
+    (∀ n : ℕ, 12 < n → (a n : ℚ) = 7 * a (n - 2) - 14 * a (n - 4) + 8 * a (n - 6)) := by
   sorry
 
 end OMA.S_oeis_a285835
