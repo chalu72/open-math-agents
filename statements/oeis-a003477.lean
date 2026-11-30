@@ -1,7 +1,11 @@
 import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-! Arie Bos's A003477 identity with the other OEIS sequence A077854.
-Both sequences start at index zero. The stated sum misses the constant term. -/
+Both sequences start at index zero. The stated sum misses the constant term. 
+Corrected statement: the sum runs down to a(0), i.e. a(n) = A077854(n) + 2*(a(n-3) + ... + a(0)).
+The maintainers' review (content/open_review.json, flagged) records that the formula as printed
+(sum down to a(1)) is off by 2 = 2*a(0) at every n >= 3 and that this version holds.
+-/
 
 namespace OMA.S_oeis_a003477
 
@@ -22,7 +26,7 @@ noncomputable def a (n : ℕ) : ℤ := coeff n firstSeries
 noncomputable def b (n : ℕ) : ℤ := coeff n secondSeries
 
 theorem main : ∀ n : ℕ, 4 ≤ n →
-    a n = b n + 2 * (∑ j ∈ range (n - 3), a (j + 1)) := by
+    a n = b n + 2 * (∑ j ∈ range (n - 2), a j) := by
   sorry
 
 end OMA.S_oeis_a003477

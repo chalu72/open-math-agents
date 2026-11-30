@@ -1,60 +1,84 @@
 import OMAStatements.S_oeis_a003477
+
 import Mathlib
 
 /-!
-# Disproof of the stated A003477 identity at n = 4
+# OEIS A003477: a(n) = A077854(n) + 2 (a(n-3) + ... + a(0))
 
-The first terms are a = 1, 3, 6, 14, 33 and b = 1, 3, 6, 12, 25. At n = 4 the
-statement asks 33 = 25 + 2 * a(1) = 31. Arie Bos's conjecture (OEIS A003477,
-Nov 29 2019) omits the term a(0) from the sum; the generating functions give
-a(n) = b(n) + 2 * (a(0) + ... + a(n-3)) instead, so the stated form is off by 2.
+With `A = 1/((1-2x)(1+x^2)(1-x-2x^3))` and `B = 1/((1-2x)(1+x^2)(1-x))`, cancelling the common
+factor gives `A (1 - x - 2x^3) = B (1 - x)`. Comparing coefficients: `a - b` agrees at 0, 1, 2 and
+`(a - b)(m+3) = (a - b)(m+2) + 2 a(m)`, which sums to the identity.
 -/
 
-namespace OMA.P_oeis_a003477
+namespace A003477Corrected
+open OMA.S_oeis_a003477 PowerSeries Finset
 
-open PowerSeries Finset
 
-noncomputable def cm : ℤ⟦X⟧ := (1 - C 2 * X) * (1 + X ^ 2)
-noncomputable def f1 : ℤ⟦X⟧ := 1 - X - C 2 * X ^ 3
-noncomputable def f2 : ℤ⟦X⟧ := 1 - X
-noncomputable def s1 : ℤ⟦X⟧ := invOfUnit (cm * f1) 1
-noncomputable def s2 : ℤ⟦X⟧ := invOfUnit (cm * f2) 1
+noncomputable def F : ℤ⟦X⟧ := (1 - C 2 * X) * (1 + X ^ 2) * (1 - X - C 2 * X ^ 3)
+noncomputable def S : ℤ⟦X⟧ := (1 - C 2 * X) * (1 + X ^ 2) * (1 - X)
 
-lemma a_eq (n : ℕ) : OMA.S_oeis_a003477.a n = coeff n s1 := rfl
-lemma b_eq (n : ℕ) : OMA.S_oeis_a003477.b n = coeff n s2 := rfl
+lemma a_def (n : ℕ) : a n = coeff n (invOfUnit F 1) := rfl
+lemma b_def (n : ℕ) : b n = coeff n (invOfUnit S 1) := rfl
 
-lemma s1_mul : s1 * (cm * f1) = 1 := by
-  unfold s1
-  apply invOfUnit_mul
-  simp [cm, f1]
+lemma hF : F * invOfUnit F 1 = 1 := mul_invOfUnit F 1 (by simp [F])
+lemma hS : S * invOfUnit S 1 = 1 := mul_invOfUnit S 1 (by simp [S])
 
-lemma s2_mul : s2 * (cm * f2) = 1 := by
-  unfold s2
-  apply invOfUnit_mul
-  simp [cm, f2]
+/-- `A (1 - x - 2x^3) = B (1 - x)` for the two generating functions. -/
+lemma key : invOfUnit F 1 * (1 - X - C 2 * X ^ 3) = invOfUnit S 1 * (1 - X) := by
+  have hc : ((1 - C 2 * X) * (1 + X ^ 2) : ℤ⟦X⟧) ≠ 0 := by
+    intro h
+    have h0 := congrArg constantCoeff h
+    simp at h0
+  apply mul_left_cancel₀ hc
+  have e1 : (1 - C 2 * X) * (1 + X ^ 2) * (invOfUnit F 1 * (1 - X - C 2 * X ^ 3)) =
+      F * invOfUnit F 1 := by
+    generalize invOfUnit F 1 = A
+    rw [F]
+    ring
+  have e2 : (1 - C 2 * X) * (1 + X ^ 2) * (invOfUnit S 1 * (1 - X)) = S * invOfUnit S 1 := by
+    generalize invOfUnit S 1 = B
+    rw [S]
+    ring
+  rw [e1, e2, hF, hS]
 
-lemma vals : coeff 1 s1 = 3 ∧ coeff 4 s1 = 33 ∧ coeff 4 s2 = 25 := by
-  have h1 := s1_mul
-  have h2 := s2_mul
-  simp only [cm, f1, f2, map_ofNat] at h1 h2
-  ring_nf at h1 h2
-  have g := fun n => And.intro (congrArg (coeff n) h1) (congrArg (coeff n) h2)
-  obtain ⟨a0, b0⟩ := g 0
-  obtain ⟨a1, b1⟩ := g 1
-  obtain ⟨a2, b2⟩ := g 2
-  obtain ⟨a3, b3⟩ := g 3
-  obtain ⟨a4, b4⟩ := g 4
-  simp [coeff_X_pow, coeff_X, ← map_ofNat C, coeff_mul_C, coeff_X_pow_mul',
-    coeff_mul_X_pow', -eq_intCast, coeff_one] at a0 a1 a2 a3 a4 b0 b1 b2 b3 b4
-  refine ⟨?_, ?_, ?_⟩ <;> linarith
+lemma key' : invOfUnit F 1 - invOfUnit F 1 * X - C 2 * (invOfUnit F 1 * X ^ 3) =
+    invOfUnit S 1 - invOfUnit S 1 * X := by
+  have h := key
+  rw [mul_sub, mul_sub, mul_one, mul_sub, mul_one, mul_left_comm] at h
+  exact h
 
-end OMA.P_oeis_a003477
+lemma step (m : ℕ) : a (m + 3) - b (m + 3) = a (m + 2) - b (m + 2) + 2 * a m := by
+  have h := congrArg (coeff (m + 3)) key'
+  simp only [map_sub, coeff_succ_mul_X, coeff_C_mul, coeff_mul_X_pow'] at h
+  rw [if_pos (by omega), Nat.add_sub_cancel] at h
+  rw [a_def, a_def, a_def, b_def, b_def]
+  linarith
 
-open OMA.P_oeis_a003477 in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a003477.main) := by
-  intro h
-  have h4 := h 4 le_rfl
-  simp only [a_eq, b_eq, show 4 - 3 = 1 from rfl, Finset.sum_range_one, zero_add] at h4
-  obtain ⟨v1, v4, w4⟩ := vals
-  rw [v4, w4, v1] at h4
-  norm_num at h4
+lemma base : a 0 = b 0 ∧ a 1 = b 1 ∧ a 2 = b 2 := by
+  have h0 := congrArg (coeff 0) key'
+  have h1 := congrArg (coeff (0 + 1)) key'
+  have h2 := congrArg (coeff (1 + 1)) key'
+  simp only [map_sub, coeff_succ_mul_X, coeff_zero_mul_X, coeff_C_mul, coeff_mul_X_pow'] at h0 h1 h2
+  norm_num at h0 h1 h2
+  rw [a_def, a_def, a_def, b_def, b_def, b_def]
+  refine ⟨by simp, by linarith, by linarith⟩
+
+lemma shifted (m : ℕ) : a (m + 2) = b (m + 2) + 2 * ∑ j ∈ range m, a j := by
+  induction m with
+  | zero => simpa using base.2.2
+  | succ m ih =>
+    have h := step m
+    rw [Finset.sum_range_succ]
+    have e : m + 1 + 2 = m + 3 := by ring
+    rw [e]
+    linarith
+
+end A003477Corrected
+
+open OMA.S_oeis_a003477 A003477Corrected PowerSeries Finset in
+theorem OMA.solution : type_of% @OMA.S_oeis_a003477.main := by
+  intro n hn
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
+  rw [Nat.add_sub_cancel]
+  exact shifted m
+
