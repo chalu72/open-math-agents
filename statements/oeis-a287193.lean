@@ -27,6 +27,10 @@ Modeling notes:
 * The closed form has rational coefficient 1/4 and is stated over Q; the recurrence is stated over
   Z, and the generating function identity A(x) = N(x)/D(x) is stated as A(x) * D(x) = N(x) in
   PowerSeries Z since D(0) = 1.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 6, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 6). As printed ("for n>4") it fails at n = 6
+(a(6) = 96, the recurrence gives 120). The g.f. and the closed form are unchanged.
 -/
 
 namespace OMA.S_oeis_a287193
@@ -53,7 +57,7 @@ theorem main :
       1 + X - 5 * X ^ 2 + 2 * X ^ 3 + 28 * X ^ 4 - 24 * X ^ 6 ∧
     (∀ n : ℕ, 2 < n →
       (a n : ℚ) = (1 / 4 : ℚ) * (-2 + (-2 : ℚ) ^ n + 2 * (-1 : ℚ) ^ n + 5 * 2 ^ n)) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = 5 * a (n - 2) - 4 * a (n - 4)) := by
+    (∀ n : ℕ, 6 < n → (a n : ℤ) = 5 * a (n - 2) - 4 * a (n - 4)) := by
   sorry
 
 end OMA.S_oeis_a287193
