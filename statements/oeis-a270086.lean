@@ -20,6 +20,10 @@ and the rule is applied to every cell at each step: the new value of a cell is b
 c is its old value and s the number of ON cells among its four neighbours. `onCount 65 t` is the number of ON
 cells in the square [-t, t] x [-t, t] after t steps (the n-th term of A269782). Offset 0.
 The definition below reproduces every term listed in the OEIS entry.
+
+Corrected statement: the recurrence is stated for n > 9, the range in which the g.f. of the same
+conjecture implies it (numerator of degree 9). As printed ("for n>7") it fails at n = 9. The
+closed forms and the g.f. conjunct are unchanged.
 -/
 
 namespace OMA.S_oeis_a270086
@@ -44,7 +48,7 @@ theorem main :
     (∀ n : ℕ, 4 < n → (a n : ℚ) = 2 + (-1) ^ n + 4 * n + 4 * (-1) ^ n * n ^ 2) ∧
     (∀ n : ℕ, 4 < n → Even n → (a n : ℚ) = 4 * n ^ 2 + 4 * n + 3) ∧
     (∀ n : ℕ, 4 < n → Odd n → (a n : ℚ) = -4 * n ^ 2 + 4 * n + 1) ∧
-    (∀ n : ℕ, 7 < n → (a n : ℚ) = -a (n - 1) + 2 * a (n - 2) + 2 * a (n - 3) - a (n - 4) - a (n - 5)) ∧
+    (∀ n : ℕ, 9 < n → (a n : ℚ) = -a (n - 1) + 2 * a (n - 2) + 2 * a (n - 3) - a (n - 4) - a (n - 5)) ∧
     (PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X)^2 * (1 + X)^3 : PowerSeries ℚ) = 3 + 4 * X + 26 * X ^ 2 - 4 * X ^ 3 - X ^ 4 + 4 * X ^ 5 + 4 * X ^ 6 - 8 * X ^ 7 + 4 * X ^ 9) := by
   sorry
 
