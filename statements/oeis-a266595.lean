@@ -30,6 +30,11 @@ Formalization notes:
   2*5 - 2 = 8. (The generating function and the closed form for n > 1 are consistent with the
   data; the recurrence only holds from n = 6 on.)
 * Controls from the entry: the definition gives 0, 2, 2, 5, 6, 5, 10, 5, 14, 5 for n = 0..9.
+
+Corrected statement (review report #148068; the result is flagged in content/open_review.json): the
+recurrence is stated for n > 5, the range in which the g.f. of the same conjecture implies it
+(numerator of degree 5). As printed ("for n>4") it fails at n = 5. The closed form and the g.f.
+conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a266595
@@ -54,7 +59,7 @@ def a (n : ℕ) : ℕ := white n
 /-- Barker's closed form, recurrence and generating function. -/
 theorem main :
     (∀ n : ℕ, 1 < n → 2 * (a n : ℤ) = 2 * (-1) ^ n * n + 2 * n - 7 * (-1) ^ n + 3) ∧
-    (∀ n : ℕ, 4 < n →
+    (∀ n : ℕ, 5 < n →
       (a n : ℤ) = 2 * a (n - 2) - a (n - 4)) ∧
     mk (fun n => (a n : ℤ)) * ((1 - X) ^ 2 * (1 + X) ^ 2) =
       (X * (2 + 2 * X + X ^ 2 + 2 * X ^ 3 - 3 * X ^ 4) : PowerSeries ℤ) := by
