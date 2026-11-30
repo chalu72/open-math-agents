@@ -30,6 +30,11 @@ How it is stated:
   The denominator of the generating function has constant term 1, so A(x) = N(x) / D(x) is stated as
   A * D = N, where A is the formal power series with coefficients a(n) over the integers.
 * Check against the entry's data: this definition gives 0, 1, 3, 2, 5, 4, 8 for n = 0..6.
+
+Corrected statement (review report #143854; the result is flagged in content/open_review.json): the
+recurrence is stated for n > 8, the range in which the g.f. of the same conjecture implies it
+(numerator of degree 8). As printed ("for n>7") it fails at n = 8 (a(8) = 12, while
+2*a(6) - a(4) = 11). The closed form and the g.f. conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a266794
@@ -51,7 +56,7 @@ def a (n : ℕ) : ℕ := ∑ k ∈ Finset.range (2 * n + 1), if row n ((n : ℤ)
 
 theorem main :
     (∀ n : ℕ, 4 < n → (a n : ℤ) = n + (-1) ^ n * ((n : ℤ) - 4)) ∧
-    (∀ n : ℕ, 7 < n → (a n : ℤ) = 2 * a (n - 2) - a (n - 4)) ∧
+    (∀ n : ℕ, 8 < n → (a n : ℤ) = 2 * a (n - 2) - a (n - 4)) ∧
     PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) ^ 2 * (1 + X) ^ 2) =
       X * (1 + 3 * X - X ^ 3 + X ^ 4 + X ^ 5 - 2 * X ^ 6 + X ^ 7) := by
   sorry
