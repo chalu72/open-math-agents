@@ -33,6 +33,9 @@ Formalization notes:
   series over `ℤ` with the denominator cleared (the denominator has constant coefficient 1).
 * As printed, the numerator has constant coefficient -1, so the g.f. gives the negatives of the
   terms (-1, -3, -9, ...); the recurrence agrees with the data for every listed n > 14.
+* Corrected version (review report 115896). The printed numerator is the negative of the true
+  one: as printed the g.f. gives -1, -3, -9, ... The statement below has the numerator with the
+  opposite sign, written as the negative of the printed polynomial; the recurrence is unchanged.
 -/
 
 namespace OMA.S_oeis_a261957
@@ -58,12 +61,12 @@ def a : ℕ → ℕ
     else if (n + 7) % 8 = 6 then a (n + 5) - 3
     else a (n + 5) + 6
 
-/-- Barker's conjectures: the recurrence for n > 14 and the g.f. -/
+/-- Barker's conjectures: the recurrence for n > 14 and the g.f. (sign of the numerator corrected). -/
 theorem main :
     (∀ n : ℕ, 14 < n → (a n : ℤ) = a (n - 2) + a (n - 8) - a (n - 10)) ∧
     mk (fun n => (a n : ℤ)) * ((X - 1) ^ 2 * (X + 1) ^ 2 * (X ^ 2 + 1) * (X ^ 4 + 1)) =
-      3 * X ^ 14 + 9 * X ^ 13 - 9 * X ^ 12 - 3 * X ^ 11 - 13 * X ^ 10 - 12 * X ^ 9 -
-        11 * X ^ 8 - 6 * X ^ 7 - 15 * X ^ 4 - 9 * X ^ 3 - 8 * X ^ 2 - 3 * X - 1 := by
+      -(3 * X ^ 14 + 9 * X ^ 13 - 9 * X ^ 12 - 3 * X ^ 11 - 13 * X ^ 10 - 12 * X ^ 9 -
+        11 * X ^ 8 - 6 * X ^ 7 - 15 * X ^ 4 - 9 * X ^ 3 - 8 * X ^ 2 - 3 * X - 1) := by
   sorry
 
 end OMA.S_oeis_a261957
