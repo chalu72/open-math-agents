@@ -30,6 +30,10 @@ How it is stated:
   constant term 1, so A(x) = N(x) / D(x) is stated as A * D = N, where A is the formal power series
   with coefficients a(n) over the integers.
 * Check against the entry's data: this definition gives 1, 0, 3, 6, 9, 11, 13 for n = 0..6.
+
+Corrected statement (review report #143889): the recurrence is stated for n > 5, the range in which
+the g.f. of the same conjecture implies it (numerator of degree 5). As printed ("for n>2") it fails
+at n = 5.
 -/
 
 namespace OMA.S_oeis_a267881
@@ -50,7 +54,7 @@ def row : ℕ → ℤ → Bool
 def a (n : ℕ) : ℕ := ∑ k ∈ Finset.range (2 * n + 1), if row n ((n : ℤ) - k) then 1 else 0
 
 theorem main :
-    (∀ n : ℕ, 2 < n → (a n : ℤ) = 2 * a (n - 1) - a (n - 2)) ∧
+    (∀ n : ℕ, 5 < n → (a n : ℤ) = 2 * a (n - 1) - a (n - 2)) ∧
     PowerSeries.mk (fun n => (a n : ℤ)) * (1 - X) ^ 2 = 1 - 2 * X + 4 * X ^ 2 - X ^ 5 := by
   sorry
 
