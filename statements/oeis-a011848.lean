@@ -13,6 +13,10 @@ A000217 has offset 0 and gives the triangular numbers.
 Sources: https://oeis.org/A011848, https://oeis.org/A123663,
 https://oeis.org/A000217 (OEIS Foundation, CC BY-SA 4.0).
 Credit: @yukimiyazaki
+
+Corrected version (review report 115711). The comment reads "For n = 2", an evident slip for
+"n > 2": at n = 2 the bound is triangular(0) = 0 and no k is admissible, so the single case
+n = 2 says nothing. The statement below is the description for every n ≥ 3.
 -/
 
 namespace OMA.S_oeis_a011848
@@ -25,7 +29,7 @@ def triangular (m : ℕ) : ℕ := m*(m+1)/2
 
 def candidates (n : ℕ) : Set ℕ := {k | 1 ≤ k ∧ edges k < triangular (n-2)}
 
-theorem main : IsGreatest (candidates 2) (a 2) := by
+theorem main : ∀ n : ℕ, 3 ≤ n → IsGreatest (candidates n) (a n) := by
   sorry
 
 end OMA.S_oeis_a011848
