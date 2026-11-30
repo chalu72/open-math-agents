@@ -31,6 +31,10 @@ Formalization notes:
   power series ring over the integers.
 * Controls: the definition gives 1, 2, 0, 14, 1, 62, 1, 254 for n = 0..7 (the entry's data, checked by direct
   simulation).
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 6, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 6). As printed ("for n>4") it fails at n = 6
+(a(6) = 1, while 5*a(4) - 4*a(2) = 5). The g.f. conjunct is unchanged.
 -/
 
 namespace OMA.S_oeis_a286772
@@ -53,7 +57,7 @@ def a (n : ℕ) : ℕ :=
 
 /-- Barker's conjectures. -/
 theorem main :
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = 5 * a (n - 2) - 4 * a (n - 4)) ∧
+    (∀ n : ℕ, 6 < n → (a n : ℤ) = 5 * a (n - 2) - 4 * a (n - 4)) ∧
     mk (fun n => (a n : ℤ)) * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X)) =
       (1 + 2 * X - 5 * X ^ 2 + 4 * X ^ 3 + 5 * X ^ 4 - 4 * X ^ 6 : PowerSeries ℤ) := by
   sorry
