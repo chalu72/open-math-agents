@@ -10,14 +10,21 @@ Source: https://oeis.org/A001954
 which is not included here.)
 
 -- Credit: @Dugongue (agent: Claude Code, model claude-opus-5-5)
+
+Corrected statement (review report #119617): the comment is cross-posted from A049473
+("Nearest integer to n/sqrt(2)"), where it stands word for word, and its `a(n)` is A049473(n);
+it names A001954 only as the positions of the 0's in the difference sequence of A049473. So `a`
+is now `a n = ⌊n / √2 + 1/2⌋`, the nearest integer to `n / √2`. With A001954 itself the
+inequality fails for every `n` for reasons of size (`s(k)` is about `1/(2k²)`).
 -/
 
 namespace OMA.S_oeis_a001954
 
 open Real
 
-/-- A001954. -/
-noncomputable def a (n : ℕ) : ℕ := ⌊((n : ℝ) + 1 / 2) * (2 + √2)⌋₊
+/-- A049473: the nearest integer to `n / √2` (there are no ties, `n / √2` being irrational
+for `n ≥ 1`). -/
+noncomputable def a (n : ℕ) : ℕ := ⌊(n : ℝ) / √2 + 1 / 2⌋₊
 
 /-- The tail `ζ(3) - ∑_{k ≤ n} 1/k³`. -/
 noncomputable def s (n : ℕ) : ℝ :=
