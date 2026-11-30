@@ -18,6 +18,10 @@ in base 10.
 The last line of %t extracts the central row and disagrees with the published terms.
 The definition follows the diagonal in %N and the published data.
 The sequence starts at n = 0. Generating functions are ordinary formal power series.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 6, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 6). As printed ("for n>4") it fails at n = 6
+(a(6) = 1100000, while 101*a(4) - 100*a(2) = 1111000). The g.f. and the closed form are unchanged.
 -/
 
 namespace OMA.S_oeis_a287191
@@ -42,7 +46,7 @@ theorem main :
     (PowerSeries.mk a * ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X)) =
       1 + X - 101 * X ^ 2 + 10 * X ^ 3 + 11100 * X ^ 4 - 11000 * X ^ 6) ∧
     (∀ n : ℕ, 2 < n → (a n : ℚ) = 1 / 180 * (-10 + 89 * (-10) ^ n + 10 * (-1) ^ n + 109 * 10 ^ n)) ∧
-    (∀ n : ℕ, 4 < n → a n = 101 * a (n - 2) - 100 * a (n - 4)) := by
+    (∀ n : ℕ, 6 < n → a n = 101 * a (n - 2) - 100 * a (n - 4)) := by
   sorry
 
 end OMA.S_oeis_a287191
