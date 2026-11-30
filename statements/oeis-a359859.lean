@@ -7,6 +7,10 @@ Source: https://oeis.org/A359859 (Scott R. Shannon, 2023).
 
 The count in the conjecture concerns distinct circles, represented by their
 center and squared radius. The two Boolean values encode the two grid rows.
+
+Corrected version (review report 115702). For n = 1 the grid has two points and two circles,
+while the formula gives 4*A001859(0) = 0; the grid with a single column is degenerate (no
+horizontal distances). The formula is stated for n ≥ 2, where it agrees with all the data.
 -/
 
 namespace OMA.S_oeis_a359859
@@ -27,8 +31,8 @@ def circles (n : ℕ) : Finset (Σ _ : Center n, ℕ) :=
 
 def a001859 (n : ℕ) : ℕ := n * (n + 1) / 2 + (n + 1)^2 / 4
 
-/-- The formula as stated, at the positive indices of OEIS A359859. -/
-def Conjecture : Prop := ∀ n : ℕ, 0 < n → (circles n).card = 4 * a001859 (n - 1)
+/-- The formula at the indices n ≥ 2 of OEIS A359859 (see the note in the header). -/
+def Conjecture : Prop := ∀ n : ℕ, 1 < n → (circles n).card = 4 * a001859 (n - 1)
 
 theorem main : Conjecture := by
   sorry
