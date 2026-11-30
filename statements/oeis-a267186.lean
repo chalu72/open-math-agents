@@ -22,6 +22,11 @@ Formalization notes:
   A * D = N in the formal power series ring over the integers.
 * The recurrence is stated with the range n > 4 given in the entry.
 * Controls from the entry: a(0..8) = 0, 2, 3, 0, 5, 6, 2, 6, 7.
+
+Corrected statement (review report #148079; the result is flagged in content/open_review.json): the
+recurrence is stated for n > 7, the range in which the g.f. of the same conjecture implies it
+(numerator of degree 7). As printed ("for n>4") it fails at n = 6 and n = 7. The g.f. conjunct is
+unchanged.
 -/
 
 namespace OMA.S_oeis_a267186
@@ -40,7 +45,7 @@ def a (n : ℕ) : ℕ := T n 3
 
 /-- Barker's recurrence and generating function. -/
 theorem main :
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = a (n - 1) + a (n - 3) - a (n - 4)) ∧
+    (∀ n : ℕ, 7 < n → (a n : ℤ) = a (n - 1) + a (n - 3) - a (n - 4)) ∧
     mk (fun n => (a n : ℤ)) * ((1 - X) ^ 2 * (1 + X + X ^ 2)) =
       (X * (2 + X - 3 * X ^ 2 + 3 * X ^ 3 - X ^ 5 - X ^ 6) : PowerSeries ℤ) := by
   sorry
