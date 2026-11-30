@@ -33,6 +33,10 @@ Formalization notes:
 * No range is given; the identity is stated in `ℤ` for every n ≥ 1, the values of n for which
   A049347(n-1) is defined (offset 0). On the data it holds for every listed n ≥ 2 and fails at
   n = 1: 9*a(1) = 36, while the right side is 40 + 18 + 6*1 + 6*(-1) - 4*1 = 54.
+* Corrected version (review report 115477). The identity is declared equivalent to the g.f.,
+  whose numerator has degree 8 against degree 7 of the denominator; a closed form of this shape
+  can only hold from n = 2 on, and it fails at n = 1 (36 against 54). The statement is therefore
+  made for n ≥ 2, where it agrees with all listed terms.
 -/
 
 namespace OMA.S_oeis_a301674
@@ -57,8 +61,8 @@ def A049347 (n : ℕ) : ℤ := if n % 3 = 0 then 1 else if n % 3 = 1 then -1 els
 def A076118 (n : ℕ) : ℤ :=
   ∑ k ∈ Finset.range (n + 1), (k : ℤ) * (-1) ^ (n - k) * (Nat.choose k (n - k) : ℤ)
 
-/-- Mathar's identity, as printed (no range given): for every n ≥ 1. -/
-theorem main : ∀ n : ℕ, 1 ≤ n →
+/-- Mathar's identity, for every n ≥ 2. -/
+theorem main : ∀ n : ℕ, 2 ≤ n →
     9 * a n = 40 * (n : ℤ) - 18 * (-1) ^ n - 6 * (-1) ^ n * A076118 (n + 1) + 6 * A049347 n -
       4 * A049347 (n - 1) := by
   sorry
