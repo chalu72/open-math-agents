@@ -24,6 +24,10 @@ Modeling notes:
 * For m : N, toBinaryDecimal m = Nat.ofDigits 10 (Nat.digits 2 m) interprets the base-2 digits of m
   as decimal digits. To avoid N-truncation at n = 0, 1, the expression 2^(n - 1) - 1 - (n mod 2) is
   evaluated in Q and equated to (m : Q).
+
+Corrected statement (the result is flagged in content/open_review.json): the exponent is n + 1 in place of n - 1. The data
+1, 10, 111, 1110, 11111, ... are the binary forms of 2^(n+1) - 1 - (n mod 2); the printed formula
+2^(n-1) - 1 - (n mod 2) is the same expression with n shifted by 2.
 -/
 
 namespace OMA.S_oeis_a290191
@@ -48,7 +52,7 @@ def toBinaryDecimal (m : ℕ) : ℕ := Nat.ofDigits 10 (Nat.digits 2 m)
 /-- The conjecture from the OEIS entry for A290191. -/
 theorem main :
     ∀ n : ℕ, ∃ m : ℕ,
-      (m : ℚ) = (2 : ℚ) ^ ((n : ℤ) - 1) - 1 - ((n % 2 : ℕ) : ℚ) ∧
+      (m : ℚ) = (2 : ℚ) ^ ((n : ℤ) + 1) - 1 - ((n % 2 : ℕ) : ℚ) ∧
       a n = toBinaryDecimal m := by
   sorry
 
