@@ -18,6 +18,10 @@ in base 10.
 The last line of %t extracts the central row and disagrees with the published terms.
 The definition follows the diagonal in %N and the published data.
 The sequence starts at n = 0. Generating functions are ordinary formal power series.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 8, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 8). As printed ("for n>3") it fails at
+n = 4, 6 and 8. The g.f. and the two closed forms are unchanged.
 -/
 
 namespace OMA.S_oeis_a285643
@@ -43,7 +47,7 @@ theorem main :
       1 + 10 * X - 100 * X ^ 2 + 90 * X ^ 3 + 1000 * X ^ 5 + 10 * X ^ 6 - 1000 * X ^ 8) ∧
     (∀ n : ℕ, 4 < n → n % 2 = 0 → a n = 11) ∧
     (∀ n : ℕ, 4 < n → n % 2 = 1 → (a n : ℚ) = 10 * (10 ^ n - 10) / 9) ∧
-    (∀ n : ℕ, 3 < n → a n = 101 * a (n - 2) - 100 * a (n - 4)) := by
+    (∀ n : ℕ, 8 < n → a n = 101 * a (n - 2) - 100 * a (n - 4)) := by
   sorry
 
 end OMA.S_oeis_a285643
