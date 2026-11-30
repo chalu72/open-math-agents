@@ -32,6 +32,13 @@ How it is stated:
   The denominator of the generating function has constant term 1, so A(x) = N(x) / D(x) is stated as
   A * D = N, where A is the formal power series with coefficients a(n) over the integers.
 * Check against the entry's data: this definition gives 1, 4, 8, 13, 20, 27, 37 for n = 0..6.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is the one
+that corresponds to the denominator (1-x)^3*(1+x)^2 = 1 - x - 2x^2 + 2x^3 + x^4 - x^5 of the g.f. of
+the same conjecture, a(n) = a(n-1) + 2a(n-2) - 2a(n-3) - a(n-4) + a(n-5) for n > 4. The line printed
+in the entry, a(n) = 2a(n-1) - 2a(n-2) - a(n-3) + a(n-4), is a misprint: it contradicts the entry's
+own g.f. and data (at n = 5 it gives 10, the data have a(5) = 27). The three closed forms and the
+g.f. conjunct are unchanged.
 -/
 
 namespace OMA.S_oeis_a265382
@@ -58,7 +65,8 @@ theorem main :
     (∀ n : ℕ, (a n : ℚ) = 1 / 16 * (10 * (n : ℚ) ^ 2 + 2 * (-1) ^ n * n + 34 * n - 3 * (-1) ^ n + 19)) ∧
     (∀ n : ℕ, Even n → (a n : ℚ) = 1 / 16 * (10 * (n : ℚ) ^ 2 + 36 * n + 16)) ∧
     (∀ n : ℕ, Odd n → (a n : ℚ) = 1 / 16 * (10 * (n : ℚ) ^ 2 + 32 * n + 22)) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 2) - a (n - 3) + a (n - 4)) ∧
+    (∀ n : ℕ, 4 < n → (a n : ℤ) =
+      a (n - 1) + 2 * a (n - 2) - 2 * a (n - 3) - a (n - 4) + a (n - 5)) ∧
     PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) ^ 3 * (1 + X) ^ 2) = 1 + 3 * X + 2 * X ^ 2 - X ^ 3 := by
   sorry
 
