@@ -18,6 +18,10 @@ Formalization notes:
   whereas `%N` and all OEIS terms `1, 10, 0, 1110, 1, 111110, ...` read the diagonal cells
   `(-n, -n), (-n + 1, -n + 1), ..., (0, 0)` in base 10 with the corner most significant.
 * `10^n - 1` is divisible by `9` for every `n`, so integer division `/ 9` is exact.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 6, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 6). As printed ("for n>4") it fails at n = 6
+(a(6) = 1, while 101*a(4) - 100*a(2) = 101). The g.f. and the two closed forms are unchanged.
 -/
 
 namespace OMA.S_oeis_a286770
@@ -44,7 +48,7 @@ theorem main :
       1 + 10 * X - 101 * X ^ 2 + 100 * X ^ 3 + 101 * X ^ 4 - 100 * X ^ 6 ∧
     (∀ n : ℕ, 2 < n → n % 2 = 0 → a n = 1) ∧
     (∀ n : ℕ, 2 < n → n % 2 = 1 → a n = 10 * (10 ^ n - 1) / 9) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = 101 * a (n - 2) - 100 * a (n - 4)) := by
+    (∀ n : ℕ, 6 < n → (a n : ℤ) = 101 * a (n - 2) - 100 * a (n - 4)) := by
   sorry
 
 end OMA.S_oeis_a286770
