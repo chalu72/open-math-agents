@@ -14,6 +14,10 @@ a(n) is the number of triples (x, y, z) with 0 <= x, y, z <= n and x XOR y XOR z
 (data 1, 4, 7, 16, 19, 28, 43, 64, ...; a(1) = 4 as in the entry's example).
 Here floor(log(n)/log(2)) = Nat.log 2 n, the exponent of the largest power of 2 that is <= n.
 The formula is stated for every n >= 1, where log(n) is defined.
+
+Corrected statement (review report #148338): the formula is stated for a(n-1). As printed it gives
+1, 4, 7, 16, 19, ... for n = 1, 2, 3, ..., which is the data starting from a(0); for a(n) it fails at
+every n >= 1.
 -/
 
 namespace OMA.S_oeis_a236305
@@ -25,7 +29,7 @@ def a (n : ℕ) : ℕ :=
 
 /-- The conjectured formula of Thomas Baruchel (May 15 2018), for every n >= 1. -/
 theorem main : ∀ n : ℕ, 1 ≤ n →
-    a n = 4 ^ Nat.log 2 n + 3 * (n % 2 ^ Nat.log 2 n) ^ 2 := by
+    a (n - 1) = 4 ^ Nat.log 2 n + 3 * (n % 2 ^ Nat.log 2 n) ^ 2 := by
   sorry
 
 end OMA.S_oeis_a236305
