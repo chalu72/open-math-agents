@@ -16,6 +16,10 @@ Formalization notes:
 * Outer-totalistic 5-cell von Neumann rule 190 on `ℤ × ℤ`.
 * Following `%t` (`Table[on[[i+1]] - on[[i]], ...]`), `onCount n` counts ON cells in `[-n, n]^2`
   at stage `n`, and `a n = onCount (n + 1) - onCount n : ℤ`, reproducing `4, 7, 12, 8, 20, 8, ...`.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 5, the range in which the g.f.
+of the same conjecture implies it. As printed ("for n>3") it fails at n = 5. All other
+conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a270684
@@ -45,7 +49,7 @@ theorem main :
     (∀ n : ℕ, 1 < n → a n = 2 * (3 - (-1) ^ n + (n : ℤ) + (-1) ^ n * (n : ℤ))) ∧
     (∀ n : ℕ, 1 < n → n % 2 = 0 → a n = 4 * (n : ℤ) + 4) ∧
     (∀ n : ℕ, 1 < n → n % 2 = 1 → a n = 8) ∧
-    (∀ n : ℕ, 3 < n → a n = 2 * a (n - 2) - a (n - 4)) ∧
+    (∀ n : ℕ, 5 < n → a n = 2 * a (n - 2) - a (n - 4)) ∧
     PowerSeries.mk a * ((1 - X) ^ 2 * (1 + X) ^ 2) =
       4 + 7 * X + 4 * X ^ 2 - 6 * X ^ 3 - X ^ 5 := by
   sorry
