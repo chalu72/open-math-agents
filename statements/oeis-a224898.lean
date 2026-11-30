@@ -13,6 +13,11 @@ uses only m ≤ n. Expanding 1/(1−x) by k+1 gives 1/(1−x^(k+1)).
 The two counting sequences are actual partitions of n into increasing
 parts at least two, separated by gaps of at least two, with even and
 odd numbers of parts respectively. Both catalogue offsets are zero.
+
+Corrected statement (review report #119405): the comment of the entry prints
+"a(n+1) = A286744(n) - A286745(n)", but all three entries have offset 0 and
+the data agree with a(n) = A286744(n) - A286745(n); the index is therefore
+`coeff n`, not `coeff (n+1)`.
 -/
 namespace OMA.S_oeis_a224898
 open PowerSeries Finset
@@ -29,7 +34,7 @@ def gaps : ℕ → List ℕ → Prop
   | s,a::L => s+2≤a ∧ gaps a L
 def Parts (n p : ℕ) := {L : List ℕ // gaps 0 L ∧ L.sum=n ∧ L.length%2=p}
 
-theorem main : ∀ n : ℕ, coeff (n+1) signedGF=
+theorem main : ∀ n : ℕ, coeff n signedGF=
     (Nat.card (Parts n 0):ℤ)-(Nat.card (Parts n 1):ℤ) := by
   sorry
 
