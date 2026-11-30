@@ -29,6 +29,10 @@ How it is read:
 Data check: `a(1), ..., a(94)` evaluated with `#eval` equal the 94 terms of the DATA line, and a
 bounded search for `b(0), ..., b(15)` over `k <= 600` returns
 `2, 1, 10, 0, 36, 0, 78, 0, 136, 0, 210, 0, 300, 0, 406, 0`.
+
+Corrected version (review report 122229). The comment prints 312 as the thirteenth term; the value
+of the sequence it describes is 300 (312 has no superdivisor at all, and the bounded search
+recorded above returns 300). The statement below has 300; all other terms are as printed.
 -/
 
 namespace OMA.S_oeis_a247477
@@ -48,9 +52,9 @@ def a (n : ℕ) : ℕ := ((Finset.Icc 1 n).filter (IsSuperdivisor n)).sup id
 /-- The sequence of the comment: the smallest `k >= 1` with `a(k) = n`, or 0 if there is none. -/
 noncomputable def b (n : ℕ) : ℕ := sInf {k : ℕ | 1 ≤ k ∧ a k = n}
 
-/-- The conjectured first sixteen terms `b(0), ..., b(15)`. -/
+/-- The first sixteen terms `b(0), ..., b(15)` (with the misprinted term corrected). -/
 theorem main :
-    (List.range 16).map b = [2, 1, 10, 0, 36, 0, 78, 0, 136, 0, 210, 0, 312, 0, 406, 0] := by
+    (List.range 16).map b = [2, 1, 10, 0, 36, 0, 78, 0, 136, 0, 210, 0, 300, 0, 406, 0] := by
   sorry
 
 end OMA.S_oeis_a247477
