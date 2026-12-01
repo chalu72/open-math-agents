@@ -11,6 +11,9 @@ Stage zero has one ON cell at the origin. The rule updates the whole integer pla
 using bit c + 2s, with s the sum of the four orthogonal neighbors and c the center.
 The count uses the square [-n,n] by [-n,n] at each stage. The first difference at n subtracts stage n from stage n+1.
 The sequence starts at index 0. The ordinary generating function is cross-multiplied in ℤ⟦X⟧.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 10. As printed ("for n>4") it fails at
+n = 6, 7, 8 and 10. All other conjuncts (closed forms, g.f.) are unchanged.
 -/
 
 namespace OMA.S_oeis_a272567
@@ -33,7 +36,7 @@ theorem main :
     (∀ n : ℕ, 5 < n → a n = 6 + 9 * (-1) ^ n + 4 * (n : ℤ) + 4 * (-1) ^ n * (n : ℤ) ^ 2) ∧
     (∀ n : ℕ, 5 < n → n % 2 = 0 → a n = 4 * (n : ℤ) ^ 2 + 4 * (n : ℤ) + 15) ∧
     (∀ n : ℕ, 5 < n → n % 2 = 1 → a n = (-4) * (n : ℤ) ^ 2 + 4 * (n : ℤ) - 3) ∧
-    (∀ n : ℕ, 4 < n → a n = (-a (n - 1)) + 2 * a (n - 2) + 2 * a (n - 3) - a (n - 4) - a (n - 5)) ∧
+    (∀ n : ℕ, 10 < n → a n = (-a (n - 1)) + 2 * a (n - 2) + 2 * a (n - 3) - a (n - 4) - a (n - 5)) ∧
     (PowerSeries.mk a * ((1 - X) ^ 2 * (1 + X) ^ 3) =
       (7 + 4 * X + 22 * X ^ 2 + 3 * X ^ 4 - 4 * X ^ 6 - 4 * X ^ 7 + 8 * X ^ 8 - 4 * X ^ 10 : PowerSeries ℤ)) := by
   sorry
