@@ -16,6 +16,10 @@ next state, where c is the central bit and s counts the four orthogonal ON neigh
 The central row runs from left edge to origin inclusive. Its first cell is the most significant
 digit in base 2.
 The sequence starts at n = 0. Generating functions are ordinary formal power series.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 14, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 14). As printed ("for n>10") it fails at n = 12 and n = 14. The g.f. conjunct is
+unchanged.
 -/
 
 namespace OMA.S_oeis_a279875
@@ -37,7 +41,7 @@ def digits (r n : ℕ) : ℤ :=
 def a (n : ℕ) : ℤ := digits 211 n
 
 theorem main :
-    (∀ n : ℕ, 10 < n → a n = a (n - 2) + 16 * a (n - 4) - 16 * a (n - 6)) ∧
+    (∀ n : ℕ, 14 < n → a n = a (n - 2) + 16 * a (n - 4) - 16 * a (n - 6)) ∧
     (PowerSeries.mk a * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 + 4 * X ^ 2)) =
       1 + X + 4 * X ^ 2 + 6 * X ^ 3 - 5 * X ^ 4 + 4 * X ^ 6 + 6 * X ^ 7 - 3 * X ^ 8 + 2 * X ^ 9 - X ^ 10
       - 16 * X ^ 12 + 16 * X ^ 14) := by
