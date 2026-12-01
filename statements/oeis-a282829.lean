@@ -11,6 +11,8 @@ Stage zero has one ON cell at the origin. The rule updates the whole integer pla
 using bit c + 2s, with s the sum of the four orthogonal neighbors and c the center.
 The x-axis is read in base 2 with the origin most significant.
 The sequence starts at index 0. The ordinary generating function is cross-multiplied in ℤ⟦X⟧.
+
+Corrected statement: the recurrence is stated for n > 17, the range in which the g.f. of the same conjecture implies it (numerator of degree 17). As printed ("for n>15") it fails at n = 17. All other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a282829
@@ -27,7 +29,7 @@ def a (n : ℕ) : ℤ :=
   ∑ j ∈ Finset.range (n + 1), ((state n (j : ℤ) 0).toNat : ℤ) * 2 ^ (n - j)
 
 theorem main :
-    (∀ n : ℕ, 15 < n → a n = 4 * a (n - 2) + a (n - 8) - 4 * a (n - 10)) ∧
+    (∀ n : ℕ, 17 < n → a n = 4 * a (n - 2) + a (n - 8) - 4 * a (n - 10)) ∧
     (PowerSeries.mk a * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 + X ^ 2) * (1 + X ^ 4)) =
       (1 + 12 * X ^ 4 + 56 * X ^ 5 - 28 * X ^ 6 - 224 * X ^ 7 + 43 * X ^ 8 + 248 * X ^ 9
        - 156 * X ^ 10 - 992 * X ^ 11 + 416 * X ^ 12 + 3392 * X ^ 13 - 768 * X ^ 14 + 128 * X ^ 15
