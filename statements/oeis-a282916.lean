@@ -19,6 +19,9 @@ Modeling notes:
 * At stage 0 only the origin (0, 0) in Z^2 is ON; every stage updates all cells of Z^2.
 * At stage n, a(n) reads (0, 0)..(n, 0) in base 10 from origin to right edge.
 * The generating function identity A(x) = N(x)/D(x) is stated as A(x) * D(x) = N(x) in PowerSeries Z.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 10, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 10). As printed ("for n>6") it fails at n = 10. The g.f. conjunct is unchanged.
 -/
 
 namespace OMA.S_oeis_a282916
@@ -41,7 +44,7 @@ def a (n : ℕ) : ℕ :=
 
 /-- Barker's conjectures for A282916. -/
 theorem main :
-    (∀ n : ℕ, 6 < n → (a n : ℤ) = 100 * a (n - 2) + a (n - 4) - 100 * a (n - 6)) ∧
+    (∀ n : ℕ, 10 < n → (a n : ℤ) = 100 * a (n - 2) + a (n - 4) - 100 * a (n - 6)) ∧
     PowerSeries.mk (fun n => (a n : ℤ)) *
       ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 + X ^ 2)) =
       1 + 1099 * X ^ 4 + 100000 * X ^ 5 - 1098900 * X ^ 6 - 10000000 * X ^ 10 := by
