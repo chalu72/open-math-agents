@@ -27,6 +27,9 @@ Modeling notes:
   significant (the last line of %t in the OEIS entry extracts an x-axis row in base 10 instead).
 * For even n, n / 2 is exact. The generating function identity A(x) = N(x)/D(x) is stated as
   A(x) * D(x) = N(x) in PowerSeries Z since D(0) = 1; the recurrence is stated over Z.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 7, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 7). As printed ("for n>4") it fails at n = 6 and n = 7. All other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a290527
@@ -54,7 +57,7 @@ theorem main :
       1 - 2 * X ^ 2 + 5 * X ^ 3 - 7 * X ^ 4 + 6 * X ^ 6 - 4 * X ^ 7 ∧
     (∀ n : ℕ, 2 < n → n % 2 = 0 → a n = 2 ^ (n / 2 + 1) * (2 ^ (n / 2) - 1)) ∧
     (∀ n : ℕ, 2 < n → n % 2 = 1 → a n = 2 ^ (n + 1) - 1) ∧
-    (∀ n : ℕ, 4 < n →
+    (∀ n : ℕ, 7 < n →
       (a n : ℤ) = 2 * a (n - 1) + 3 * a (n - 2) - 6 * a (n - 3) - 2 * a (n - 4) +
         4 * a (n - 5)) := by
   sorry
