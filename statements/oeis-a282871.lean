@@ -20,6 +20,9 @@ Modeling notes:
 * At stage 0 only the origin (0, 0) in Z^2 is ON; every stage updates all cells of Z^2.
 * At stage n, a(n) reads (-n, 0)..(0, 0) in base 10 from left edge to origin.
 * For n > 3, 1800 divides -2000 + 99*(-10)^n + 101*10^n, so integer division over Z is exact; the g.f. is stated in PowerSeries Z.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 6. As printed ("for n>4")
+it fails at n = 6 (and only there). All other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a282871
@@ -45,7 +48,7 @@ theorem main :
     PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) * (1 - 10 * X) * (1 + 10 * X)) =
       1 - X - 89 * X ^ 2 + 90 * X ^ 3 + 9 * X ^ 4 + 100 * X ^ 6 ∧
     (∀ n : ℕ, 3 < n → (a n : ℤ) = (-2000 + 99 * (-10 : ℤ) ^ n + 101 * 10 ^ n) / 1800) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = a (n - 1) + 100 * a (n - 2) - 100 * a (n - 3)) := by
+    (∀ n : ℕ, 6 < n → (a n : ℤ) = a (n - 1) + 100 * a (n - 2) - 100 * a (n - 3)) := by
   sorry
 
 end OMA.S_oeis_a282871
