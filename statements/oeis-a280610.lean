@@ -22,6 +22,9 @@ Modeling notes:
 * At stage n, a(n) reads the cells (0, 0), (1, 0), ..., (n, 0) as binary digits with
   (0, 0) most significant and (n, 0) least significant, matching FromDigits[..., 2] in the
   entry's Mathematica program.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 6. As printed ("for n>4")
+it fails at n = 6 (and only there). All other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a280610
@@ -43,7 +46,7 @@ def a (n : ℕ) : ℕ :=
 /-- Barker's closed-form and recurrence conjectures for A280610. -/
 theorem main :
     (∀ n : ℕ, 3 < n → (a n : ℤ) = 4 - 3 * (-1 : ℤ) ^ n + 2 ^ n) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = 2 * a (n - 1) + a (n - 2) - 2 * a (n - 3)) := by
+    (∀ n : ℕ, 6 < n → (a n : ℤ) = 2 * a (n - 1) + a (n - 2) - 2 * a (n - 3)) := by
   sorry
 
 end OMA.S_oeis_a280610
