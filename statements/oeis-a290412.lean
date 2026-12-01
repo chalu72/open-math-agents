@@ -26,6 +26,9 @@ Modeling notes:
   significant (the last line of %t in the OEIS entry extracts an x-axis row instead).
 * The generating function identity A(x) = N(x)/D(x) is stated as A(x) * D(x) = N(x) in
   PowerSeries Z since D(0) = 1; the recurrence is stated over Z.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 9, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 9). As printed ("for n>6") it fails at n = 8 and n = 9. All other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a290412
@@ -52,7 +55,7 @@ theorem main :
       ((1 - X) * (1 + X) * (1 - 10 * X) * (1 - 10 * X ^ 2)) =
       1 - 10 * X ^ 2 + 100 * X ^ 3 - 100 * X ^ 4 + X ^ 5 - 11 * X ^ 6 + 110 * X ^ 8 -
       100 * X ^ 9 ∧
-    (∀ n : ℕ, 6 < n →
+    (∀ n : ℕ, 9 < n →
       (a n : ℤ) = 10 * a (n - 1) + 11 * a (n - 2) - 110 * a (n - 3) - 10 * a (n - 4) +
         100 * a (n - 5)) := by
   sorry
