@@ -20,6 +20,9 @@ Modeling notes:
 * At stage n, a(n) reads (0, 0)..(n, 0) in base 10 from origin to right edge.
 * The generating function identity A(x) = N(x)/D(x) is stated as A(x) * D(x) = N(x) in
   PowerSeries Z, which is equivalent since D(0) = 1.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 14, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 14). As printed ("for n>4") it fails for some n <= 14. The g.f. conjunct is unchanged.
 -/
 
 namespace OMA.S_oeis_a284180
@@ -47,7 +50,7 @@ theorem main :
       1 - 9 * X + 91 * X ^ 2 - 909 * X ^ 3 + 10090 * X ^ 4 + 100 * X ^ 5 - 1000 * X ^ 6 -
       90000 * X ^ 7 - 9000000 * X ^ 8 - 900000000 * X ^ 9 + 10000000000 * X ^ 10 +
       1000000000 * X ^ 13 - 10000000000 * X ^ 14 ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = 10 * a (n - 1) + a (n - 4) - 10 * a (n - 5)) := by
+    (∀ n : ℕ, 14 < n → (a n : ℤ) = 10 * a (n - 1) + a (n - 4) - 10 * a (n - 5)) := by
   sorry
 
 end OMA.S_oeis_a284180
