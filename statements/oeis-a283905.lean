@@ -20,6 +20,9 @@ Modeling notes:
 * At stage n, a(n) reads (0, 0)..(n, 0) in binary from origin to right edge.
 * The generating function identity A(x) = N(x)/D(x) is stated as A(x) * D(x) = N(x) in
   PowerSeries Z, which is equivalent since D(0) = 1.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 8, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 8). As printed ("for n>4") it fails at n = 6, 7, 8. The g.f. conjunct is unchanged.
 -/
 
 namespace OMA.S_oeis_a283905
@@ -45,7 +48,7 @@ theorem main :
     PowerSeries.mk (fun n => (a n : ℤ)) *
       ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + X ^ 2)) =
       1 + X - X ^ 2 + X ^ 3 - 2 * X ^ 4 + 8 * X ^ 6 - 8 * X ^ 7 + 24 * X ^ 8 ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = 2 * a (n - 1) + a (n - 4) - 2 * a (n - 5)) := by
+    (∀ n : ℕ, 8 < n → (a n : ℤ) = 2 * a (n - 1) + a (n - 4) - 2 * a (n - 5)) := by
   sorry
 
 end OMA.S_oeis_a283905
