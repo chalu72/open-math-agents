@@ -29,6 +29,9 @@ Modeling notes:
 * For n > 5, 10^n - 10 = 10 * (10^(n - 1) - 1) is divisible by 9, so integer division by 9 is
   exact. The generating function identity A(x) = N(x)/D(x) is stated as A(x) * D(x) = N(x) in
   PowerSeries Z since D(0) = 1.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 9, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 9). As printed ("for n>4") it fails at n = 6, 7 and 9. All other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a288020
@@ -56,7 +59,7 @@ theorem main :
       1000 * X ^ 9 ∧
     (∀ n : ℕ, 5 < n → n % 2 = 0 → a n = 11) ∧
     (∀ n : ℕ, 5 < n → n % 2 = 1 → (a n : ℤ) = 10 * (10 ^ n - 10) / 9) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = 101 * a (n - 2) - 100 * a (n - 4)) := by
+    (∀ n : ℕ, 9 < n → (a n : ℤ) = 101 * a (n - 2) - 100 * a (n - 4)) := by
   sorry
 
 end OMA.S_oeis_a288020
