@@ -21,6 +21,9 @@ Modeling notes:
 * At stage 0 only the origin (0, 0) in Z^2 is ON; every stage updates all cells of Z^2.
 * At stage n, a(n) reads (0, 0)..(n, 0) in binary from origin to right edge.
 * The closed forms and recurrence are stated over Z, and the g.f. is stated in PowerSeries Z.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 6. As printed ("for n>4")
+it fails at n = 6 (and only there). All other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a283350
@@ -47,7 +50,7 @@ theorem main :
       1 - 2 * X + 5 * X ^ 2 - 2 * X ^ 3 - 8 * X ^ 4 + 16 * X ^ 6 ∧
     (∀ n : ℕ, 3 < n → n % 2 = 0 → (a n : ℤ) = 2 ^ n - 2) ∧
     (∀ n : ℕ, 3 < n → n % 2 = 1 → (a n : ℤ) = 2 ^ n - 8) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = 2 * a (n - 1) + a (n - 2) - 2 * a (n - 3)) := by
+    (∀ n : ℕ, 6 < n → (a n : ℤ) = 2 * a (n - 1) + a (n - 2) - 2 * a (n - 3)) := by
   sorry
 
 end OMA.S_oeis_a283350
