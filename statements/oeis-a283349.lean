@@ -20,6 +20,9 @@ Modeling notes:
 * At stage 0 only the origin (0, 0) in Z^2 is ON; every stage updates all cells of Z^2.
 * At stage n, a(n) reads (-n, 0)..(0, 0) in binary from left edge to origin.
 * For n > 3, 8 divides -16 + 3*(-2)^n + 5*2^n, so integer division over Z is exact; the g.f. is stated in PowerSeries Z.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 6. As printed ("for n>4")
+it fails at n = 6 (and only there). All other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a283349
@@ -45,7 +48,7 @@ theorem main :
     PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) * (1 - 2 * X) * (1 + 2 * X)) =
       1 - X - X ^ 2 + 2 * X ^ 3 + X ^ 4 + 4 * X ^ 6 ∧
     (∀ n : ℕ, 3 < n → (a n : ℤ) = (-16 + 3 * (-2 : ℤ) ^ n + 5 * 2 ^ n) / 8) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = a (n - 1) + 4 * a (n - 2) - 4 * a (n - 3)) := by
+    (∀ n : ℕ, 6 < n → (a n : ℤ) = a (n - 1) + 4 * a (n - 2) - 4 * a (n - 3)) := by
   sorry
 
 end OMA.S_oeis_a283349
