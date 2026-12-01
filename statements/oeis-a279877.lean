@@ -25,6 +25,9 @@ Modeling notes:
   (-n, 0) most significant and (0, 0) least significant, matching %t (FromDigits base 10).
 * The recurrence is stated over Z, and the generating function identity A(x) = N(x)/D(x) is stated
   as A(x) * D(x) = N(x) in PowerSeries Z since D(0) = 1.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 8, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 8). As printed ("for n>6") it fails at n = 8. The g.f. conjunct is unchanged.
 -/
 
 namespace OMA.S_oeis_a279877
@@ -47,7 +50,7 @@ def a (n : ℕ) : ℕ :=
 
 /-- Barker's recurrence and generating function conjectures for A279877. -/
 theorem main :
-    (∀ n : ℕ, 6 < n → (a n : ℤ) = 111 * a (n - 2) - 1110 * a (n - 4) + 1000 * a (n - 6)) ∧
+    (∀ n : ℕ, 8 < n → (a n : ℤ) = 111 * a (n - 2) - 1110 * a (n - 4) + 1000 * a (n - 6)) ∧
     PowerSeries.mk (fun n => (a n : ℤ)) *
       ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 - 10 * X ^ 2)) =
       1 + 10 * X - 101 * X ^ 2 - 10 * X ^ 3 + 111 * X ^ 4 - 1110 * X ^ 6 + 1000 * X ^ 8 := by
