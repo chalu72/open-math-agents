@@ -17,6 +17,9 @@ Formalization notes:
 * `%N` and all OEIS terms `1, 1, 101, 1111, 11, 111111, 111, ...` read the diagonal cells
   `(0, 0)..(n, n)` in base 10 with the origin most significant (the last line of `%t` is a
   copy-paste x-axis typo).
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 7, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 7). As printed ("for n>4") it fails at n = 6 and n = 7. All other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a290526
@@ -42,7 +45,7 @@ theorem main :
     PowerSeries.mk (fun n => (a n : ℤ)) *
       ((1 - X) * (1 - 10 * X) * (1 + 10 * X) * (1 - 10 * X ^ 2)) =
       1 - 10 * X ^ 2 + 1010 * X ^ 3 - 11100 * X ^ 4 + 110000 * X ^ 6 - 100000 * X ^ 7 ∧
-    (∀ n : ℕ, 4 < n →
+    (∀ n : ℕ, 7 < n →
       (a n : ℤ) = a (n - 1) + 110 * a (n - 2) - 110 * a (n - 3) - 1000 * a (n - 4) +
         1000 * a (n - 5)) := by
   sorry
