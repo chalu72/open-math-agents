@@ -23,6 +23,9 @@ Modeling notes:
   (-n, 0) most significant and (0, 0) least significant, matching FromDigits[..., 2] in the
   entry's Mathematica program.
 * For n > 3, 8 divides 2^n, so integer division over Z in the closed form is exact.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 6. As printed ("for n>4")
+it fails at n = 6 (and only there). All other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a280608
@@ -44,7 +47,7 @@ def a (n : ℕ) : ℕ :=
 /-- Barker's closed-form and recurrence conjectures for A280608. -/
 theorem main :
     (∀ n : ℕ, 3 < n → (a n : ℤ) = (8 - 3 * (-2 : ℤ) ^ n + 11 * 2 ^ n) / 8) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = a (n - 1) + 4 * a (n - 2) - 4 * a (n - 3)) := by
+    (∀ n : ℕ, 6 < n → (a n : ℤ) = a (n - 1) + 4 * a (n - 2) - 4 * a (n - 3)) := by
   sorry
 
 end OMA.S_oeis_a280608
