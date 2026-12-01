@@ -25,6 +25,9 @@ Modeling notes:
 * Note that only Colin Barker's conjectures appear on the problem statement page (Gutkovskiy's
   empirical g.f. is omitted there). For n > 3, 200 divides 10^n, so integer division over Z in
   the closed form is exact.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 6. As printed ("for n>4")
+it fails at n = 6 (and only there). All other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a280606
@@ -46,7 +49,7 @@ def a (n : ℕ) : ℕ :=
 /-- Barker's closed-form and recurrence conjectures for A280606. -/
 theorem main :
     (∀ n : ℕ, 3 < n → (a n : ℤ) = (200 - 11 * (-10 : ℤ) ^ n + 211 * 10 ^ n) / 200) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = a (n - 1) + 100 * a (n - 2) - 100 * a (n - 3)) := by
+    (∀ n : ℕ, 6 < n → (a n : ℤ) = a (n - 1) + 100 * a (n - 2) - 100 * a (n - 3)) := by
   sorry
 
 end OMA.S_oeis_a280606
