@@ -18,6 +18,9 @@ in base 2.
 The last line of %t extracts the central row and disagrees with the published terms.
 The definition follows the diagonal in %N and the published data.
 The sequence starts at n = 0. Generating functions are ordinary formal power series.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 9, the range in which the g.f. of
+the same conjecture implies it (numerator of degree 9). As printed ("for n>6") it fails at n = 8 and n = 9. All other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a290414
@@ -43,7 +46,7 @@ theorem main :
       1 - 2 * X ^ 2 + 4 * X ^ 3 - 4 * X ^ 4 + X ^ 5 - 3 * X ^ 6 + 6 * X ^ 8 - 4 * X ^ 9) ∧
     (∀ n : ℕ, 4 < n → n % 2 = 0 → (a n : ℚ) = 2 ^ (n / 2 + 1) * (2 ^ (n / 2) - 1)) ∧
     (∀ n : ℕ, 4 < n → n % 2 = 1 → a n = 2 ^ (n + 1) - 1) ∧
-    (∀ n : ℕ, 6 < n → a n = 2 * a (n - 1) + 3 * a (n - 2) - 6 * a (n - 3) - 2 * a (n - 4) + 4 * a (n - 5)) := by
+    (∀ n : ℕ, 9 < n → a n = 2 * a (n - 1) + 3 * a (n - 2) - 6 * a (n - 3) - 2 * a (n - 4) + 4 * a (n - 5)) := by
   sorry
 
 end OMA.S_oeis_a290414
