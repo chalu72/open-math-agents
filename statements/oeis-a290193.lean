@@ -29,6 +29,9 @@ Modeling notes:
 * toBinaryDecimal m = Nat.ofDigits 10 (Nat.digits 2 m) reads the binary digits of m in base 10.
   The denominator (x - 1)*(10*x - 1)*(10*x + 1) has constant term 1, so the generating function
   identity is stated as A(x) * D(x) = N(x) in PowerSeries Z.
+
+Corrected statement (the result is flagged in content/open_review.json): the two parity conditions of the closed forms
+are swapped. As printed both fail for every n >= 4.
 -/
 
 namespace OMA.S_oeis_a290193
@@ -54,8 +57,8 @@ def toBinaryDecimal (m : ℕ) : ℕ := Nat.ofDigits 10 (Nat.digits 2 m)
 
 /-- Corneth's and Wu's conjectures for A290193. -/
 theorem main :
-    (∀ n : ℕ, 3 < n → n % 2 = 0 → a n = toBinaryDecimal (3 * 2 ^ (n - 1) - 1)) ∧
-    (∀ n : ℕ, 3 < n → n % 2 = 1 → a n = toBinaryDecimal (2 ^ (n - 1) - 1)) ∧
+    (∀ n : ℕ, 3 < n → n % 2 = 1 → a n = toBinaryDecimal (3 * 2 ^ (n - 1) - 1)) ∧
+    (∀ n : ℕ, 3 < n → n % 2 = 0 → a n = toBinaryDecimal (2 ^ (n - 1) - 1)) ∧
     (∀ n : ℕ, 5 < n → (a n : ℤ) = a (n - 1) + 100 * a (n - 2) - 100 * a (n - 3)) ∧
     PowerSeries.mk (fun n => (a n : ℤ)) * ((X - 1) * (10 * X - 1) * (10 * X + 1)) =
       10000 * X ^ 5 - 10900 * X ^ 4 + 910 * X ^ 3 + 1 := by
