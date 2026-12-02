@@ -23,6 +23,9 @@ Reading of the source (all offsets are the current OEIS offsets):
 * A055793 (offset 1, data 0, 1, 4, 49, ...): numbers `k` such that `k` and `floor(k/3)` are both
   squares; `A055793(n)` is the `n`-th such `k`.
 * The identity is asserted for every `n ≥ 1` (`A046184(0)` does not exist), over the integers.
+
+Corrected statement (the result is flagged in content/open_review.json): the last term is a(n) instead of a(n + 1).
+As printed the identity fails for every n >= 1 (n = 1: 5 vs 20).
 -/
 
 namespace OMA.S_oeis_a098301
@@ -55,7 +58,7 @@ noncomputable def A055793 (n : ℕ) : ℕ := Nat.nth IsA055793 (n - 1)
 
 theorem main :
     ∀ n : ℕ, 1 ≤ n →
-      4 * (A007655 (n + 1) : ℤ) + A046184 n = A055793 (n + 2) + a (n + 1) := by
+      4 * (A007655 (n + 1) : ℤ) + A046184 n = A055793 (n + 2) + a n := by
   sorry
 
 end OMA.S_oeis_a098301
