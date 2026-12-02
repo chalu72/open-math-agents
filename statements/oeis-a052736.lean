@@ -17,6 +17,9 @@ Sources
 - https://oeis.org/A052736
 - https://oeis.org/A006319
 - https://oeis.org/A006318
+
+Corrected statement (the result is flagged in content/open_review.json): royalSeries - 1 instead of royalSeries on the
+left (boundary term n = 1). As printed the identity fails exactly at x^1.
 -/
 
 namespace OMA.S_oeis_a052736
@@ -32,7 +35,7 @@ noncomputable def royalSeries : PowerSeries ℚ :=
 
 theorem main : ∃ root : PowerSeries ℚ,
     constantCoeff root = 1 ∧ root ^ 2 = 1 - C 6 * X + X ^ 2 ∧
-      C 2 * X * royalSeries = 1 - C 3 * X - root - X * (1 - X - root) := by
+      C 2 * X * (royalSeries - 1) = 1 - C 3 * X - root - X * (1 - X - root) := by
   sorry
 
 end OMA.S_oeis_a052736
