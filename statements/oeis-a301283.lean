@@ -9,6 +9,9 @@ Credit: @Aryan-Poonacha
 The adjacency list and root are from Rémy Sigrist's program
 https://oeis.org/A301283/a301283.gp.txt. Coordinates index translates
 of the fundamental cell. Increasing x moves right and increasing y moves up.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence holds for n > 10 instead of n > 8.
+The g.f. numerator has degree 10, so as printed the recurrence fails at n = 10 (a(10) = 29, the right-hand side gives 30).
 -/
 
 namespace OMA.S_oeis_a301283
@@ -56,7 +59,7 @@ def conjecture : Prop :=
   let X : PowerSeries ℤ := PowerSeries.X
   S * ((1-X)^2*(1+X^2)^2*(1+X+X^2)) =
     1+2*X+5*X^2+5*X^3+9*X^4+6*X^5+6*X^6+3*X^7+X^8-X^10 ∧
-  (∀ n : ℕ, 8 < n → a n = a (n-1)-2*a (n-2)+3*a (n-3)-2*a (n-4)+
+  (∀ n : ℕ, 10 < n → a n = a (n-1)-2*a (n-2)+3*a (n-3)-2*a (n-4)+
     3*a (n-5)-2*a (n-6)+a (n-7)-a (n-8)) ∧
   (∀ n : ℕ, 2 < n → 12*a n =
     37*(n:ℤ)+4*b n+6*(-1:ℤ)^(n/2)*interleaved (n+2)+3*c n)
