@@ -30,6 +30,9 @@ OEIS A078616, offset 0, COMMENTS line:
   distinct partition). The two counts are natural numbers and their difference is taken in `ℤ`.
 * The source gives no range; the identity is stated for every `n` in the offset of the entry
   (`n ≥ 0`).
+
+Corrected statement (the result is flagged in content/open_review.json): the right-hand side is taken at n + 1, i.e.
+a(n-1) = onesOdd(n) - onesEven(n) as the flag says, written without natural subtraction. As printed it fails at n = 0.
 -/
 
 namespace OMA.S_oeis_a078616
@@ -54,7 +57,7 @@ def onesEven (n : ℕ) : ℕ :=
     p.parts.Nodup ∧ Even (Multiset.card p.parts)), p.parts.count 1
 
 /-- George Beck's conjecture (May 05 2017, as corrected Aug 18 2018). -/
-theorem main : ∀ n : ℕ, a n = (onesOdd n : ℤ) - onesEven n := by
+theorem main : ∀ n : ℕ, a n = (onesOdd (n + 1) : ℤ) - onesEven (n + 1) := by
   sorry
 
 end OMA.S_oeis_a078616
