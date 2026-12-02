@@ -26,6 +26,9 @@ Formalization notes:
   the integers (D has constant term 1).
 * Controls: the definition gives 1, 9, 41, 73, 145, 185, 321, 385 for n = 0..7 (the entry's data, checked by direct
   simulation).
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence holds for n > 12 instead of n > 8.
+The g.f. numerator has degree 12, so as printed the recurrence fails at n = 10, 11, 12 (the g.f. denominator has degree 9).
 -/
 
 namespace OMA.S_oeis_a322055
@@ -53,7 +56,7 @@ def a (n : ℕ) : ℕ := cnt n
 
 /-- Barker's conjectures. -/
 theorem main :
-    (∀ n : ℕ, 8 < n → (a n : ℤ) = a (n - 1) + 2 * a (n - 4) - 2 * a (n - 5) - a (n - 8) + a (n - 9)) ∧
+    (∀ n : ℕ, 12 < n → (a n : ℤ) = a (n - 1) + 2 * a (n - 4) - 2 * a (n - 5) - a (n - 8) + a (n - 9)) ∧
     mk (fun n => (a n : ℤ)) * ((1 - X) ^ 3 * (1 + X) ^ 2 * (1 + X ^ 2) ^ 2) =
       (1 + 8 * X + 32 * X ^ 2 + 32 * X ^ 3 + 70 * X ^ 4 + 24 * X ^ 5 + 72 * X ^ 6 + 49 * X ^ 8 - 8 * X ^ 10 + 16 * X ^ 11 - 8 * X ^ 12 : PowerSeries ℤ) := by
   sorry
