@@ -22,6 +22,9 @@ Formalization notes:
   single subblock), so a(1) = 16/4 = 4, while the formula gives (2^1 + 1) * (2^0 + 1) = 6.
   The right-hand side matches the data shifted by one index, that is, it equals a(n + 1)
   (6, 9, 15, 25, ...). The statement keeps the listed form and range anyway.
+
+Corrected statement (the result is flagged in content/open_review.json): the formula uses (n-1)/2 instead of n/2 inside the
+ceiling and the floor. As printed it is the formula for a(n+1) and fails at n = 1.
 -/
 
 namespace OMA.S_oeis_a183978
@@ -45,7 +48,7 @@ noncomputable def a (n : ℕ) : ℕ :=
 /-- Gibone's formula for OEIS A183978, as listed, for all `n ≥ 1`
 (false as written: it fails at `n = 1`, see the notes above). -/
 theorem main :
-    ∀ n : ℕ, 1 ≤ n → a n = (2 ^ ⌈(n : ℚ) / 2⌉₊ + 1) * (2 ^ ⌊(n : ℚ) / 2⌋₊ + 1) := by
+    ∀ n : ℕ, 1 ≤ n → a n = (2 ^ ⌈((n : ℚ) - 1) / 2⌉₊ + 1) * (2 ^ ⌊((n : ℚ) - 1) / 2⌋₊ + 1) := by
   sorry
 
 end OMA.S_oeis_a183978
