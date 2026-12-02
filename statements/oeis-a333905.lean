@@ -16,6 +16,9 @@ using (−1)^n and simplifying the half-integral powers of two.
 
 Source: https://oeis.org/A333905
 Formalization: @KoaOkano
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence a(n) = 2a(n-2) holds for n > 8
+instead of n > 6. As printed it fails at n = 8 (a(8) = 8, 2a(6) = 12).
 -/
 
 namespace OMA.S_oeis_a333905
@@ -42,7 +45,7 @@ def numerator (n : ℕ) : ℤ :=
 
 theorem main :
     (∀ n : ℕ, lag 0 n - 2*lag 2 n = numerator n) ∧
-    (∀ k : ℕ, sequence (k+7) = 2*sequence (k+5)) ∧
+    (∀ k : ℕ, sequence (k+9) = 2*sequence (k+7)) ∧
     (∀ k : ℕ, sequence (2*k+7) = 10*(2:ℤ)^k ∧
       sequence (2*k+8) = 8*(2:ℤ)^k) := by
   sorry
