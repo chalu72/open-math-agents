@@ -14,6 +14,9 @@ Initially only the origin is ON. On the whole integer plane, bit c+2s of the rul
 next state, where c is the central bit and s counts the four orthogonal ON neighbors.
 At stage t the count is restricted to the square [-t,t]². Use the count at stage n.
 The sequence starts at n = 0. Generating functions are ordinary formal power series.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 10.
+As printed ("for n>8") it fails at n = 10 (25 vs 21). The other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a269782
@@ -40,7 +43,7 @@ theorem main :
       2) / 2) ∧
     (∀ n : ℕ, 4 < n → n % 2 = 0 → a n = 2 * (n : ℤ) + 5) ∧
     (∀ n : ℕ, 4 < n → n % 2 = 1 → a n = 4 * (n : ℤ) ^ 2 - 2 * (n : ℤ) + 6) ∧
-    (∀ n : ℕ, 8 < n → a n = 3 * a (n - 2) - 3 * a (n - 4) + a (n - 6)) ∧
+    (∀ n : ℕ, 10 < n → a n = 3 * a (n - 2) - 3 * a (n - 4) + a (n - 6)) ∧
     (PowerSeries.mk a * ((1 - X) ^ 3 * (1 + X) ^ 3) =
       1 + 4 * X + 2 * X ^ 2 + 24 * X ^ 3 - 3 * X ^ 4 + 4 * X ^ 6 + 4 * X ^ 7 - 8 * X ^ 8 + 4 * X ^ 10) := by
   sorry
