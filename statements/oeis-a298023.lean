@@ -13,6 +13,9 @@ triangle band. Index i runs along a band. The vertices of the dual are these
 faces, with an edge across each shared side. Both trivalent orientations give
 isomorphic rooted graphs by a half-turn. A298023 counts the vertices in the
 closed ball, the partial sum of the coordination sequence A298022.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence holds for n > 8 instead of n > 5.
+The g.f. numerator has a -2x^8 term, so as printed the recurrence fails at n = 8 (a(8) = 161, the recurrence gives 163).
 -/
 
 namespace OMA.S_oeis_a298023
@@ -40,7 +43,7 @@ def conjecture : Prop :=
   let A : PowerSeries ℤ := PowerSeries.mk a
   let X : PowerSeries ℤ := PowerSeries.X
   A * ((1-X)^3 * (1+X+X^2)) = 1+2*X+4*X^2+4*X^3+3*X^4+2*X^5-2*X^8 ∧
-  ∀ n : ℕ, 5 < n → a n = 2*a (n-1) - a (n-2) + a (n-3) - 2*a (n-4) + a (n-5)
+  ∀ n : ℕ, 8 < n → a n = 2*a (n-1) - a (n-2) + a (n-3) - 2*a (n-4) + a (n-5)
 
 theorem main : conjecture := by
   sorry
