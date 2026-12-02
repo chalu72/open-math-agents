@@ -18,6 +18,9 @@ Remark for the reviewer: with the terms of the entry the left-hand side at n = 4
 4*8*58 - 3*6*11*9 + 5*6*5*1 = 224, so the relation as printed does not hold for this offset (it
 does hold when the terms are indexed from 0, that is, with a(n) replaced by a(n+2) throughout).
 The statement below keeps the printed form.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is applied to the terms indexed
+from 0, i.e. a(n+2), a(n+1), a(n) in place of a(n), a(n-1), a(n-2). As printed it fails at n = 4.
 -/
 
 namespace OMA.S_oeis_a026377
@@ -37,8 +40,8 @@ def a (n : ℕ) : ℕ := T (2 * n) (n - 2)
 
 /-- The conjectured recurrence for A026377, as printed in the entry. -/
 theorem main : ∀ n : ℕ, 4 ≤ n →
-    (n : ℤ) * (n + 4) * a n - 3 * ((n : ℤ) + 2) * (2 * n + 3) * a (n - 1)
-      + 5 * ((n : ℤ) + 2) * (n + 1) * a (n - 2) = 0 := by
+    (n : ℤ) * (n + 4) * a (n + 2) - 3 * ((n : ℤ) + 2) * (2 * n + 3) * a (n + 1)
+      + 5 * ((n : ℤ) + 2) * (n + 1) * a n = 0 := by
   sorry
 
 end OMA.S_oeis_a026377
