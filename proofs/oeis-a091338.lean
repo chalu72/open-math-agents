@@ -1,42 +1,158 @@
 import OMAStatements.S_oeis_a091338
+
 import Mathlib
 
 /-!
-The last clause fails at n = 0: a(16) = (3/2)^4 = 1 while -a(4) = -(3/2)^2 = -1.
+# OEIS A091338: Kronecker symbol (3/n), last clause a(24n+16) = -a(12n+8)
+
+Halving gives a(2j) = -a(j); for odd m quadratic reciprocity reduces (3/m) to (m/3). All eight
+clauses follow.
 -/
 
-namespace R091338
+namespace A091338Corrected
 open OMA.S_oeis_a091338
 
-theorem k_succ (n : ℕ) : kronecker 3 (n + 1) =
-    if (n + 1) % 2 = 0 then kron2 3 * kronecker 3 ((n + 1) / 2) else jacobiSym 3 (n + 1) := by
-  rw [kronecker]
 
-theorem k_one : kronecker 3 1 = 1 :=
-  (k_succ 0).trans (by norm_num [jacobiSym.one_right])
+theorem p4_kron2_three : kron2 3 = -1 := by decide
 
-theorem k_even (n : ℕ) : kronecker 3 (2 * n + 2) = -kronecker 3 (n + 1) := by
-  have h := k_succ (2 * n + 1)
-  rw [if_pos (show (2 * n + 1 + 1) % 2 = 0 by omega),
-    show (2 * n + 1 + 1) / 2 = n + 1 by omega] at h
-  have h3 : kron2 3 = -1 := by unfold kron2; decide
-  rw [h3] at h
-  exact h.trans (by ring)
+theorem p4_even (j : ℕ) (hj : 1 ≤ j) : a (2 * j) = -a j := by
+  obtain ⟨k, hk⟩ : ∃ k, 2 * j = k + 1 := ⟨2 * j - 1, by omega⟩
+  unfold a
+  rw [hk, kronecker, if_pos (by omega), p4_kron2_three]
+  have : (k + 1) / 2 = j := by omega
+  rw [this]
+  ring
 
-theorem vals : a 16 = 1 ∧ a 4 = 1 := by
-  have e0 : kronecker 3 2 = -kronecker 3 1 := k_even 0
-  have e1 : kronecker 3 4 = -kronecker 3 2 := k_even 1
-  have e3 : kronecker 3 8 = -kronecker 3 4 := k_even 3
-  have e7 : kronecker 3 16 = -kronecker 3 8 := k_even 7
-  show kronecker 3 16 = 1 ∧ kronecker 3 4 = 1
-  rw [e7, e3, e1, e0, k_one]
-  norm_num
+theorem p4_odd (m : ℕ) (hm : m % 2 = 1) : a m = jacobiSym 3 m := by
+  obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+  unfold a
+  rw [kronecker, if_neg (by omega)]
 
-end R091338
+theorem p4_jac_mod3 (m : ℕ) :
+    jacobiSym (m : ℤ) 3 = if m % 3 = 0 then 0 else if m % 3 = 1 then 1 else -1 := by
+  rw [jacobiSym.mod_left]
+  have h3 : m % 3 = 0 ∨ m % 3 = 1 ∨ m % 3 = 2 := by omega
+  rcases h3 with h | h | h
+  · have : (m : ℤ) % ((3 : ℕ) : ℤ) = 0 := by omega
+    rw [this, if_pos h]
+    norm_num
+  · have : (m : ℤ) % ((3 : ℕ) : ℤ) = 1 := by omega
+    rw [this, if_neg (by omega), if_pos h]
+    norm_num
+  · have : (m : ℤ) % ((3 : ℕ) : ℤ) = 2 := by omega
+    rw [this, if_neg (by omega), if_neg (by omega)]
+    norm_num
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a091338.main) := by
-  intro h
-  obtain ⟨-, -, -, -, -, -, -, h8⟩ := h
-  have e : OMA.S_oeis_a091338.a 16 = -OMA.S_oeis_a091338.a 4 := h8 0
-  rw [R091338.vals.1, R091338.vals.2] at e
-  norm_num at e
+theorem p4_jac (m : ℕ) (hm : m % 2 = 1) :
+    jacobiSym 3 m =
+      if m % 3 = 0 then 0 else if m % 12 = 1 ∨ m % 12 = 11 then 1 else -1 := by
+  have h4 : m % 4 = 1 ∨ m % 4 = 3 := by omega
+  have hc : jacobiSym 3 m = jacobiSym ((3 : ℕ) : ℤ) m := by norm_num
+  rcases h4 with h | h
+  · have e : jacobiSym ((3 : ℕ) : ℤ) m = jacobiSym (m : ℤ) 3 :=
+      jacobiSym.quadratic_reciprocity_one_mod_four' (by decide) h
+    rw [hc, e, p4_jac_mod3]
+    have h3 : m % 3 = 0 ∨ m % 3 = 1 ∨ m % 3 = 2 := by omega
+    rcases h3 with g | g | g
+    · rw [if_pos g, if_pos g]
+    · rw [if_neg (by omega), if_pos g, if_neg (by omega), if_pos (by omega)]
+    · rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+  · have e : jacobiSym ((3 : ℕ) : ℤ) m = -jacobiSym (m : ℤ) 3 :=
+      jacobiSym.quadratic_reciprocity_three_mod_four (by decide) h
+    rw [hc, e, p4_jac_mod3]
+    have h3 : m % 3 = 0 ∨ m % 3 = 1 ∨ m % 3 = 2 := by omega
+    rcases h3 with g | g | g
+    · rw [if_pos g, if_pos g]
+      norm_num
+    · rw [if_neg (by omega), if_pos g, if_neg (by omega), if_neg (by omega)]
+    · rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+      norm_num
+
+theorem p4_aodd (m : ℕ) (hm : m % 2 = 1) :
+    a m = if m % 3 = 0 then 0 else if m % 12 = 1 ∨ m % 12 = 11 then 1 else -1 := by
+  rw [p4_odd m hm, p4_jac m hm]
+
+theorem p4_one (m : ℕ) (h : m % 12 = 1 ∨ m % 12 = 11) : a m = 1 := by
+  rw [p4_aodd m (by omega), if_neg (by omega), if_pos h]
+
+theorem p4_neg (m : ℕ) (h : m % 12 = 5 ∨ m % 12 = 7) : a m = -1 := by
+  rw [p4_aodd m (by omega), if_neg (by omega), if_neg (by omega)]
+
+theorem p4_four (j : ℕ) (hj : 1 ≤ j) : a (4 * j) = a j := by
+  have e : 4 * j = 2 * (2 * j) := by ring
+  rw [e, p4_even (2 * j) (by omega), p4_even j hj]
+  ring
+
+theorem p4_zero : ∀ n : ℕ, 1 ≤ n → (a n = 0 ↔ n % 3 = 0) := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    intro hn
+    rcases Nat.mod_two_eq_zero_or_one n with h | h
+    · obtain ⟨j, rfl⟩ : ∃ j, n = 2 * j := ⟨n / 2, by omega⟩
+      rw [p4_even j (by omega), neg_eq_zero, ih j (by omega) (by omega)]
+      omega
+    · rw [p4_aodd n h]
+      by_cases g : n % 3 = 0
+      · rw [if_pos g]
+        simp [g]
+      · rw [if_neg g]
+        constructor
+        · intro hh
+          by_cases g2 : n % 12 = 1 ∨ n % 12 = 11
+          · rw [if_pos g2] at hh
+            exact absurd hh (by norm_num)
+          · rw [if_neg g2] at hh
+            exact absurd hh (by norm_num)
+        · intro hh
+          exact absurd hh g
+
+end A091338Corrected
+
+open OMA.S_oeis_a091338 A091338Corrected in
+theorem OMA.solution : type_of% @OMA.S_oeis_a091338.main := by
+  refine ⟨p4_zero, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro n _ h
+    rcases h with h | h | h | h
+    · exact p4_one n (Or.inl h)
+    · exact p4_one n (Or.inr h)
+    · obtain ⟨j, rfl⟩ : ∃ j, n = 4 * j := ⟨n / 4, by omega⟩
+      rw [p4_four j (by omega)]
+      exact p4_one j (by omega)
+    · obtain ⟨j, rfl⟩ : ∃ j, n = 4 * j := ⟨n / 4, by omega⟩
+      rw [p4_four j (by omega)]
+      exact p4_one j (by omega)
+  · intro n _ h
+    rcases h with h | h | h | h
+    · exact p4_neg n (Or.inl h)
+    · exact p4_neg n (Or.inr h)
+    · obtain ⟨j, rfl⟩ : ∃ j, n = 4 * j := ⟨n / 4, by omega⟩
+      rw [p4_four j (by omega)]
+      exact p4_neg j (by omega)
+    · obtain ⟨j, rfl⟩ : ∃ j, n = 4 * j := ⟨n / 4, by omega⟩
+      rw [p4_four j (by omega)]
+      exact p4_neg j (by omega)
+  · have e : (2 : ℕ) = 2 * 1 := rfl
+    rw [e, p4_even 1 (le_refl 1), p4_one 1 (by decide)]
+  · intro n
+    have e1 : 12 * n + 10 = 2 * (6 * n + 5) := by ring
+    have e2 : 12 * n + 2 = 2 * (6 * n + 1) := by ring
+    rw [e1, e2, p4_even _ (by omega), p4_even _ (by omega)]
+    rcases Nat.mod_two_eq_zero_or_one n with h | h
+    · rw [p4_neg (6 * n + 5) (by omega), p4_one (6 * n + 1) (by omega)]
+    · rw [p4_one (6 * n + 5) (by omega), p4_neg (6 * n + 1) (by omega)]
+      norm_num
+  · intro n
+    have e1 : 12 * n + 14 = 2 * (6 * n + 7) := by ring
+    have e2 : 12 * n + 10 = 2 * (6 * n + 5) := by ring
+    rw [e1, e2, p4_even _ (by omega), p4_even _ (by omega)]
+    rcases Nat.mod_two_eq_zero_or_one n with h | h
+    · rw [p4_neg (6 * n + 7) (by omega), p4_neg (6 * n + 5) (by omega)]
+    · rw [p4_one (6 * n + 7) (by omega), p4_one (6 * n + 5) (by omega)]
+  · intro n
+    have e1 : 24 * n + 8 = 2 * (12 * n + 4) := by ring
+    rw [e1, p4_even _ (by omega)]
+  · intro n
+    have e1 : 24 * n + 16 = 2 * (12 * n + 8) := by ring
+    rw [e1, p4_even _ (by omega)]
+

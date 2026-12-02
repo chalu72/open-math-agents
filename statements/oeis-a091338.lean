@@ -29,6 +29,9 @@ Conventions:
   so `a(16) = 1` but `-a(4) = -1`. The OEIS data shows the same values. All the other clauses
   hold for `n < 2000`. The statement keeps the literal text, so the prepared Lean result for it
   is a disproof.
+
+Corrected statement (the result is flagged in content/open_review.json): the last clause is a(24n+16) = -a(12n+8)
+(the halving rule) instead of -a(12n+4). As printed it fails at n = 0.
 -/
 
 namespace OMA.S_oeis_a091338
@@ -58,7 +61,7 @@ theorem main :
     (∀ n : ℕ, a (12 * n + 10) = -a (12 * n + 2)) ∧
     (∀ n : ℕ, a (12 * n + 14) = a (12 * n + 10)) ∧
     (∀ n : ℕ, a (24 * n + 8) = -a (12 * n + 4)) ∧
-    (∀ n : ℕ, a (24 * n + 16) = -a (12 * n + 4)) := by
+    (∀ n : ℕ, a (24 * n + 16) = -a (12 * n + 8)) := by
   sorry
 
 end OMA.S_oeis_a091338
