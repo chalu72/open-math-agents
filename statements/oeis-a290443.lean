@@ -12,6 +12,9 @@ The displayed subtraction followed by a negative index factor is retained.
 
 Sources: https://oeis.org/A290443 and https://oeis.org/A001006.
 Formalization by @anmolspace.
+
+Corrected statement (the result is flagged in content/open_review.json): the middle coefficient is 2*n*(2n-1)^2 instead of
+2*(-n)*(2n-1)^2 (the source prints -2*-n). As printed the recurrence fails at n = 3.
 -/
 
 namespace OMA.S_oeis_a290443
@@ -26,7 +29,7 @@ def motzkin : ℕ → ℚ
 def a (n : ℕ) : ℚ := (catalan n : ℚ) * motzkin (n-1)
 
 theorem main : ∀ n : ℕ, 3 ≤ n →
-    (n : ℚ)*((n : ℚ)+1)^2*a n - 2*(-(n : ℚ))*(2*(n : ℚ)-1)^2*a (n-1)
+    (n : ℚ)*((n : ℚ)+1)^2*a n - 2*(n : ℚ)*(2*(n : ℚ)-1)^2*a (n-1)
       - 12*((n : ℚ)-2)*(2*(n : ℚ)-1)*(2*(n : ℚ)-3)*a (n-2) = 0 := by
   sorry
 
