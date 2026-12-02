@@ -13,6 +13,9 @@ The last line of the OEIS %t program extracts the center row, which disagrees wi
 This definition follows the diagonal specified by %N and confirmed by the data.
 The diagonal is read in base 2 with the origin most significant.
 The sequence starts at index 0. The ordinary generating function is cross-multiplied in ℤ⟦X⟧.
+
+Corrected statement (the result is flagged in content/open_review.json): the two parity conditions of the closed forms
+are swapped (2^(n-1) - 1 for even n, 3*2^(n-1) - 1 for odd n). As printed both fail for every n >= 4.
 -/
 
 namespace OMA.S_oeis_a290195
@@ -29,8 +32,8 @@ def a (n : ℕ) : ℤ :=
   ∑ j ∈ Finset.range (n + 1), ((state n (j : ℤ) (j : ℤ)).toNat : ℤ) * 2 ^ (n - j)
 
 theorem main :
-    (∀ n : ℕ, 3 < n → n % 2 = 1 → a n = 2 ^ (n - 1) - 1) ∧
-    (∀ n : ℕ, 3 < n → n % 2 = 0 → a n = 3 * 2 ^ (n - 1) - 1) ∧
+    (∀ n : ℕ, 3 < n → n % 2 = 0 → a n = 2 ^ (n - 1) - 1) ∧
+    (∀ n : ℕ, 3 < n → n % 2 = 1 → a n = 3 * 2 ^ (n - 1) - 1) ∧
     (∀ n : ℕ, 5 < n → a n = a (n - 1) + 4 * a (n - 2) - 4 * a (n - 3)) ∧
     (PowerSeries.mk a * ((X - 1) * (2 * X - 1) * (2 * X + 1)) =
       (16 * X ^ 5 - 20 * X ^ 4 + 6 * X ^ 3 + 1 : PowerSeries ℤ)) := by
