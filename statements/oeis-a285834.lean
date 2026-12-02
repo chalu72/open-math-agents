@@ -26,6 +26,9 @@ Modeling notes:
   OEIS entry was copied from A278899 and uses the x-axis in base 10).
 * The generating function identity A(x) = N(x)/D(x) is stated as A(x) * D(x) = N(x) in
   PowerSeries Z, which is equivalent since D(0) = 1.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 12.
+As printed ("for n>6") it fails at n = 8, 10 and 12. The g.f. conjunct is unchanged.
 -/
 
 namespace OMA.S_oeis_a285834
@@ -52,7 +55,7 @@ theorem main :
       ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2)) =
       1 + 3 * X - 4 * X ^ 2 - 6 * X ^ 3 - X ^ 4 + 4 * X ^ 6 + 6 * X ^ 8 - 28 * X ^ 10 +
       16 * X ^ 12 ∧
-    (∀ n : ℕ, 6 < n → (a n : ℤ) = 7 * a (n - 2) - 14 * a (n - 4) + 8 * a (n - 6)) := by
+    (∀ n : ℕ, 12 < n → (a n : ℤ) = 7 * a (n - 2) - 14 * a (n - 4) + 8 * a (n - 6)) := by
   sorry
 
 end OMA.S_oeis_a285834
