@@ -19,6 +19,9 @@ that is not what is stated.)
 The referenced sequences, by their own entries' definitions:
 * A000120 (offset 0): the number of 1's in the binary expansion of n.
 * A001045 (offset 0), the Jacobsthal numbers: a(0) = 0, a(1) = 1, a(n) = a(n-1) + 2*a(n-2).
+
+Corrected statement (the result is flagged in content/open_review.json): the summand uses the summation index k instead
+of n. As printed the formula fails at n = 3 (-4 instead of 2).
 -/
 
 namespace OMA.S_oeis_a068073
@@ -37,9 +40,9 @@ def a001045 : ℕ → ℕ
 
 /-- The conjecture as printed:
 a(n) = Sum_{k=0..n} e^(i*Pi*(A000120(A001045(n)) - A001045(A000120(n)))). -/
-theorem main : ∀ n : ℕ, (a n : ℂ) = ∑ _k ∈ Finset.range (n + 1),
+theorem main : ∀ n : ℕ, (a n : ℂ) = ∑ k ∈ Finset.range (n + 1),
     Complex.exp (Complex.I * Real.pi *
-      ((a000120 (a001045 n) : ℂ) - (a001045 (a000120 n) : ℂ))) := by
+      ((a000120 (a001045 k) : ℂ) - (a001045 (a000120 k) : ℂ))) := by
   sorry
 
 end OMA.S_oeis_a068073
