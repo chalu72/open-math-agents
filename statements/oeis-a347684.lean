@@ -19,6 +19,9 @@ Definitions, as in the entries (comments and Maple programs of A347683, A347684,
 * A347684(n,k) = f(n,k) (array, n, k >= 1) and A347683(n,k) = f(n,k) (triangle, 1 <= k <= n).
 * A347687(n,k) = (r(n+k) - r(k))/(2*n), 1 <= k <= n, where r is row n of A347684; the
   division is the integer division, which reproduces the listed terms of A347687.
+
+Corrected statement (the result is flagged in content/open_review.json): the hypothesis is 2 <= n instead of 1 <= n.
+The accepted disproof uses only the degenerate row n = 1, where every inverse modulo 1 is 0.
 -/
 
 namespace OMA.S_oeis_a347684
@@ -43,7 +46,7 @@ def A347687 (n k : ℕ) : ℤ := ((A347684 n (n + k) : ℤ) - A347684 n k) / (2 
 
 /-- The conjecture: for n >= 1 and k = j*n + i with j >= 0 and 1 <= i <= n,
 T(n,k) = A347683(n,i) + 2*n*j*A347687(n,i). -/
-theorem main : ∀ n j i : ℕ, 1 ≤ n → 1 ≤ i → i ≤ n →
+theorem main : ∀ n j i : ℕ, 2 ≤ n → 1 ≤ i → i ≤ n →
     (A347684 n (j * n + i) : ℤ) = A347683 n i + 2 * n * j * A347687 n i := by
   sorry
 
