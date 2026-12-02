@@ -17,6 +17,10 @@ list of iterates begins 00, 1000, 00011000, 10000100011000. StringReplace reads 
 left; at each position it replaces a block 00 or 10 that starts there and continues after the
 block, and otherwise it keeps the letter and moves on by one. Words are lists of Booleans, the
 letter 0 being false and the letter 1 being true.
+
+Corrected statement (the result is flagged in content/open_review.json): a(3) = 14 instead of 13 in the definition of a
+(the third iterate 10000100011000 has 14 letters; the terms are 2, 4, 8, 14, 26, 48, 90, ...). The theorem itself is
+unchanged.
 -/
 
 namespace OMA.S_oeis_a288925
@@ -26,7 +30,7 @@ def a : ℕ → ℤ
   | 0 => 2
   | 1 => 4
   | 2 => 8
-  | 3 => 13
+  | 3 => 14
   | 4 => 26
   | n + 5 => a (n + 4) + a (n + 3) + 3 * a (n + 1) - 2 * a n
 
