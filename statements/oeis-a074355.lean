@@ -26,6 +26,9 @@ Conventions:
 * The g.f. is `A = Sum_{n ≥ 0} a(n) x^n` in `PowerSeries ℤ`, and the conjecture is stated with
   the denominator cleared: `A * (1 - 3x - 3x^2)^2 = 9x^4 + 3x^3`. The denominator has constant
   term `1`, so it is a unit and this is equivalent to the quotient form.
+
+Corrected statement (the result is flagged in content/open_review.json): the denominator of the g.f. is (1 - x - 3x^2)^2
+instead of (1 - 3x - 3x^2)^2. As printed the identity fails at x^4 (27 vs 15).
 -/
 
 namespace OMA.S_oeis_a074355
@@ -43,7 +46,7 @@ noncomputable def a (n : ℕ) : ℤ := (nu 1 3 n).coeff 1
 /-- The conjectured g.f. `(9x^4+3x^3)/(1-3x-3x^2)^2`, as written in OEIS.
 It is false (the coefficient of `x^4` is `27`, but `a(4) = 15`). -/
 theorem main :
-    PowerSeries.mk a * (1 - 3 * (PowerSeries.X : PowerSeries ℤ) - 3 * PowerSeries.X ^ 2) ^ 2 =
+    PowerSeries.mk a * (1 - (PowerSeries.X : PowerSeries ℤ) - 3 * PowerSeries.X ^ 2) ^ 2 =
       9 * PowerSeries.X ^ 4 + 3 * PowerSeries.X ^ 3 := by
   sorry
 
