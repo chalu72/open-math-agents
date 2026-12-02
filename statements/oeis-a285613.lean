@@ -13,6 +13,10 @@ The last line of the OEIS %t program extracts the center row, which disagrees wi
 This definition follows the diagonal specified by %N and confirmed by the data.
 The diagonal is read in base 10 with the origin most significant.
 The sequence starts at index 0. The ordinary generating function is cross-multiplied in ℤ⟦X⟧.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated
+for n > 4, the range in which the g.f. of the same conjecture implies it. As printed ("for n>2")
+it fails at n = 4. The other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a285613
@@ -33,7 +37,7 @@ theorem main :
       (1 - 100 * X ^ 2 + 1000 * X ^ 4 : PowerSeries ℤ)) ∧
     (∀ n : ℕ, 1 < n → n % 2 = 0 → (a n : ℚ) = (10 ^ n - 10 ^ (n / 2)) / 9) ∧
     (∀ n : ℕ, 1 < n → n % 2 = 1 → (a n : ℚ) = (10 ^ n - 10 ^ ((n + 1) / 2)) / 9) ∧
-    (∀ n : ℕ, 2 < n → a n = 10 * a (n - 1) + 10 * a (n - 2) - 100 * a (n - 3)) := by
+    (∀ n : ℕ, 4 < n → a n = 10 * a (n - 1) + 10 * a (n - 2) - 100 * a (n - 3)) := by
   sorry
 
 end OMA.S_oeis_a285613
