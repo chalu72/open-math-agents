@@ -20,6 +20,9 @@ Nondecreasing horizontally means that the difference does not decrease from the 
 decrease from the subblock at (i, j) to the subblock at (i+1, j). A258547(n) is `hardin n 1`.
 This reproduces the listed terms of A258547 (checked for n = 1..9), and with two rows it also
 reproduces them as row 1 of A258554 (checked for m = 1..7).
+
+Corrected statement (the result is flagged in content/open_review.json): A258547(n-4) instead of A258547(n-5).
+A258547 starts 16, 44, 104, ... = a(5), a(6), a(7), ...; as printed the claim fails at n = 6.
 -/
 
 namespace OMA.S_oeis_a302689
@@ -46,7 +49,7 @@ def hardin (n m : ℕ) : ℕ :=
 def A258547 (n : ℕ) : ℕ := hardin n 1
 
 /-- The conjecture as written: a(n) = A258547(n-5) for n > 5. -/
-theorem main : ∀ n : ℕ, 5 < n → a n = (A258547 (n - 5) : ℤ) := by
+theorem main : ∀ n : ℕ, 5 < n → a n = (A258547 (n - 4) : ℤ) := by
   sorry
 
 end OMA.S_oeis_a302689
