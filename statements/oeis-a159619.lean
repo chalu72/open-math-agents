@@ -25,6 +25,9 @@ The referenced sequences, by their own entries' definitions:
 * A001285 (offset 0), the Thue-Morse sequence: let A_k denote the first 2^k terms; then A_0 = 1
   and A_{k+1} = A_k B_k, where B_k is obtained from A_k by interchanging 1's and 2's (x -> 3 - x).
   Term n is term n of A_n, which has 2^n > n terms.
+
+Corrected statement (the result is flagged in content/open_review.json): A026491(1 + n) instead of A026491(2 + n).
+As printed the relation fails for every n >= 1.
 -/
 
 namespace OMA.S_oeis_a159619
@@ -52,7 +55,7 @@ noncomputable def a026491 : ℕ → ℕ
   | n + 1 => sInf {k : ℕ | a026491 n < k ∧ a001285 (k - 1) = a001285 n}
 
 /-- The conjecture as printed: a(n) = A026491(2+n) - 1 for n ≥ 1. -/
-theorem main : ∀ n : ℕ, 1 ≤ n → (a n : ℤ) = (a026491 (2 + n) : ℤ) - 1 := by
+theorem main : ∀ n : ℕ, 1 ≤ n → (a n : ℤ) = (a026491 (1 + n) : ℤ) - 1 := by
   sorry
 
 end OMA.S_oeis_a159619
