@@ -11,6 +11,11 @@ Stage zero has one ON cell at the origin. The rule updates the whole integer pla
 using bit c + 2s, with s the sum of the four orthogonal neighbors and c the center.
 The x-axis is read in base 2 with the origin most significant.
 The sequence starts at index 0.
+
+Corrected statement (the result is flagged in content/open_review.json): the term for n = 1 (mod 4)
+is floor(52 * 16^k / 15) instead of 52 * floor(16^k / 15). The OEIS entry prints the latter, which
+is 0 at n = 1 (a(1) = 3) and wrong at every n = 1 (mod 4); with the factor inside the floor the
+formula holds for all n. The rest of the statement is unchanged.
 -/
 
 namespace OMA.S_oeis_a281217
@@ -30,7 +35,7 @@ theorem main :
     (∀ n : ℕ,
       let k := (⌊(n : ℚ) / 4⌋).toNat
       a n = ⌊(16 : ℚ) ^ (k + 1) / 15⌋ * (((n + 1) % 2 : ℕ) : ℤ) +
-        52 * ⌊(16 : ℚ) ^ k / 15⌋ * (0 : ℤ) ^ ((n + 3) % 4) +
+        ⌊52 * (16 : ℚ) ^ k / 15⌋ * (0 : ℤ) ^ ((n + 3) % 4) +
         7 * ⌊(16 : ℚ) ^ (k + 1) / 15⌋ * (0 : ℤ) ^ ((n + 1) % 4)) := by
   sorry
 
