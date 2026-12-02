@@ -11,6 +11,10 @@ Stage zero has one ON cell at the origin. The rule updates the whole integer pla
 using bit c + 2s, with s the sum of the four orthogonal neighbors and c the center.
 The x-axis is read in base 10 with the origin most significant.
 The sequence starts at index 0. The ordinary generating function is cross-multiplied in ℤ⟦X⟧.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated
+for n > 4, the range in which the g.f. of the same conjecture implies it (numerator of degree 4).
+As printed ("for n>2") it fails at n = 4. The other conjuncts are unchanged.
 -/
 
 namespace OMA.S_oeis_a281146
@@ -29,7 +33,7 @@ def a (n : ℕ) : ℤ :=
 theorem main :
     (∀ n : ℕ, 1 < n → n % 2 = 0 → (a n : ℚ) = 100 * (10 ^ n - 1) / 99) ∧
     (∀ n : ℕ, 1 < n → n % 2 = 1 → (a n : ℚ) = 100 * (10 ^ n - 10) / 99) ∧
-    (∀ n : ℕ, 2 < n → a n = 10 * a (n - 1) + a (n - 2) - 10 * a (n - 3)) ∧
+    (∀ n : ℕ, 4 < n → a n = 10 * a (n - 1) + a (n - 2) - 10 * a (n - 3)) ∧
     (PowerSeries.mk a * ((1 - X) * (1 + X) * (1 - 10 * X)) =
       (1 - X ^ 2 + 100 * X ^ 4 : PowerSeries ℤ)) := by
   sorry
