@@ -27,6 +27,9 @@ Formalization notes:
 * The statement is the conjunction of Barker's recurrence (for n > 8, in the integers) and g.f.;
   the identity A(x) = N/D is stated as A * D = N in the formal power series ring over the
   integers (D has constant term 1).
+
+Corrected statement (the result is flagged in content/open_review.json): Barker's recurrence holds for n > 13; as printed
+(n > 8) it fails at n = 10 and n = 13.
 -/
 
 namespace OMA.S_oeis_a271489
@@ -47,7 +50,7 @@ def a (n : ℕ) : ℕ :=
 
 /-- Barker's conjectures. -/
 theorem main :
-    (∀ n : ℕ, 8 < n → (a n : ℤ) = 2 * a (n - 3) + a (n - 6) + a (n - 9)) ∧
+    (∀ n : ℕ, 13 < n → (a n : ℤ) = 2 * a (n - 3) + a (n - 6) + a (n - 9)) ∧
     mk (fun n => (a n : ℤ)) * ((1 - 2 * X ^ 3 - X ^ 6 - X ^ 9)) =
       ((1 + 2 * X + 3 * X ^ 2 + 2 * X ^ 3 + X ^ 4 + X ^ 5 + X ^ 6 + X ^ 7 + X ^ 8 + X ^ 10 - X ^ 13) : PowerSeries ℤ) := by
   sorry
