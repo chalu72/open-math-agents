@@ -14,6 +14,9 @@ subtraction in its floor term implements max(0,n−4).
 
 Source: https://oeis.org/A227015
 Formalization: @KoaOkano
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence holds for n > 10; as printed
+(n > 7) it fails at n = 8, 9, 10.
 -/
 
 namespace OMA.S_oeis_a227015
@@ -29,7 +32,7 @@ def a (n : ℕ) : ℤ :=
 
 open PowerSeries in
 theorem main :
-    (∀ n : ℕ, 2 < n → 7 < n → a n = 3*a (n-1) - 3*a (n-2) + a (n-3) +
+    (∀ n : ℕ, 2 < n → 10 < n → a n = 3*a (n-1) - 3*a (n-2) + a (n-3) +
       a (n-4) - 3*a (n-5) + 3*a (n-6) - a (n-7)) ∧
     (PowerSeries.mk a * ((X-1)^4 * (1 + X + X^2 + X^3)) =
       X * (2 + 2*X + 8*X^2 + 4*X^3 + 5*X^4 + 4*X^5 - 2*X^6 +
