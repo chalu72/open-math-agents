@@ -18,6 +18,9 @@ is an integer, so the natural-number division is exact. The three series are pow
 over the rationals; the series in the denominator has constant term 1, so it is invertible, and
 the quotient P/Q is written P * Q⁻¹. The series Sum a(n)*x^(n+1)/(n+1)! is
 X * Sum a(n)*x^n/(n+1)!.
+
+Corrected statement (the result is flagged in content/open_review.json): the quotient of the two e.g.f.s is the ordinary
+g.f. Σ A059304(n) x^n; as printed (with a stray /n!) it fails from x^2.
 -/
 
 namespace OMA.S_oeis_a065919
@@ -34,7 +37,7 @@ the exponential generating function of A059304. -/
 theorem main :
     PowerSeries.mk (fun n => (a n : ℚ) / (n.factorial : ℚ)) *
         (1 + PowerSeries.X * PowerSeries.mk (fun n => (a n : ℚ) / ((n + 1).factorial : ℚ)))⁻¹ =
-      PowerSeries.mk (fun n => (A059304 n : ℚ) / (n.factorial : ℚ)) := by
+      PowerSeries.mk (fun n => (A059304 n : ℚ)) := by
   sorry
 
 end OMA.S_oeis_a065919
