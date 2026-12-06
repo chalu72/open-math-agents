@@ -16,6 +16,9 @@ for `n ≥ 4`.
 
 Source: https://oeis.org/A168494
 Credit: @KoaOkano
+
+Corrected statement (the result is flagged in content/open_review.json): the first a(n-2) of the printed recurrence is
+a(n-1); as printed it fails from n = 4.
 -/
 
 namespace OMA.S_oeis_a168494
@@ -31,7 +34,7 @@ def walks : ℕ → ℕ → ℕ
 def a (n : ℕ) : ℤ := walks (2 * n) 0
 
 theorem main : ∀ n : ℕ, 4 ≤ n →
-    ((n : ℤ) + 1) * a n + (4 - 11 * (n : ℤ)) * a (n - 2) +
+    ((n : ℤ) + 1) * a n + (4 - 11 * (n : ℤ)) * a (n - 1) +
     5 * (7 * (n : ℤ) - 11) * a (n - 2) + (92 - 37 * (n : ℤ)) * a (n - 3) +
     6 * (2 * (n : ℤ) - 7) * a (n - 4) = 0 := by
   sorry
