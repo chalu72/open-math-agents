@@ -11,6 +11,9 @@ already differ at `n = 2`.
 Sources: https://oeis.org/A249596, https://oeis.org/A097717,
 https://oeis.org/A165781 and https://oeis.org/A002326
 (OEIS Foundation, CC BY-SA 4.0). Credit: @Solitude1312
+
+Corrected statement (the result is flagged in content/open_review.json): a(n) = n·A165781(n-1) (A165781 has offset 0);
+as printed (A165781(n)) it fails from n = 2.
 -/
 
 namespace OMA.S_oeis_a249596
@@ -27,7 +30,7 @@ noncomputable def period (k : ℕ) : ℕ :=
 
 noncomputable def a165781 (k : ℕ) : ℕ := (2 ^ period k - 1) / (2 * k + 1)
 
-theorem main : ∀ n : ℕ, 1 ≤ n → a249596 n = n * a165781 n := by
+theorem main : ∀ n : ℕ, 1 ≤ n → a249596 n = n * a165781 (n - 1) := by
   sorry
 
 end OMA.S_oeis_a249596
