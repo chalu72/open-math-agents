@@ -20,6 +20,9 @@ negative, are left out; this only weakens the claim.
 
 A comment on the answer tabulates LHS - RHS and finds it nonzero, and the asker replies that a
 factor `C(n-1, n₁)` was omitted after the first summation. The corrected identity is not stated.
+
+Corrected statement (the result is flagged in content/open_review.json): with the factor C(n-1, k) that the asker
+confirmed was omitted; as first typed the identity fails at n = 3, l = 2.
 -/
 
 namespace OMA.S_mo_275365
@@ -29,7 +32,7 @@ namespace OMA.S_mo_275365
 `ℓ₁ = a`, `ℓ₂ = ℓ - a` and `ℓ₁, ℓ₂ ≥ 1`. -/
 theorem main : ∀ n ℓ : ℕ, 1 ≤ n → 1 ≤ ℓ →
     ((n : ℚ) - 2 * ℓ + 1) ^ (n - 1) * (n.choose (ℓ - 1) : ℚ) =
-      (1 / 2) * ∑ k ∈ Finset.range n,
+      (1 / 2) * ∑ k ∈ Finset.range n, ((n - 1).choose k : ℚ) *
         (((k : ℚ) + 1) ^ ((k : ℤ) - 1) * (((n - 1 - k : ℕ) : ℚ) - 2 * ℓ + 1) ^ (n - 1 - k) *
             ((n - 1 - k).choose (ℓ - 1) : ℚ) +
           (ℓ : ℚ) * ∑ a ∈ Finset.Icc 1 (ℓ - 1),
