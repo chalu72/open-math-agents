@@ -11,6 +11,9 @@ extends its generating function to a series indexed by all natural numbers.
 
 Sources: https://oeis.org/A299017 and https://oeis.org/A264041
 Formalization: @KoaOkano
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence holds for n > 6; as printed
+(n > 3) it fails at n = 5 and n = 6. The g.f. and the closed form hold as printed.
 -/
 
 namespace OMA.S_oeis_a299017
@@ -41,7 +44,7 @@ theorem main :
       (PowerSeries.mk (fun n => (a n : ℤ)) * (1 - X)^3 =
         X * (1 + 6 * X^4 - 3 * X^5)) ∧
       (∀ n : ℕ, 3 < n → (a n : ℤ) = 6 - 7 * (n : ℤ) + 2 * (n : ℤ)^2) ∧
-      (∀ n : ℕ, 3 < n → (a n : ℤ) =
+      (∀ n : ℕ, 6 < n → (a n : ℤ) =
         3 * (a (n - 1) : ℤ) - 3 * (a (n - 2) : ℤ) + a (n - 3)) := by
   sorry
 
