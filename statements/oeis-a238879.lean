@@ -19,6 +19,9 @@ Definition of A238762, from its formula section (notation of Knuth, TAOCP 4a, 7.
 Row q of the triangle is T(0, q), ..., T(q, q), and a(q) is its sum. Below p and q are natural
 numbers: a term T(p-2, q) with p < 2 or T(p-1, q-1) with p = 0 has a negative first argument, and a
 term T(p, q-2) with q < 2 has p > q-2, so these terms are 0 by the rule above and are written as 0.
+
+Corrected statement (the result is flagged in content/open_review.json): the row sums are Catalan(n+1) and A002054(n+1);
+as printed (index n) both parts fail.
 -/
 
 namespace OMA.S_oeis_a238879
@@ -40,8 +43,8 @@ def a (n : ℕ) : ℕ := ∑ p ∈ Finset.range (n + 1), T p n
 def A002054 (m : ℕ) : ℕ := Nat.choose (2 * m + 1) (m - 1)
 
 /-- The conjecture as printed: a(2n) = A000108(n) and a(2n+1) = A002054(n). -/
-theorem main : (∀ n : ℕ, a (2 * n) = catalan n) ∧
-    (∀ n : ℕ, 1 ≤ n → a (2 * n + 1) = A002054 n) := by
+theorem main : (∀ n : ℕ, a (2 * n) = catalan (n + 1)) ∧
+    (∀ n : ℕ, 1 ≤ n → a (2 * n + 1) = A002054 (n + 1)) := by
   sorry
 
 end OMA.S_oeis_a238879
