@@ -22,6 +22,9 @@ for all $i$?
 Formalization notes:
 * The matrices are families `A B : Fin n → Matrix (Fin d) (Fin d) ℂ`, the adjoint is the
   conjugate transpose, and `Σ` ranges over `Matrix.unitaryGroup (Fin d) ℂ`.
+
+Corrected statement (the result is flagged in content/open_review.json): one common unitary on the right,
+`A i = B i * U`, as the asker states in the comments; with the unitary on the left (as first stated) it is false.
 -/
 
 namespace OMA.S_mo_445970
@@ -31,7 +34,7 @@ open Matrix
 theorem main : ∀ (n d : ℕ) (A B : Fin n → Matrix (Fin d) (Fin d) ℂ),
     (∀ x : Fin n → ℂ, (∑ i, x i • A i) * (∑ i, x i • A i)ᴴ =
       (∑ i, x i • B i) * (∑ i, x i • B i)ᴴ) →
-    ∃ U ∈ Matrix.unitaryGroup (Fin d) ℂ, ∀ i, A i = U * B i := by
+    ∃ U ∈ Matrix.unitaryGroup (Fin d) ℂ, ∀ i, A i = B i * U := by
   sorry
 
 end OMA.S_mo_445970
