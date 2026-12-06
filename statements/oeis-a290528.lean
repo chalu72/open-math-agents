@@ -16,6 +16,9 @@ Conjectures from Colin Barker, Aug 05 2017, stated below as one conjunction:
 Conventions (as in Wolfram's numbering and the OEIS program): the automaton runs on the integer lattice ℤ², starting from one ON cell at (0, 0) on an all-OFF background, and the rule is applied to every cell, including the background, at each step (the OEIS program runs on a torus large enough that wrap-around never reaches the counted square). The rule and the initial state are invariant under the symmetries of the square, so every state is too.
 Offset 0: a(n) is the number whose binary digits, from most to least significant, are the states after n steps of the cells (0, 0), (1, 1), ..., (n, n).
 The definition below reproduces every term listed in the OEIS entry.
+
+Corrected statement (the result is flagged in content/open_review.json): Barker's recurrence holds for n > 7; as printed
+(n > 4) it fails at n = 6 and n = 7.
 -/
 
 namespace OMA.S_oeis_a290528
@@ -39,7 +42,7 @@ theorem main :
     (PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2) : PowerSeries ℚ) = 1 - 2 * X ^ 2 + 10 * X ^ 3 - 28 * X ^ 4 + 48 * X ^ 6 - 32 * X ^ 7) ∧
     (∀ n : ℕ, 2 < n → Even n → (a n : ℚ) = 2 ^ (n / 2) - 1) ∧
     (∀ n : ℕ, 2 < n → Odd n → (a n : ℚ) = 2 ^ (n + 1) - 1) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℚ) = a (n - 1) + 6 * a (n - 2) - 6 * a (n - 3) - 8 * a (n - 4) + 8 * a (n - 5)) := by
+    (∀ n : ℕ, 7 < n → (a n : ℚ) = a (n - 1) + 6 * a (n - 2) - 6 * a (n - 3) - 8 * a (n - 4) + 8 * a (n - 5)) := by
   sorry
 
 end OMA.S_oeis_a290528
