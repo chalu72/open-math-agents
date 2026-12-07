@@ -15,6 +15,9 @@ The recurrence uses the starting range given in the source.
 
 Sources: https://oeis.org/A298795 and https://oeis.org/A298795/a298795.gp.txt
 Formalization: @KoaOkano
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence holds for n > 18; as printed
+(n > 16) it fails at n = 18. The g.f. conjunct holds as printed.
 -/
 
 namespace OMA.S_oeis_a298795
@@ -65,7 +68,7 @@ theorem main :
       4 * lag n 8 - 4 * lag n 9 + 3 * lag n 10 - 3 * lag n 11 +
       2 * lag n 12 - 2 * lag n 13 + 2 * lag n 14 - lag n 15 +
       lag n 16 = numerator n) ∧
-    (∀ n : ℕ, 16 < n → a n = a (n-1) - 2 * a (n-2) + 2 * a (n-3) - 2 * a (n-4) +
+    (∀ n : ℕ, 18 < n → a n = a (n-1) - 2 * a (n-2) + 2 * a (n-3) - 2 * a (n-4) +
       3 * a (n-5) - 3 * a (n-6) + 4 * a (n-7) - 4 * a (n-8) +
       4 * a (n-9) - 3 * a (n-10) + 3 * a (n-11) - 2 * a (n-12) +
       2 * a (n-13) - 2 * a (n-14) + a (n-15) - a (n-16)) := by
