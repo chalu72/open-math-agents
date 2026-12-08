@@ -25,6 +25,9 @@ Formalization notes:
   `Nat.nth` counts its argument from 0.
 * `main` says that a(n)/n tends to the stated limit as a limit of real numbers, and gives the bound
   with the entry's strictness for every n >= 1, with a(n)/n a real quotient.
+
+Corrected statement (the result is flagged in content/open_review.json): the bounds hold for n >= 2; as printed (n >= 1)
+the strict upper bound is an equality at n = 1 (a(1) = 1). The limit is unchanged.
 -/
 
 namespace OMA.S_oeis_a288934
@@ -52,7 +55,7 @@ noncomputable def a (n : ℕ) : ℕ := Nat.nth (fun i => W i = 1) (n - 1) + 1
 
 /-- Kimberling's conjecture: a(n)/n -> 3/2, and -2/3 < 3/2 - a(n)/n < 1/2. -/
 theorem main : Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 (3 / 2)) ∧
-    ∀ n : ℕ, 1 ≤ n →
+    ∀ n : ℕ, 2 ≤ n →
       -2 / 3 < 3 / 2 - (a n : ℝ) / n ∧ 3 / 2 - (a n : ℝ) / n < 1 / 2 := by
   sorry
 
