@@ -16,12 +16,15 @@ Conventions:
   Zeckendorf representation is Mathlib's `Nat.zeckendorf n` (a list of indices `≥ 2`, pairwise
   non-consecutive, with `∑ fib = n`). The partition is a map assigning each element of `S` a
   position in that list; parts are automatically nonempty since Fibonacci numbers are positive.
+
+Corrected statement (the result is flagged in content/open_review.json): the hypothesis `0 < n` is added. For n = 0 the
+Zeckendorf list is empty and no map into `Fin 0` exists; the conjecture is about n ≥ 1.
 -/
 
 namespace OMA.S_mo_509920
 
 /-- Every Fibonacci decomposition refines the Zeckendorf representation. -/
-theorem main : ∀ (n : ℕ) (S : Finset ℕ), (∀ x ∈ S, ∃ k, 2 ≤ k ∧ x = Nat.fib k) →
+theorem main : ∀ (n : ℕ) (S : Finset ℕ), 0 < n → (∀ x ∈ S, ∃ k, 2 ≤ k ∧ x = Nat.fib k) →
     ∑ x ∈ S, x = n →
     ∃ g : ℕ → Fin (Nat.zeckendorf n).length, ∀ i : Fin (Nat.zeckendorf n).length,
       ∑ x ∈ S.filter (fun x => g x = i), x = Nat.fib ((Nat.zeckendorf n).get i) := by
