@@ -28,6 +28,9 @@ Formalization notes:
   2.25, the numbers whose decimal expansion starts 2.24, such that a(n)/n tends to m as a limit of
   real numbers and the bound holds with the entry's strictness for every n >= 1, with a(n)/n a real
   quotient. This is the conjunction of both parts of the conjecture.
+
+Corrected statement (the result is flagged in content/open_review.json): the bounds hold for n >= 3; as printed (n >= 1)
+the lower bound fails at n = 1 and n = 2 (a(n)/n - m = -1.247). The limit and the window for m are unchanged.
 -/
 
 namespace OMA.S_oeis_a286060
@@ -56,7 +59,7 @@ noncomputable def a (n : ℕ) : ℕ := Nat.nth (fun i => W i = 0) (n - 1) + 1
 /-- Kimberling's conjecture: a(n)/n -> m = 2.24..., and -1 < a(n)/n - m < 2. -/
 theorem main : ∃ m : ℝ, (2.24 ≤ m ∧ m < 2.25) ∧
     Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 m) ∧
-    ∀ n : ℕ, 1 ≤ n →
+    ∀ n : ℕ, 3 ≤ n →
       -1 < (a n : ℝ) / n - m ∧ (a n : ℝ) / n - m < 2 := by
   sorry
 
