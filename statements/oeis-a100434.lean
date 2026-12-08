@@ -26,6 +26,9 @@ Formalization notes:
 * Controls: the definitions give c = 1, -3, -7, 17, 41, ..., d = 2, 4, -10, -24, 58, ...,
   e = 1, -1, -5, 5, 29, ..., f = 2, 2, -12, -12, 70, ..., g = 0, -3, 0, 17, 0, ... as listed.
   At n = 0 they give c+d = 3, e+f = 3, b = c(1) = -3.
+
+Corrected statement (the result is flagged in content/open_review.json): b(2n) = -c(2n+1), in agreement with
+a(2n) = -c(2n+1) of the same comment; as printed (b(2n) = c(2n+1)) the relation c + d = b fails at every even n.
 -/
 
 namespace OMA.S_oeis_a100434
@@ -63,7 +66,7 @@ def d (n : ℕ) : ℤ :=
   if n % 2 = 0 then (-1) ^ (n / 2) * s75870 (n / 2) else (-1) ^ (n / 2) * s5319 (n / 2 + 1)
 
 /-- b(2n) = c(2n+1), b(2n+1) = c(2n). -/
-def b (n : ℕ) : ℤ := if n % 2 = 0 then c (n + 1) else c (n - 1)
+def b (n : ℕ) : ℤ := if n % 2 = 0 then -c (n + 1) else c (n - 1)
 
 /-- e(2n) = d(2n)/2, e(2n+1) = -d(2n)/2. -/
 def e (n : ℕ) : ℤ := if n % 2 = 0 then d n / 2 else -(d (n - 1) / 2)
