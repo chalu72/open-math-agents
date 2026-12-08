@@ -25,6 +25,9 @@ Formalization notes:
 * As written, the inequality already fails at n = 2: a(2) = 3 and
   2*r - a(2) = 3.8284, above the upper bound 3. `main` is the entry's literal text, so it
   is expected to be refuted, not proved.
+
+Corrected statement (the result is flagged in content/open_review.json): the constant is sqrt 2 (the frequency of 1 is
+1/sqrt 2); the printed 2 + sqrt 2 is the constant of the companion entry A284945 and fails at n = 2.
 -/
 
 namespace OMA.S_oeis_a284946
@@ -45,8 +48,8 @@ noncomputable def a (n : ℕ) : ℕ := Nat.nth (fun i => 1 ≤ i ∧ A284944 i =
 
 /-- Kimberling's conjecture. -/
 theorem main : ∀ n : ℕ, 1 ≤ n →
-    -1 < (n : ℝ) * (2 + Real.sqrt 2) - a n ∧
-      (n : ℝ) * (2 + Real.sqrt 2) - a n < 3 := by
+    -1 < (n : ℝ) * (Real.sqrt 2) - a n ∧
+      (n : ℝ) * (Real.sqrt 2) - a n < 3 := by
   sorry
 
 end OMA.S_oeis_a284946
