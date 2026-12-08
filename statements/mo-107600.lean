@@ -18,6 +18,10 @@ The supremum below is over the attainable finite cardinalities. For prime p
 the matrix ring is finite, so this is the ordinary maximum. The definition
 at nonprime moduli does not enter the conjecture. The separate source requests
 for sharper asymptotics and growth with n are not part of this assertion.
+
+Corrected statement (the result is flagged in content/open_review.json): n ≥ 2 instead of n > 0 (for n = 1 all
+matrices commute). This version is false as well: a pairwise noncommuting set S is disjoint from S + 1, so the ratio is
+at most 1/2 for every prime p.
 -/
 
 namespace OMA.S_mo_107600
@@ -33,7 +37,7 @@ noncomputable def maxNoncommuting (n p : ℕ) : ℕ := sSup (attainableSizes n p
 
 /-- The proposed density-one limit, as the modulus tends to infinity through primes. -/
 theorem main :
-    ∀ n : ℕ, 0 < n → ∀ ε : ℝ, 0 < ε → ∃ N : ℕ,
+    ∀ n : ℕ, 2 ≤ n → ∀ ε : ℝ, 0 < ε → ∃ N : ℕ,
       ∀ p : ℕ, p.Prime → N ≤ p →
         |(maxNoncommuting n p : ℝ) / (p : ℝ) ^ (n * n) - 1| < ε := by
   sorry
