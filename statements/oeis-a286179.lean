@@ -25,6 +25,9 @@ Conventions:
   reproduces the listed data of both entries (32, 484256, ... and 35, 255255, ...).
 * floor is `Int.floor` of the rational number a(n)/A286178(n); the conjecture gives no range,
   so it is read for every n ≥ 1 (the offset).
+
+Corrected statement (the result is flagged in content/open_review.json): the floor is n - 1 for every n >= 1, as in the
+listed data; as printed (floor = n) it fails for every n.
 -/
 
 namespace OMA.S_oeis_a286179
@@ -51,7 +54,7 @@ def a (n : ℕ) : ℤ := (S n).num
 def A286178 (n : ℕ) : ℕ := (S n).den
 
 /-- The conjecture as printed: floor(a(n)/A286178(n)) = n for every n ≥ 1. -/
-theorem main : ∀ n : ℕ, 1 ≤ n → ⌊((a n : ℚ) / (A286178 n : ℚ))⌋ = (n : ℤ) := by
+theorem main : ∀ n : ℕ, 1 ≤ n → ⌊((a n : ℚ) / (A286178 n : ℚ))⌋ = (n : ℤ) - 1 := by
   sorry
 
 end OMA.S_oeis_a286179
