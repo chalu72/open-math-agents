@@ -26,6 +26,9 @@ Formalization notes:
 * phi = (1 + sqrt 5)/2 is the golden ratio, as the entry says.
 * `main` says that a(n)/n tends to the stated limit as a limit of real numbers, and gives the bound
   with the entry's strictness for every n >= 1, with a(n)/n a real quotient.
+
+Corrected statement (the result is flagged in content/open_review.json): the bounds hold for n >= 3; as printed (n >= 1)
+the strict lower bound fails at n = 1 and n = 2 (a(1) = 1, a(2) = 2). The limit is unchanged.
 -/
 
 namespace OMA.S_oeis_a289105
@@ -54,7 +57,7 @@ noncomputable def a (n : ℕ) : ℕ := Nat.nth (fun i => W i = 0) (n - 1) + 1
 
 /-- Kimberling's conjecture: a(n)/n -> phi, and 1 < a(n)/n < phi. -/
 theorem main : Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 ((1 + Real.sqrt 5) / 2)) ∧
-    ∀ n : ℕ, 1 ≤ n →
+    ∀ n : ℕ, 3 ≤ n →
       1 < (a n : ℝ) / n ∧ (a n : ℝ) / n < (1 + Real.sqrt 5) / 2 := by
   sorry
 
