@@ -28,6 +28,9 @@ Formalization notes:
   1.81, the numbers whose decimal expansion starts 1.80, such that a(n)/n tends to m as a limit of
   real numbers and the bound holds with the entry's strictness for every n >= 1, with a(n)/n a real
   quotient. This is the conjunction of both parts of the conjecture.
+
+Corrected statement (the result is flagged in content/open_review.json): the bounds hold for n >= 2; as printed (n >= 1)
+the upper bound fails at n = 1 (a(1) = 3, 3 - m = 1.198). The limit and the window for m are unchanged.
 -/
 
 namespace OMA.S_oeis_a286061
@@ -56,7 +59,7 @@ noncomputable def a (n : ℕ) : ℕ := Nat.nth (fun i => W i = 1) (n - 1) + 1
 /-- Kimberling's conjecture: a(n)/n -> m = 1.80..., and -2 < a(n)/n - m < 1. -/
 theorem main : ∃ m : ℝ, (1.80 ≤ m ∧ m < 1.81) ∧
     Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 m) ∧
-    ∀ n : ℕ, 1 ≤ n →
+    ∀ n : ℕ, 2 ≤ n →
       -2 < (a n : ℝ) / n - m ∧ (a n : ℝ) / n - m < 1 := by
   sorry
 
