@@ -14,6 +14,10 @@ the inverse-transpose Hadamard condition must be upper or lower triangular.
 The determinant hypothesis makes the source's inverse well-defined.
 The associated proof also refutes triangularity after every simultaneous
 permutation of rows and columns, the refinement discussed in the source thread.
+
+Corrected statement (the result is flagged in content/open_review.json): the conclusion is triangularity up to a
+simultaneous permutation of rows and columns (`A.submatrix σ σ`), the version the asker confirmed in the comments.
+This version is false as well: the adjacency matrix of the 5-cycle satisfies all hypotheses and contains a 2-cycle.
 -/
 
 namespace OMA.S_mo_406611
@@ -26,7 +30,7 @@ theorem main :
       (∀ i, A i i = 0) →
       (1 - A).det ≠ 0 →
       Matrix.hadamard ((1 - A)⁻¹)ᵀ A = 0 →
-      A.IsUpperTriangular ∨ A.IsLowerTriangular := by
+      ∃ σ : Equiv.Perm (Fin n), (A.submatrix σ σ).IsUpperTriangular := by
   sorry
 
 end OMA.S_mo_406611
