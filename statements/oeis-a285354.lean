@@ -24,6 +24,9 @@ Formalization notes:
   position i >= 1 with A285351(i) = 1, all counted from 1 as in the entries.
 * `main` states the conjecture in the rationals: 3n/2 + 1/2 - a(n) is 0, 1/2 or 1 for every
   n >= 1.
+
+Corrected statement (the result is flagged in content/open_review.json): the constant is 1, not 1/2, i.e.
+3n/2 + 1 - a(n) is in {0, 1/2, 1}; as printed it fails at n = 2 (a(2) = 4 gives -1/2).
 -/
 
 namespace OMA.S_oeis_a285354
@@ -50,7 +53,7 @@ noncomputable def a (n : ℕ) : ℕ := Nat.nth (fun i => 1 ≤ i ∧ A285351 i =
 
 /-- Kimberling's conjecture: 3n/2 + 1/2 - a(n) is in {0, 1/2, 1} for n >= 1. -/
 theorem main : ∀ n : ℕ, 1 ≤ n →
-    (3 * n / 2 + 1 / 2 - a n : ℚ) ∈ ({0, 1 / 2, 1} : Set ℚ) := by
+    (3 * n / 2 + 1 - a n : ℚ) ∈ ({0, 1 / 2, 1} : Set ℚ) := by
   sorry
 
 end OMA.S_oeis_a285354
