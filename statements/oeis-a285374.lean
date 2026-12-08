@@ -25,6 +25,9 @@ Formalization notes:
 * As written, the inequality already fails at n = 2: a(2) = 8 and
   2*r - a(2) = -5.1716, below the lower bound -4. `main` is the entry's literal text, so it
   is expected to be refuted, not proved.
+
+Corrected statement (the result is flagged in content/open_review.json): the constant is 2 + sqrt 2 (the density of zeros
+is 1/(2 + sqrt 2)); the printed sqrt 2 is the constant of the companion entry A285375 and fails at n = 2.
 -/
 
 namespace OMA.S_oeis_a285374
@@ -45,8 +48,8 @@ noncomputable def a (n : ℕ) : ℕ := Nat.nth (fun i => 1 ≤ i ∧ A285373 i =
 
 /-- Kimberling's conjecture. -/
 theorem main : ∀ n : ℕ, 1 ≤ n →
-    -4 < (n : ℝ) * (Real.sqrt 2) - a n ∧
-      (n : ℝ) * (Real.sqrt 2) - a n < 1 := by
+    -4 < (n : ℝ) * (2 + Real.sqrt 2) - a n ∧
+      (n : ℝ) * (2 + Real.sqrt 2) - a n < 1 := by
   sorry
 
 end OMA.S_oeis_a285374
