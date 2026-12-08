@@ -12,6 +12,9 @@ nonnegative Fibonacci indices are defined from row 3 onward.
 Sources: https://oeis.org/A242364, https://oeis.org/A242365.
 Credit: Clark Kimberling (conjectures), Robert Leshner (@rleshner,
 formalization).
+
+Corrected statement (the result is flagged in content/open_review.json): the parity counts hold for d >= 3 (rows 4 on);
+as printed (d >= 2) they fail only at d = 2, where the shell is {-1, 4}. The first conjunct holds as printed.
 -/
 
 namespace OMA.S_oeis_a242364
@@ -37,7 +40,7 @@ def odds (s : Finset ℤ) := s.filter Odd
 theorem main :
     (∀ d : ℕ, 1 ≤ d → (shell d).card = 2*Nat.fib d ∧
       2*(positives (shell d)).card = (shell d).card) ∧
-    (∀ d : ℕ, 2 ≤ d → (evens (shell d)).card = 2*Nat.fib (d-1) ∧
+    (∀ d : ℕ, 3 ≤ d → (evens (shell d)).card = 2*Nat.fib (d-1) ∧
       (odds (shell d)).card = 2*Nat.fib (d-2)) := by sorry
 
 end OMA.S_oeis_a242364
