@@ -26,6 +26,9 @@ Formalization notes:
   starts at x^1, so the g.f. is stated for mk a over the integers as A * D = N (D has constant
   term 1).
 * The statement is the conjunction of Barker's recurrence (for n > 7, in the integers) and g.f.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 9. As printed ("for n>7")
+it fails at n = 9 (and only there). The g.f. conjunct is unchanged.
 -/
 
 namespace OMA.S_oeis_a053697
@@ -47,7 +50,7 @@ def a (n : ℕ) : ℕ := Nat.ofDigits 10 (Nat.digits 11 (v n))
 
 /-- Barker's conjectures. -/
 theorem main :
-    (∀ n : ℕ, 7 < n → (a n : ℤ) = a (n - 2) + 10 * a (n - 3) - 10 * a (n - 5)) ∧
+    (∀ n : ℕ, 9 < n → (a n : ℤ) = a (n - 2) + 10 * a (n - 3) - 10 * a (n - 5)) ∧
     mk (fun n => (a n : ℤ)) * ((1 - X) * (1 + X) * (1 - 10 * X ^ 3)) =
       (X * (1 + 2 * X + 7 * X ^ 2 + 2 * X ^ 3 - X ^ 4 + 10 * X ^ 5 - 10 * X ^ 6 + 10 * X ^ 8) : PowerSeries ℤ) := by
   sorry
