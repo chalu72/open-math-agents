@@ -26,6 +26,9 @@ Formalization notes:
 * The entry writes m in the bound without defining it; m is the limit just named, 3.
 * `main` says that a(n)/n tends to the stated limit as a limit of real numbers, and gives the bound
   with the entry's strictness for every n >= 1, with a(n)/n a real quotient.
+
+Corrected statement (the result is flagged in content/open_review.json): the bounds hold for n >= 3; as printed (n >= 1)
+the strict upper bound is an equality at n = 2 (a(2) = 3). The limit is unchanged.
 -/
 
 namespace OMA.S_oeis_a288930
@@ -53,7 +56,7 @@ noncomputable def a (n : ℕ) : ℕ := Nat.nth (fun i => W i = 0) (n - 1) + 1
 
 /-- Kimberling's conjecture: a(n)/n -> 3, and 0 < 3 - a(n)/n < 3/2. -/
 theorem main : Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 (3)) ∧
-    ∀ n : ℕ, 1 ≤ n →
+    ∀ n : ℕ, 3 ≤ n →
       0 < 3 - (a n : ℝ) / n ∧ 3 - (a n : ℝ) / n < 3 / 2 := by
   sorry
 
