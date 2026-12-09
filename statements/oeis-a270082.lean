@@ -27,6 +27,9 @@ Formalization notes:
   the integers (D has constant term 1).
 * Controls: the definition gives 4, 7, 8, 12, 12, 24, 4, 28 for n = 0..7 (the entry's data,
   checked by direct simulation).
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 11. As printed ("for n>9")
+it fails at n = 11 (and only there). The g.f. conjunct is unchanged.
 -/
 
 namespace OMA.S_oeis_a270082
@@ -53,7 +56,7 @@ def a (n : ℕ) : ℤ := (on (n + 1) : ℤ) - on n
 
 /-- Barker's conjectures. -/
 theorem main :
-    (∀ n : ℕ, 9 < n → (a n : ℤ) = a (n - 2) + a (n - 4) - a (n - 6)) ∧
+    (∀ n : ℕ, 11 < n → (a n : ℤ) = a (n - 2) + a (n - 4) - a (n - 6)) ∧
     mk (fun n => (a n : ℤ)) * ((1 - X) ^ 2 * (1 + X) ^ 2 * (1 + X ^ 2)) =
       (4 + 7 * X + 4 * X ^ 2 + 5 * X ^ 3 + 5 * X ^ 5 - 12 * X ^ 6 - X ^ 7 + 4 * X ^ 8 + 4 * X ^ 9 - 4 * X ^ 11 : PowerSeries ℤ) := by
   sorry
