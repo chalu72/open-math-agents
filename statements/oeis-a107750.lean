@@ -32,6 +32,9 @@ Conventions:
   `n - 1`, `n - 3`, `n - 4` on `ℕ` are exact.
 * The g.f. is `A = Sum_{n ≥ 0} a(n) x^n` in `PowerSeries ℤ`, with the denominator cleared:
   `A * ((1 - x)^2 * (1 + x + x^2)) = x * (1 + x) * (1 + x^2 - x^3 + x^4)`.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 6. As printed ("for n>3")
+it fails at n = 6 (and only there). The g.f. conjunct is unchanged.
 -/
 
 namespace OMA.S_oeis_a107750
@@ -53,7 +56,7 @@ theorem main :
         ((1 - PowerSeries.X) ^ 2 * (1 + PowerSeries.X + PowerSeries.X ^ 2)) =
       PowerSeries.X * (1 + PowerSeries.X) *
         (1 + PowerSeries.X ^ 2 - PowerSeries.X ^ 3 + PowerSeries.X ^ 4)) ∧
-    ∀ n : ℕ, 3 < n → (a n : ℤ) = a (n - 1) + a (n - 3) - a (n - 4) := by
+    ∀ n : ℕ, 6 < n → (a n : ℤ) = a (n - 1) + a (n - 3) - a (n - 4) := by
   sorry
 
 end OMA.S_oeis_a107750
