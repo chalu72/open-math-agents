@@ -19,6 +19,9 @@ Formalization notes:
   A(x) = Sum_(n >= 0) a(n) x^n is stated as A * D = N in the formal power series ring over the
   integers.
 * Controls from the entry: a(0..) = 0, 0, 10, 40, 85, 140, 206.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 6. As printed ("for n>4")
+it fails at n = 6 (and only there). The g.f. and the closed form are unchanged.
 -/
 
 namespace OMA.S_oeis_a210376
@@ -34,7 +37,7 @@ def a (n : ℕ) : ℕ :=
 theorem main :
     mk (fun n => (a n : ℤ)) * (1 - X) ^ 4 = (X ^ 2 * (10 - 15 * X ^ 2 + 6 * X ^ 4) : PowerSeries ℤ) ∧
     (∀ n : ℕ, 2 < n → 6 * (a n : ℤ) = -270 + 107 * n + 18 * n ^ 2 + n ^ 3) ∧
-    (∀ n : ℕ, 4 < n →
+    (∀ n : ℕ, 6 < n →
       (a n : ℤ) = 4 * a (n - 1) - 6 * a (n - 2) + 4 * a (n - 3) - a (n - 4)) := by
   sorry
 
