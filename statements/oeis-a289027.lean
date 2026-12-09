@@ -32,6 +32,9 @@ Formalization notes:
   -1 < 2 + sqrt 2 - a(n)/n < -1 + sqrt 2 for every n >= 1, with real quotients.
 * The word starts 0, 0, 1 (every iterate from the first on starts 0010), so a(1) = 3, and the strict
   upper bound fails at n = 1, where 2 + sqrt 2 - a(1)/1 = -1 + sqrt 2.
+
+Corrected statement (the result is flagged in content/open_review.json): the bounds hold for n >= 2; as printed (n >= 1)
+the strict upper bound is an equality at n = 1 (a(1) = 3). The limit is unchanged.
 -/
 
 namespace OMA.S_oeis_a289027
@@ -64,7 +67,7 @@ noncomputable def a (n : ℕ) : ℕ := Nat.nth (fun i => W i = 1) (n - 1) + 1
 /-- Kimberling's conjecture as printed: a(n)/n -> 2 + sqrt 2 and
 -1 < 2 + sqrt 2 - a(n)/n < -1 + sqrt 2 for n >= 1. -/
 theorem main : Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 (2 + Real.sqrt 2)) ∧
-    ∀ n : ℕ, 1 ≤ n → -1 < 2 + Real.sqrt 2 - (a n : ℝ) / n ∧
+    ∀ n : ℕ, 2 ≤ n → -1 < 2 + Real.sqrt 2 - (a n : ℝ) / n ∧
       2 + Real.sqrt 2 - (a n : ℝ) / n < -1 + Real.sqrt 2 := by
   sorry
 
