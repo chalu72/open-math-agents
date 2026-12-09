@@ -12,6 +12,9 @@ of the zeros in the limiting word are indexed from 1 and counted from 1.
 The nth position in the limit is the eventual nth position in these finite
 words. The conjecture asserts both a real limit and strict bounds for every
 positive index. The proof file checks the first eight positions.
+
+Corrected statement: the bounds hold for n >= 3; as printed (n >= 1) the strict lower bound fails at n = 1 (a(1) = 2) and the
+strict upper bound is an equality at n = 2 (a(2) = 3). The first conjunct and the limit are unchanged.
 -/
 
 namespace OMA.S_oeis_a288625
@@ -39,7 +42,7 @@ def isPosition (n p : ℕ) : Prop :=
 theorem main : ∃ a : ℕ → ℕ,
     (∀ n, 1 ≤ n → isPosition n (a n)) ∧
     Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 2) ∧
-    (∀ n : ℕ, 1 ≤ n → 0 < 2 - (a n : ℝ) / n ∧
+    (∀ n : ℕ, 3 ≤ n → 0 < 2 - (a n : ℝ) / n ∧
       2 - (a n : ℝ) / n < 1 / 2) := by
   sorry
 
