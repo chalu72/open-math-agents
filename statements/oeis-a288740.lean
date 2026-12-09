@@ -9,6 +9,9 @@ in the source. Each fourth iterate extends the preceding one of that phase.
 The one-based occurrence relation gives the selected digit’s rank and its position.
 The first conjunct expresses the proposed limit in epsilon form.
 Credit: @jatin6
+
+Corrected statement (the result is flagged in content/open_review.json): the bounds hold for n >= 4; as printed (all n)
+the strict upper bound is an equality at n = 2 (p = 3) and the strict lower bound at n = 3 (p = 8). The limit is unchanged.
 -/
 
 namespace OMA.S_oeis_a288740
@@ -31,7 +34,7 @@ def occurrence (n p : ℕ) : Prop :=
 theorem main :
     (∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n p : ℕ, N ≤ n → occurrence n p →
       |(p:ℝ)/n - 2| < ε) ∧
-    (∀ n p : ℕ, occurrence n p → -(2/3) < 2 - (p:ℝ)/n ∧ 2 - (p:ℝ)/n < 1/2) := by
+    (∀ n p : ℕ, 4 ≤ n → occurrence n p → -(2/3) < 2 - (p:ℝ)/n ∧ 2 - (p:ℝ)/n < 1/2) := by
   sorry
 
 end OMA.S_oeis_a288740
