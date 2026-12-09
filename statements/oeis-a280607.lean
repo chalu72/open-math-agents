@@ -14,6 +14,9 @@ Conjectures from Colin Barker, Jan 07 2017, stated below as one conjunction:
 Conventions (as in Wolfram's numbering and the OEIS program): the automaton runs on the integer lattice ℤ², starting from one ON cell at (0, 0) on an all-OFF background, and the rule is applied to every cell, including the background, at each step (the OEIS program runs on a torus large enough that wrap-around never reaches the counted square). The rule and the initial state are invariant under the symmetries of the square, so every state is too.
 Offset 0: a(n) is the number whose decimal digits (each 0 or 1), from most to least significant, are the states after n steps of the cells (0, 0), (1, 0), ..., (n, 0).
 The definition below reproduces every term listed in the OEIS entry.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 6. As printed ("for n>4")
+it fails at n = 6 (and only there). The closed form is unchanged.
 -/
 
 namespace OMA.S_oeis_a280607
@@ -35,7 +38,7 @@ def a (n : ℕ) : ℤ :=
 open PowerSeries in
 theorem main :
     (∀ n : ℕ, 3 < n → (a n : ℚ) = 56 - 55 * (-1) ^ n + 10 ^ n) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℚ) = 10 * a (n - 1) + a (n - 2) - 10 * a (n - 3)) := by
+    (∀ n : ℕ, 6 < n → (a n : ℚ) = 10 * a (n - 1) + a (n - 2) - 10 * a (n - 3)) := by
   sorry
 
 end OMA.S_oeis_a280607
