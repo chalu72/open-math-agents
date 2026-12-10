@@ -16,7 +16,8 @@ entries equal to 1 and states the table
 * `m(n,4) = ((n - 3) (n - 2) (n - 1) (35 n - 124))/8`,
 * `m(n,5) = ((n - 4) (n - 3) (n - 2) (n - 1) (631 n - 2675))/120`.
 
-`main` is the conjunction of these six rows for every `n >= 1`.
+`main` is the conjunction of these six rows for every `n >= 1`, with the rows `k = 4` and `k = 5`
+corrected as described at the end of this header.
 
 Encoding.
 * A (0,1) matrix is given by a Boolean array `A : Fin n → Fin n → Bool`; `toMatrix A` is the
@@ -32,6 +33,12 @@ Encoding.
   `A000292(j) = j (j + 1) (j + 2) / 6`, so `A000292(n - 2) = (n - 2) (n - 1) n / 6`.
 * All right-hand sides are evaluated in `ℚ`, so the divisions by 2, 6, 8 and 120 are exact and
   no truncation is involved.
+
+Corrected statement (the result is flagged in content/open_review.json): the rows k = 4 and k = 5 are stated as
+m(n,4) = (n - 2) (n - 1) n (35 n - 89) / 8 and m(n,5) = (n - 3) (n - 2) (n - 1) n (631 n - 2044) / 120.
+The rows printed in the comment (listed above) are these formulas with n - 1 in place of n; as printed, row k = 4 fails
+for every n >= 3 and row k = 5 for every n >= 4 (m(3,4) = 12 and m(4,5) = 96, the printed formulas give 0).
+The rows k = 0, ..., 3 are unchanged.
 -/
 
 namespace OMA.S_oeis_a086922
@@ -55,9 +62,9 @@ theorem main : ∀ n : ℕ, 1 ≤ n →
     (m n 1 : ℚ) = n ∧
     (m n 2 : ℚ) = 5 * ((n : ℚ) - 1) * n / 2 ∧
     (m n 3 : ℚ) = 19 * (((n : ℚ) - 2) * ((n : ℚ) - 1) * n / 6) ∧
-    (m n 4 : ℚ) = ((n : ℚ) - 3) * ((n : ℚ) - 2) * ((n : ℚ) - 1) * (35 * n - 124) / 8 ∧
+    (m n 4 : ℚ) = ((n : ℚ) - 2) * ((n : ℚ) - 1) * n * (35 * n - 89) / 8 ∧
     (m n 5 : ℚ) =
-      ((n : ℚ) - 4) * ((n : ℚ) - 3) * ((n : ℚ) - 2) * ((n : ℚ) - 1) * (631 * n - 2675) / 120 := by
+      ((n : ℚ) - 3) * ((n : ℚ) - 2) * ((n : ℚ) - 1) * n * (631 * n - 2044) / 120 := by
   sorry
 
 end OMA.S_oeis_a086922
