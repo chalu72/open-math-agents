@@ -9,6 +9,11 @@ Credit: @Aryan-Poonacha
 The face coordinates and adjacency below are from @etaubman's A298023 statement.
 Each shared side in the primal tiling gives one edge in the dual. The root is
 the up-triangle at (0,0). A half-turn exchanges the two triangular orientations.
+
+Corrected statement: the recurrence is stated for n > 8 instead of n > 5, the range in which the g.f. of the same
+conjecture implies it.
+The g.f. numerator has the term -2x^8, so as printed the recurrence fails at n = 8 (and only there): a(8) = 37, the
+recurrence gives 39. The g.f. conjunct and the closed form are unchanged.
 -/
 
 namespace OMA.S_oeis_a298022
@@ -48,7 +53,7 @@ def conjecture : Prop :=
   let S : PowerSeries ℤ := PowerSeries.mk a
   let X : PowerSeries ℤ := PowerSeries.X
   S * ((1-X)^2 * (1+X+X^2)) = 1+2*X+4*X^2+4*X^3+3*X^4+2*X^5-2*X^8 ∧
-  (∀ n : ℕ, 5 < n → a n = a (n-1) + a (n-3) - a (n-4)) ∧
+  (∀ n : ℕ, 8 < n → a n = a (n-1) + a (n-3) - a (n-4)) ∧
   (∀ n : ℕ, 4 < n → 9 * a n = 42 * (n : ℤ) + 3 * periodThree (n+2))
 
 theorem main : conjecture := by
