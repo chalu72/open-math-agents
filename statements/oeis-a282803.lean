@@ -27,6 +27,9 @@ Modeling notes:
 * For odd n, 3 divides 2^n - 2, so the integer division in the odd closed form is exact. The
   generating function identity A(x) = N(x)/D(x) is stated as A(x) * D(x) = N(x) in PowerSeries Z,
   which is equivalent since D(0) = 1.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 5. As printed ("for n>3")
+it fails at n = 5 (and only there). The two closed forms and the g.f. conjunct are unchanged.
 -/
 
 namespace OMA.S_oeis_a282803
@@ -51,7 +54,7 @@ def a (n : ℕ) : ℕ :=
 theorem main :
     (∀ n : ℕ, 1 < n → n % 2 = 0 → (a n : ℤ) = 2 ^ (n + 1) - 1) ∧
     (∀ n : ℕ, 1 < n → n % 2 = 1 → (a n : ℤ) = (2 ^ n - 2) / 3) ∧
-    (∀ n : ℕ, 3 < n → (a n : ℤ) = 5 * a (n - 2) - 4 * a (n - 4)) ∧
+    (∀ n : ℕ, 5 < n → (a n : ℤ) = 5 * a (n - 2) - 4 * a (n - 4)) ∧
     PowerSeries.mk (fun n => (a n : ℤ)) *
       ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X)) =
       1 + 2 * X + 2 * X ^ 2 - 8 * X ^ 3 + 8 * X ^ 5 := by
