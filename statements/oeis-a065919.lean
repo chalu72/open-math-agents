@@ -32,8 +32,8 @@ def a (n : ℕ) : ℕ :=
 /-- A059304(n) = 2^n * (2*n)! / (n!)^2. -/
 def A059304 (n : ℕ) : ℕ := 2 ^ n * (2 * n).factorial / (n.factorial ^ 2)
 
-/-- The conjecture, as printed: the quotient of the two exponential generating functions is
-the exponential generating function of A059304. -/
+/-- The conjecture, corrected: the quotient of the two exponential generating functions is
+the ordinary generating function of A059304 (the printed line has a stray `/n!` on the right). -/
 theorem main :
     PowerSeries.mk (fun n => (a n : ℚ) / (n.factorial : ℚ)) *
         (1 + PowerSeries.X * PowerSeries.mk (fun n => (a n : ℚ) / ((n + 1).factorial : ℚ)))⁻¹ =
