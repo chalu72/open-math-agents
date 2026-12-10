@@ -23,6 +23,10 @@ below, and `a n` is the √3 coordinate. K(p) is the increasing enumeration of a
 j-th to its next element. The four displayed blocks are transcribed as printed, with their prime
 labels. A block may start at any phase (a cyclic word), and its length is claimed to be the least
 positive period of the full gap sequence.
+
+Corrected statement (the result is flagged in content/open_review.json): the labels of the four example blocks are read as
+prime indices, as the OEIS entry means them (`p = k` is the k-th prime), so the blocks are attached to the primes 3, 5, 11, 17
+in `displayed`. With the labels read as the primes 2, 3, 5, 7 the blocks do not fit.
 -/
 
 namespace OMA.S_oeis_a377115
@@ -42,10 +46,10 @@ noncomputable def gap (p j : ℕ) : ℕ :=
   Nat.nth (fun n => p ∣ a n) (j + 1) - Nat.nth (fun n => p ∣ a n) j
 
 def displayed : List (ℕ × List ℕ) := [
-  (2, [2, 1, 1, 2]),
-  (3, [6, 1, 1, 3, 1, 4, 2, 6]),
-  (5, [6, 2, 7, 3, 10, 2, 12, 3, 9, 6]),
-  (7, [14, 4, 4, 2, 12, 1, 11, 5, 1, 18])]
+  (3, [2, 1, 1, 2]),
+  (5, [6, 1, 1, 3, 1, 4, 2, 6]),
+  (11, [6, 2, 7, 3, 10, 2, 12, 3, 9, 6]),
+  (17, [14, 4, 4, 2, 12, 1, 11, 5, 1, 18])]
 
 def generalClaim (p : ℕ) : Prop :=
     {n : ℕ | p ∣ a n}.Infinite ∧
