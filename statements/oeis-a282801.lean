@@ -31,6 +31,9 @@ Formalization notes:
   power series ring over the integers.
 * Controls: the definition gives 1, 10, 111, 10, 11111, 1010, 1111111, 101010 for n = 0..7 (the entry's data, checked by direct
   simulation).
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 5. As printed ("for n>3")
+it fails at n = 5 (and only there). The g.f. conjunct is unchanged.
 -/
 
 namespace OMA.S_oeis_a282801
@@ -53,7 +56,7 @@ def a (n : ℕ) : ℕ :=
 
 /-- Barker's conjectures. -/
 theorem main :
-    (∀ n : ℕ, 3 < n → (a n : ℤ) = 101 * a (n - 2) - 100 * a (n - 4)) ∧
+    (∀ n : ℕ, 5 < n → (a n : ℤ) = 101 * a (n - 2) - 100 * a (n - 4)) ∧
     mk (fun n => (a n : ℤ)) * ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X)) =
       (1 + 10 * X + 10 * X ^ 2 - 1000 * X ^ 3 + 1000 * X ^ 5 : PowerSeries ℤ) := by
   sorry
