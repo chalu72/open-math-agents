@@ -16,6 +16,9 @@ next state, where c is the central bit and s counts the four orthogonal ON neigh
 The central row runs from origin to right edge inclusive. Its first cell is the most significant
 digit in base 10.
 The sequence starts at n = 0. Generating functions are ordinary formal power series.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 15. As stated before
+(n > 11) it fails at n = 15 (and only there). The g.f. conjunct is unchanged.
 -/
 
 namespace OMA.S_oeis_a283645
@@ -40,7 +43,7 @@ theorem main :
     (PowerSeries.mk a * ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 + X ^ 2) * (1 + X ^ 4)) =
       1 + 11 * X + X ^ 2 - 89 * X ^ 3 + X ^ 4 - 89 * X ^ 5 + 1001 * X ^ 6 + 8911 * X ^ 7 - 100 * X ^ 9 +
       1000 * X ^ 10 + 9000 * X ^ 11 + 10000000 * X ^ 15) ∧
-    (∀ n : ℕ, 11 < n → a n = 100 * a (n - 2) + a (n - 8) - 100 * a (n - 10)) := by
+    (∀ n : ℕ, 15 < n → a n = 100 * a (n - 2) + a (n - 8) - 100 * a (n - 10)) := by
   sorry
 
 end OMA.S_oeis_a283645
