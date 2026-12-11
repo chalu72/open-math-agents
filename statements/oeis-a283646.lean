@@ -16,6 +16,9 @@ next state, where c is the central bit and s counts the four orthogonal ON neigh
 The central row runs from left edge to origin inclusive. Its first cell is the most significant
 digit in base 2.
 The sequence starts at n = 0. Generating functions are ordinary formal power series.
+
+Corrected statement (the result is flagged in content/open_review.json): the recurrence is stated for n > 15. As stated before
+(n > 11) it fails at n = 15 (and only there). The g.f. conjunct is unchanged.
 -/
 
 namespace OMA.S_oeis_a283646
@@ -41,7 +44,7 @@ theorem main :
       =
       1 + 3 * X + 4 * X ^ 2 + 10 * X ^ 3 + 16 * X ^ 4 + 40 * X ^ 5 + 72 * X ^ 6 + 152 * X ^ 7 - 128 * X
       ^ 9 + 128 * X ^ 10 - 128 * X ^ 11 + 256 * X ^ 15) ∧
-    (∀ n : ℕ, 11 < n → a n = a (n - 2) + 256 * a (n - 8) - 256 * a (n - 10)) := by
+    (∀ n : ℕ, 15 < n → a n = a (n - 2) + 256 * a (n - 8) - 256 * a (n - 10)) := by
   sorry
 
 end OMA.S_oeis_a283646
