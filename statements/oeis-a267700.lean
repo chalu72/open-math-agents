@@ -31,6 +31,10 @@ Conventions:
   of oeis-a267610, whose definitions are reused here). It reproduces the DATA of A267610
   (0, 0, 2, 2, 4, 6, 12, 12, 14, ...).
 * The conjecture is stated in ℤ for every n ≥ 0.
+
+Corrected statement: the index of A267610 is n - 1 instead of n, for n >= 1. As stated before the identity fails at
+n = 2, 4, 5, 6, 8, ... (it holds only at n = 2^j - 1). A267700(n) - n = 0, 0, 0, 2, 2, 4, 6, 12, ... is A267610 with one
+more 0 in front.
 -/
 
 namespace OMA.S_oeis_a267700
@@ -80,7 +84,7 @@ def A267610 (n : ℕ) : ℤ :=
   ∑ k ∈ Finset.range (n + 1), ((2 * k + 1 : ℤ) - onCount 182 k)
 
 /-- Wiseman's conjecture: a(n) = A267610(n) + n for every n. -/
-theorem main : ∀ n : ℕ, a n = A267610 n + n := by
+theorem main : ∀ n : ℕ, 1 ≤ n → a n = A267610 (n - 1) + n := by
   sorry
 
 end OMA.S_oeis_a267700
