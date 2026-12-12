@@ -18,6 +18,11 @@ Formalization notes:
   a uniform background state `bg`; `stageCfg` evolves `(bg, rows)` synchronously on `ℤ × ℤ` and
   `countOn` counts ON cells in `[-t, t]^2` as in `%t`, giving `1, 4, 40, 225, 961, 3969, ...` at
   `t = 2^n - 1`.
+
+Corrected statement: the recurrence is stated for n > 5 instead of n > 4, the range in which the g.f. of the same
+conjecture implies it.
+As printed it fails at n = 5 (and only there): a(5) = 3969, the recurrence gives 3897, because a(2) = 40 is not on the
+closed form. The closed-form conjunct and the g.f. conjunct are unchanged.
 -/
 
 namespace OMA.S_oeis_a270088
@@ -60,7 +65,7 @@ def a (n : ℕ) : ℕ := countOn 73 (2 ^ n - 1)
 
 theorem main :
     (∀ n : ℕ, 2 < n → (a n : ℤ) = 4 * 4 ^ n - 4 * 2 ^ n + 1) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = 7 * a (n - 1) - 14 * a (n - 2) + 8 * a (n - 3)) ∧
+    (∀ n : ℕ, 5 < n → (a n : ℤ) = 7 * a (n - 1) - 14 * a (n - 2) + 8 * a (n - 3)) ∧
     PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) * (1 - 2 * X) * (1 - 4 * X)) =
       1 - 3 * X + 26 * X ^ 2 - 7 * X ^ 3 - 86 * X ^ 4 + 72 * X ^ 5 := by
   sorry
