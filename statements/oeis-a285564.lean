@@ -28,6 +28,9 @@ Formalization notes:
   4.90, the numbers whose decimal expansion starts 4.89, such that a(n)/n tends to m as a limit of
   real numbers and the bound holds with the entry's strictness for every n >= 1, with a(n)/n a real
   quotient. This is the conjunction of both parts of the conjecture.
+
+Corrected statement: the bounds are stated for n >= 2 instead of n >= 1. As stated before they fail at n = 1 (and only
+there): a(1) = 3 and 3 - m = -1.8997 < -1. The limit and the window for m are unchanged.
 -/
 
 namespace OMA.S_oeis_a285564
@@ -56,7 +59,7 @@ noncomputable def a (n : ℕ) : ℕ := Nat.nth (fun i => W i = 1) (n - 1) + 1
 /-- Kimberling's conjecture: a(n)/n -> m = 4.89..., and -1 < a(n)/n - m < 2. -/
 theorem main : ∃ m : ℝ, (4.89 ≤ m ∧ m < 4.90) ∧
     Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 m) ∧
-    ∀ n : ℕ, 1 ≤ n →
+    ∀ n : ℕ, 2 ≤ n →
       -1 < (a n : ℝ) / n - m ∧ (a n : ℝ) / n - m < 2 := by
   sorry
 
