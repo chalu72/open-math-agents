@@ -28,11 +28,16 @@ def representations (n : ℕ) : ℕ :=
 def firstRow (k : ℕ) : ℕ := k * (2 * k - 1)
 
 /-- The two conjectures on nonzero row counts and the intervening zeros
-in each column of A351819. -/
+in each column of A351819. 
+Corrected statement: the modulus in the second conjunct is 2 * k - 1 instead of 2 * k + 3.
+The OEIS comment says that column k lists positive integers interleaved with 2*k+2 zeros; the data of the entry itself
+show 2*k-2 zeros (column 1 has no zeros at all), i.e. a non-zero term in every (2k-1)-th row. The first conjunct and all
+definitions are unchanged.
+-/
 theorem main :
     (∀ n : ℕ, 1 ≤ n → #{k ∈ Icc 1 n | 0 < subparts n k} = representations n) ∧
     (∀ k n : ℕ, 1 ≤ k → firstRow k ≤ n →
-      (0 < subparts n k ↔ (n - firstRow k) % (2 * k + 3) = 0)) := by
+      (0 < subparts n k ↔ (n - firstRow k) % (2 * k - 1) = 0)) := by
   sorry
 
 end OMA.S_oeis_a351819
