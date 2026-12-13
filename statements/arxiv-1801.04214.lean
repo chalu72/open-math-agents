@@ -23,13 +23,18 @@ Credit: @yhay81
 
 Not stated: the heuristics on the `p`-adic Brauer–Siegel constant `C_p(K)` and the
 paper's conjectures.
+
+Corrected statement (the result is flagged in content/open_review.json): two changes in one line of `main`.
+(1) `b = Y` is required, as in the paper's proof; with `b` free the right side holds for X = 0, a = b = 0 and any Y,
+while `1 + p^ρ Y √m` is not a unit for Y ≠ 0. (2) For `p = 2` the condition on X is `X = 2^(ρ-1) a`, which is what the
+equation `a (1 + 2^{2ρ-2} a) = m b^2` corresponds to; with `X = 2^ρ a` the unit `9 + 4√5` (p = 2, ρ = 2, m = 5) is lost.
 -/
 
 namespace OMA.S_arxiv_1801_04214
 
 theorem main : ∀ (p ρ : ℕ) (m X Y : ℤ), p.Prime → 2 ≤ ρ → Squarefree m →
     (IsUnit (⟨1 + (p : ℤ) ^ ρ * X, (p : ℤ) ^ ρ * Y⟩ : ℤ√m) ↔
-      ∃ a b : ℤ, X = (p : ℤ) ^ ρ * a ∧
+      ∃ a b : ℤ, b = Y ∧ X = (if p = 2 then 2 ^ (ρ - 1) else (p : ℤ) ^ ρ) * a ∧
         (if p = 2 then a * (1 + 2 ^ (2 * ρ - 2) * a) = m * b ^ 2
           else a * (2 + (p : ℤ) ^ (2 * ρ) * a) = m * b ^ 2)) := by
   sorry
