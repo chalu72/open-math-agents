@@ -19,6 +19,10 @@ with the Laguerre polynomials `L_n(x) = ∑_{k=0}^{n} binom(n, k) (-1)^k x^k / k
 
 Not stated here: the comment's closed form for the generating function of the integrals
 `I_n`, and the question itself.
+
+Corrected statement (the result is flagged in content/open_review.json): `main` has `(1 - z)` in place of `(z - 1)`,
+in both places. The comment's formula has a sign slip (at x = z = 0 it gives -1 instead of L_0 = 1); the classical
+generating function is `∑ L_n(x) z^n = (1 - z)^{-1} exp(-x z / (1 - z))`.
 -/
 
 namespace OMA.S_mo_83889
@@ -27,10 +31,11 @@ namespace OMA.S_mo_83889
 noncomputable def L (n : ℕ) (x : ℝ) : ℝ :=
   ∑ k ∈ Finset.range (n + 1), (n.choose k : ℝ) * (-1) ^ k * x ^ k / (k.factorial : ℝ)
 
-/-- The comment's generating function `∑ L_n(x) z^n = (z - 1)^{-1} exp(-x z / (z - 1))`. -/
+/-- The generating function `∑ L_n(x) z^n = (1 - z)^{-1} exp(-x z / (1 - z))` (the comment has `z - 1` in place of
+`1 - z`). -/
 theorem main :
     ∀ x z : ℝ, |z| < 1 →
-      HasSum (fun n => L n x * z ^ n) ((z - 1)⁻¹ * Real.exp (-(x * z) / (z - 1))) := by
+      HasSum (fun n => L n x * z ^ n) ((1 - z)⁻¹ * Real.exp (-(x * z) / (1 - z))) := by
   sorry
 
 end OMA.S_mo_83889
