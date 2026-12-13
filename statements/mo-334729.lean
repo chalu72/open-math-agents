@@ -17,6 +17,11 @@ every finite field `F` and every `m`, with `q = Nat.card F`.
 
 The q-binomial coefficient is `∏_{i<k} (q^(m-i) - 1) / ∏_{i<k} (q^(i+1) - 1)`, an exact
 division in `ℕ` for `k ≤ m`.
+
+Corrected statement (the result is flagged in content/open_review.json): the exponent in `main` is `m * (m - k)`
+instead of `(m - k) * k`. For a matrix A of rank k there are q^(m(m-k)) matrices B with A B = 0, and the number of
+m × m matrices of rank k is binom(m,k)_q² · |GL_k(F_q)|. With the exponent as written in the answer the formula already
+fails for m = 1 (3 pairs over F_2, the formula gives 2).
 -/
 
 namespace OMA.S_mo_334729
@@ -32,7 +37,7 @@ theorem main :
     ∀ (F : Type) [Field F] [Finite F] (m : ℕ),
       Nat.card {p : Matrix (Fin m) (Fin m) F × Matrix (Fin m) (Fin m) F // p.1 * p.2 = 0} =
         ∑ k ∈ Finset.range (m + 1),
-          (Nat.card F) ^ ((m - k) * k) * (qbinom (Nat.card F) m k) ^ 2 *
+          (Nat.card F) ^ (m * (m - k)) * (qbinom (Nat.card F) m k) ^ 2 *
             glOrder (Nat.card F) k := by
   sorry
 
