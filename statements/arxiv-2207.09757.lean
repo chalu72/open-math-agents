@@ -20,6 +20,10 @@ uses `N!`), so `γ' = N + 1/2`; values are in `ℚ`; the floor is natural-number
 Credit: @yhay81
 
 Not stated: the paper's other lemmas and its main analyticity and control results.
+
+Corrected statement (the result is flagged in content/open_review.json): the peak index in `main` is
+`(i + 1 + N) / 2` instead of `(i - 1 + N) / 2`. With the index as written above the bound fails (N = 0, i = 2, j = 1:
+`|L_{21}| = 10 > 1 = |L_{20}|`); with `j* = ⌊(i + 1 + N)/2⌋` it holds for all admissible N, i, j.
 -/
 
 namespace OMA.S_arxiv_2207_09757
@@ -30,7 +34,7 @@ def L (γ : ℚ) (i j : ℕ) : ℚ :=
     (∏ k ∈ Finset.range j, ((k : ℚ) + 1 - γ))
 
 theorem main : ∀ N i : ℕ, 2 * N + 1 < i → ∀ j ≤ i,
-    |L (N + 1 / 2) i j| ≤ |L (N + 1 / 2) i ((i - 1 + N) / 2)| := by
+    |L (N + 1 / 2) i j| ≤ |L (N + 1 / 2) i ((i + 1 + N) / 2)| := by
   sorry
 
 end OMA.S_arxiv_2207_09757
