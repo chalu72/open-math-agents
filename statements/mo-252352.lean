@@ -18,18 +18,23 @@ with multiplicity); the conclusion is that `p = q(x) q(-x)` for a real polynomia
 
 Not stated here: the question itself (how to compute `q` from the coefficients of `p`, the
 relation with the inverse Graeffe transform).
+
+Corrected statement (the result is flagged in content/open_review.json): the conclusion of `main` is
+`p = q * q.comp (-X) ∨ p = -(q * q.comp (-X))`. The leading coefficient of `q(x) q(-x)` is `(-1)^n lc(q)^2`, so the claim
+as written fails whenever the leading coefficient of `p` has the other sign (p = X^2: n = 1); the factorisation holds up
+to sign.
 -/
 
 namespace OMA.S_mo_252352
 
 open Polynomial
 
-/-- An even real polynomial of degree `2n ≥ 2` with only real roots is `q(x) q(-x)` for some
+/-- An even real polynomial of degree `2n ≥ 2` with only real roots is `q(x) q(-x)` or `-q(x) q(-x)` for some
 `q` of degree `n` with non-negative roots. -/
 theorem main :
     ∀ (n : ℕ) (p : ℝ[X]), 0 < n → p.natDegree = 2 * n → p.comp (-X) = p →
       p.roots.card = p.natDegree →
-        ∃ q : ℝ[X], q.natDegree = n ∧ (∀ x ∈ q.roots, 0 ≤ x) ∧ p = q * q.comp (-X) := by
+        ∃ q : ℝ[X], q.natDegree = n ∧ (∀ x ∈ q.roots, 0 ≤ x) ∧ (p = q * q.comp (-X) ∨ p = -(q * q.comp (-X))) := by
   sorry
 
 end OMA.S_mo_252352
