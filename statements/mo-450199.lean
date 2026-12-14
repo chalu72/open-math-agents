@@ -19,6 +19,8 @@ fails too.)
 
 Not stated here: anything about Cieliebak's theorem itself, or about the question where the
 assumption `μ ε ≤ κ` is used.
+
+Corrected statement: `main` is the opposite inequality `(-Δ - μ) v ≤ μ`, the one the asker computes.
 -/
 
 namespace OMA.S_mo_450199
@@ -27,10 +29,10 @@ namespace OMA.S_mo_450199
 noncomputable def v (μ ν s₁ s₂ : ℝ) (s : ℝ) : ℝ :=
   1 / 2 * μ * (1 + ν) * (((s₂ - s₁) / 2) ^ 2 - (s - s₁ - (s₂ - s₁) / 2) ^ 2) + ν
 
-/-- The quoted claim: `(-Δ - μ) v ≥ μ` on `[s₁, s₂]`. -/
+/-- The inequality computed by the asker: `(-Δ - μ) v ≤ μ` on `[s₁, s₂]`. -/
 theorem main :
     ∀ μ ν s₁ s₂ : ℝ, 0 < μ → 0 ≤ ν → s₁ < s₂ → ∀ s ∈ Set.Icc s₁ s₂,
-      μ ≤ -deriv (deriv (v μ ν s₁ s₂)) s - μ * v μ ν s₁ s₂ s := by
+      -deriv (deriv (v μ ν s₁ s₂)) s - μ * v μ ν s₁ s₂ s ≤ μ := by
   sorry
 
 end OMA.S_mo_450199
