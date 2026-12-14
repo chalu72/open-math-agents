@@ -26,6 +26,10 @@ Reading of the source:
 * Claim 2: for every `n > 1` and every `k ≥ 1` (so that `T(k, 1)` is an entry of the triangle),
   `T(n+k, n) = A010048(n+k-1, k) * T(k, 1)`.
 * The statement is the conjunction of the two claims.
+
+Corrected statement: Claim 2 is stated as `T(n+k, n) = A010048(n+k-1, k) * T(k+1, 1)`, with the entry of the
+first column taken one row lower. As printed it fails (n = 2, k = 1: T(3, 2) = -1 and A010048(2, 1) * T(1, 1) = 1,
+while T(2, 1) = -1). Claim 1 is unchanged.
 -/
 
 namespace OMA.S_oeis_a103910
@@ -49,7 +53,7 @@ noncomputable def T (n k : ℕ) : ℚ :=
 
 theorem main :
     (∀ n : ℕ, 2 ≤ n → ∑ k ∈ Finset.Icc 1 n, T n k = 0) ∧
-    (∀ n k : ℕ, 1 < n → 1 ≤ k → T (n + k) n = fibonomial (n + k - 1) k * T k 1) := by
+    (∀ n k : ℕ, 1 < n → 1 ≤ k → T (n + k) n = fibonomial (n + k - 1) k * T (k + 1) 1) := by
   sorry
 
 end OMA.S_oeis_a103910
