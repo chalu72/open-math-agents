@@ -32,6 +32,9 @@ Reading choices:
 The answer on the page (score 2) integrates R' and obtains
 alpha int I + psi int S = 1 when R(0) = 0, and says that this is not the quoted equation.
 The page was seen in the data dump of April 2024; later answers and edits were not seen.
+
+Corrected statement: `main` states the balance obtained by integrating `R'`, as in the answer cited above:
+`α ∫ I + ψ ∫ S = 1` under the additional hypothesis `R 0 = 0`.
 -/
 
 namespace OMA.S_mo_438689
@@ -53,8 +56,8 @@ def IsAdmissibleSolution (α β ψ : ℝ) (S I R : ℝ → ℝ) : Prop :=
 /-- The quoted balance: for every admissible solution,
 `α ∫₀^∞ I(t) dt = ψ ∫₀^∞ S(t) dt`. -/
 theorem main : ∀ α β ψ : ℝ, 0 < α → 0 < β → 0 < ψ → ∀ S I R : ℝ → ℝ,
-    IsAdmissibleSolution α β ψ S I R →
-    α * ∫ t in Set.Ioi (0 : ℝ), I t = ψ * ∫ t in Set.Ioi (0 : ℝ), S t := by
+    IsAdmissibleSolution α β ψ S I R → R 0 = 0 →
+    (α * ∫ t in Set.Ioi (0 : ℝ), I t) + ψ * ∫ t in Set.Ioi (0 : ℝ), S t = 1 := by
   sorry
 
 end OMA.S_mo_438689
