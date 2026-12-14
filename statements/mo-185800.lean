@@ -29,6 +29,9 @@ Conventions:
   finiteness is a hypothesis (`Integrable (fun x => |x| ^ r) μ`), otherwise the right side is
   infinite and there is nothing to prove.
 * `r` ranges over the positive reals, and the power `^ (r / (r + 1))` is the real power.
+
+Corrected statement: `main` is the inequality with the exponent `1 / (r + 1)`, the one the asker says they can
+get, instead of the exponent `r / (r + 1)` (which fails, e.g. for 0.9·δ_0 + 0.1·δ_{0.1} and r = 2).
 -/
 
 namespace OMA.S_mo_185800
@@ -42,10 +45,10 @@ noncomputable def levyDist (μ ν : Measure ℝ) : ℝ :=
 /-- The absolute moment of order `r`: `β_r = ∫ |x|^r dμ`. -/
 noncomputable def absMoment (r : ℝ) (μ : Measure ℝ) : ℝ := ∫ x, |x| ^ r ∂μ
 
-/-- The inequality `d_L(E, F) ≤ β_r(F)^(r/(r+1))` of the question, `E` degenerate at zero. -/
+/-- The inequality `d_L(E, F) ≤ β_r(F)^(1/(r+1))`, `E` degenerate at zero. -/
 theorem main : ∀ r : ℝ, 0 < r → ∀ μ : Measure ℝ, IsProbabilityMeasure μ →
     Integrable (fun x => |x| ^ r) μ →
-    levyDist (Measure.dirac 0) μ ≤ absMoment r μ ^ (r / (r + 1)) := by
+    levyDist (Measure.dirac 0) μ ≤ absMoment r μ ^ (1 / (r + 1)) := by
   sorry
 
 end OMA.S_mo_185800
