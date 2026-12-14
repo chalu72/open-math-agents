@@ -21,6 +21,9 @@ it as the projection `H_C` just defined, `RSS(C) = y'(I_n - H_C)y`. `X_j'X_j` is
 `X, y, C` and every minimizing `j ∉ C`, as written. It is false as written (for instance n = 3,
 p = 2, X = [e₁, e₁ + e₂], y = e₂, C = {1}, j = 2: the left side is 1, the right side is 1/4);
 the correct normalization is ‖(I_n - H_C)X_j‖² in place of X_j'X_j, as derived in the answer.
+
+Corrected statement: in `V` the normalising scalar is ‖(I_n - H_C)X_j‖² in place of X_j'X_j, as said above; `main` is
+the displayed identity with this normalization.
 -/
 
 /-- The columns of `X` indexed by `C`. -/
@@ -38,12 +41,12 @@ noncomputable def RSS {n p : ℕ} (X : Matrix (Fin n) (Fin p) ℝ) (y : Fin n �
     (C : Finset (Fin p)) : ℝ :=
   dotProduct y (Matrix.mulVec (1 - H X C) y)
 
-/-- The vector `((X_j'X_j)^{-1} (I_n - H_C) X_j X_j' (I_n - H_C)')(I_n - H_C) y`. -/
+/-- The vector `(‖(I_n - H_C)X_j‖^{-2} (I_n - H_C) X_j X_j' (I_n - H_C)')(I_n - H_C) y`. -/
 noncomputable def V {n p : ℕ} (X : Matrix (Fin n) (Fin p) ℝ) (y : Fin n → ℝ)
     (C : Finset (Fin p)) (j : Fin p) : Fin n → ℝ :=
   let Xj : Fin n → ℝ := fun i => X i j
   Matrix.mulVec
-    ((dotProduct Xj Xj)⁻¹ •
+    ((dotProduct (Matrix.mulVec (1 - H X C) Xj) (Matrix.mulVec (1 - H X C) Xj))⁻¹ •
       ((1 - H X C) * Matrix.vecMulVec Xj Xj * Matrix.transpose (1 - H X C)))
     (Matrix.mulVec (1 - H X C) y)
 
