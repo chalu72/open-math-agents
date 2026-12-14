@@ -25,6 +25,9 @@ else `0`. The conjecture `a(n) = Sum_{k=1..n} 4 - A036987(k)` is read as
 
 As stated it is false: `a(2) = 6`, while the sum is `(4 - 1) + (4 - 0) = 7`. (The data agree with
 the shifted formula `∑_{k=1}^{n} (4 - A036987(k - 1))`, which is not what the entry states.)
+
+Corrected statement: `main` is the shifted formula `a(n) = ∑_{k=1}^{n} (4 - A036987(k - 1))` mentioned above
+(equivalently a(n) = 4n - floor(log2 n) - 1), instead of the formula with `A036987(k)` printed in the entry.
 -/
 
 namespace OMA.S_oeis_a288205
@@ -51,7 +54,7 @@ def A036987 (k : ℕ) : ℕ := if ∃ m < k + 1, k + 1 = 2 ^ m then 1 else 0
 
 /-- The conjecture `a(n) = Sum_{k=1..n} 4 - A036987(k)` for all `n ≥ 1` (false: it fails at
 `n = 2`). -/
-theorem main : ∀ n : ℕ, 1 ≤ n → (a n : ℤ) = ∑ k ∈ Finset.Icc 1 n, (4 - (A036987 k : ℤ)) := by
+theorem main : ∀ n : ℕ, 1 ≤ n → (a n : ℤ) = ∑ k ∈ Finset.Icc 1 n, (4 - (A036987 (k - 1) : ℤ)) := by
   sorry
 
 end OMA.S_oeis_a288205
