@@ -17,14 +17,19 @@ Conventions:
 * `P` is `primorial q`, the product of the primes `p ≤ q`.
 * Every `n` with `n^2 + 1 ≤ P` satisfies `n ≤ P`, so `N(q)` counts within `Finset.range (P + 1)`;
   `ℕ` contains `0`.
+
+Changed statement: `N` counts the `n < P` (one full period modulo `P`) instead of the `n` with `n^2 + 1 ≤ P`.
+With the count of the question the formula is false (N(3) = 2, the formula gives 3), as the question itself says; the
+Chinese remainder argument of the asker counts residues modulo `P`, and for that count the formula is correct. This
+reading is ours, it is not a claim of the source.
 -/
 
 namespace OMA.S_mo_359217
 
-/-- `N(q) = #{n | gcd(n^2 + 1, P) = 1, n^2 + 1 ≤ P}` with `P = primorial q`. -/
+/-- `N(q) = #{n | gcd(n^2 + 1, P) = 1, n < P}` with `P = primorial q`. -/
 def N (q : ℕ) : ℕ :=
   ((Finset.range (primorial q + 1)).filter
-    (fun n => Nat.Coprime (n ^ 2 + 1) (primorial q) ∧ n ^ 2 + 1 ≤ primorial q)).card
+    (fun n => Nat.Coprime (n ^ 2 + 1) (primorial q) ∧ n < primorial q)).card
 
 /-- The asker's formula `(∏_{p ≡ 3 (4)} p) · ∏_{p ≡ 1 (4)} (p - 2)` over primes `p ≤ q`. -/
 def formula (q : ℕ) : ℕ :=
