@@ -19,13 +19,17 @@ The claim is false for `ℓ = 3`: already `SL₂(𝔽₃)` (`k = 1`) is not perf
 
 Not stated here: Swinnerton-Dyer's lemma and the question itself, which concern `ℓ > 3` and
 are not affected.
+
+Corrected statement (the result is flagged in content/open_review.json): `main` assumes `3 < l` instead of
+`l ≠ 2`, i.e. it is the version `ℓ ≥ 5` mentioned in the other comment; the conclusion is unchanged.
 -/
 
 namespace OMA.S_mo_255902
 
-/-- Uri Bader's claim: `SL₂(ℤ/ℓ^k ℤ)` is perfect for every prime `ℓ ≠ 2` and every `k ≥ 1`. -/
+/-- `SL₂(ℤ/ℓ^k ℤ)` is perfect for every prime `ℓ > 3` and every `k ≥ 1` (the claim with `ℓ ≠ 2` fails
+for `ℓ = 3`). -/
 theorem main :
-    ∀ l k : ℕ, l.Prime → l ≠ 2 → 1 ≤ k →
+    ∀ l k : ℕ, l.Prime → 3 < l → 1 ≤ k →
       commutator (Matrix.SpecialLinearGroup (Fin 2) (ZMod (l ^ k))) = ⊤ := by
   sorry
 
