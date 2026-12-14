@@ -22,6 +22,11 @@ Formalisation notes.
   not part of the claim, and is left out; so is the stated special interest
   in fields of prime characteristic. The follow-up request for normal
   forms of the orbits and for references is also left out.
+
+Changed statement: the field is assumed algebraically closed (`[IsAlgClosed F]`), which is the simplification the
+question itself offers. Over an arbitrary field the claim is false (there is a counterexample over the field with
+three elements); over an algebraically closed field of any characteristic it is true. The last formalisation note
+above describes the statement before this change.
 -/
 
 namespace OMA.S_mo_381322
@@ -29,7 +34,7 @@ namespace OMA.S_mo_381322
 open Matrix
 
 theorem main :
-    ∀ (F : Type) [Field F] (A B C : Matrix (Fin 2) (Fin 2) F), Bᵀ = B → Cᵀ = C →
+    ∀ (F : Type) [Field F] [IsAlgClosed F] (A B C : Matrix (Fin 2) (Fin 2) F), Bᵀ = B → Cᵀ = C →
       ∃ Q : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) F,
         Qᵀ * fromBlocks 0 1 (-1) 0 * Q = fromBlocks 0 1 (-1) 0 ∧
         ∃ A' B' : Matrix (Fin 2) (Fin 2) F,
