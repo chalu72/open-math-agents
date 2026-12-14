@@ -14,6 +14,9 @@ READING CHOICES:
 - The unrestricted claim is false: one draw from m weights with exactly
   one unit weight and epsilon=m-1 has tail 1/m, not exp(-Omega(m)).
 - This counterexample does not refute a restricted epsilon<=1 Chernoff bound.
+
+Corrected statement: the bound is claimed for 0 < ε ≤ 1 (the hypothesis `ε ≤ 1` is added), the usual range of the
+multiplicative Chernoff bound with ε². Without it the statement fails for n = 1 and large ε.
 -/
 namespace OMA.S_mo_281008
 noncomputable def sampleMean (m n : ℕ) (x : Fin m → ℝ) : ℝ :=
@@ -26,6 +29,6 @@ noncomputable def sampleTail (m n : ℕ) (x : Fin m → ℝ) (ε : ℝ) : ℝ :=
 
 theorem main : ∃ c : ℝ, 0 < c ∧ ∀ (m n : ℕ) (x : Fin m → ℝ),
   0 < n → n ≤ m → (∀ i, 0 ≤ x i ∧ x i ≤ 1) →
-  ∀ ε : ℝ, 0 < ε → sampleTail m n x ε ≤ Real.exp (-c * ε^2 * sampleMean m n x) := by
+  ∀ ε : ℝ, 0 < ε → ε ≤ 1 → sampleTail m n x ε ≤ Real.exp (-c * ε^2 * sampleMean m n x) := by
   sorry
 end OMA.S_mo_281008
