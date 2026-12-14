@@ -14,6 +14,8 @@ The nth position in the limit is the eventual nth position in the finite
 iterates. The conjecture asserts both the displayed limit and the strict
 bounds for every positive index. The proof file checks the first eight
 positions from the original word and refutes one strict bound.
+
+Corrected statement: the lower bound in `main` is non-strict, `-1/2 ≤ 2 - a(n)/n`. Equality holds at n = 2 and n = 4.
 -/
 
 namespace OMA.S_oeis_a288602
@@ -41,7 +43,7 @@ def isPosition (n p : ℕ) : Prop :=
 theorem main : ∃ a : ℕ → ℕ,
     (∀ n, 1 ≤ n → isPosition n (a n)) ∧
     Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 (2)) ∧
-    (∀ n : ℕ, 1 ≤ n → -1/2 < (2) - (a n : ℝ) / n ∧
+    (∀ n : ℕ, 1 ≤ n → -1/2 ≤ (2) - (a n : ℝ) / n ∧
       (2) - (a n : ℝ) / n < 1) := by
   sorry
 
