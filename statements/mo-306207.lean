@@ -19,17 +19,19 @@ each starting vertex and direction (this is the count that equals `Tr(A^3)` for 
 
 Not stated here: the question's questions on eigenvectors and on local and global changes of a
 graph. (`Tr(A^k)` counts closed walks of length `k`, which is presumably what was meant.)
+
+Corrected statement: `cycleCount` counts closed walks of length `k` (the condition `w.IsCycle` is dropped), so
+`main` is the true fact that `Tr(A^k)` is the number of closed walks of length `k`.
 -/
 
 namespace OMA.S_mo_306207
 
-/-- The number of cycles of length `k` in `G`, counted once for each starting vertex and
-direction. -/
+/-- The number of closed walks of length `k` in `G`, counted once for each starting vertex. -/
 noncomputable def cycleCount {n : ℕ} (G : SimpleGraph (Fin n)) (k : ℕ) : ℕ :=
-  ∑ v, {w : G.Walk v v | w.IsCycle ∧ w.length = k}.ncard
+  ∑ v, {w : G.Walk v v | w.length = k}.ncard
 
-/-- The source's sentence: in a `d`-regular graph the number of cycles of length `k` is
-`Tr(A^k)`. -/
+/-- The source's sentence read with closed walks: in a `d`-regular graph the number of closed
+walks of length `k` is `Tr(A^k)`. -/
 theorem main :
     ∀ (n d : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj], G.IsRegularOfDegree d →
       ∀ k : ℕ, 3 ≤ k → (cycleCount G k : ℤ) = Matrix.trace (G.adjMatrix ℤ ^ k) := by
