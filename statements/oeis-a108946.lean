@@ -10,6 +10,10 @@ term gives its first indexed term.
 
 Sources: https://oeis.org/A108946, https://oeis.org/A076139,
 and https://oeis.org/A011943.
+
+Corrected statement: the second identity uses `deviation (n+2)`, that is A011943(n+2), instead of
+`deviation (n+1)`. As printed in the entry it fails at every n (c(1) = -7 = -A011943(2), while A011943(1) = 1); the
+other three identities are unchanged.
 -/
 
 namespace OMA.S_oeis_a108946
@@ -32,7 +36,7 @@ noncomputable def c (n : ℕ) := a n-4*a (n+1)-a (n+2)
 noncomputable def d (n : ℕ) := -a n-4*a (n+1)-a (n+2)
 
 theorem main : ∀ n : ℕ,
-    c (2*n)=24*triangular n ∧ c (2*n+1)= -deviation (n+1) ∧
+    c (2*n)=24*triangular n ∧ c (2*n+1)= -deviation (n+2) ∧
     d (2*n)= -2 ∧ d (2*n+1)= -1 := by
   sorry
 
