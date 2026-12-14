@@ -22,14 +22,16 @@ search shows that every `x^6 + a x + b` with `a ≠ 0` is reducible over `𝔽�
 may have meant `a ≠ 0`; that version is not stated here. Also not stated: the reading over
 `ℚ₇` (where the claim fails too, for example for Eisenstein trinomials), and the question
 itself.
+
+Corrected statement: `main` has the hypothesis `a ≠ 0` (the version the header above mentions as not stated).
 -/
 
 namespace OMA.S_mo_48705
 
 open Polynomial
 
-/-- The comment's claim: every `x^6 + a x + b` over `𝔽₇` is reducible. -/
-theorem main : ∀ a b : ZMod 7, ¬ Irreducible (X ^ 6 + C a * X + C b) := by
+/-- The comment's claim for `a ≠ 0`: every `x^6 + a x + b` over `𝔽₇` with `a ≠ 0` is reducible. -/
+theorem main : ∀ a b : ZMod 7, a ≠ 0 → ¬ Irreducible (X ^ 6 + C a * X + C b) := by
   sorry
 
 end OMA.S_mo_48705
