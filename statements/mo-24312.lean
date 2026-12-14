@@ -26,6 +26,9 @@ Interpretation choices.
 * The conclusion `f_i ∈ (X_1,...,X_n)` for `f_i = h (Y_i)` means that the constant coefficient of
   `h (Y_i)` is zero.  (That `h` is then the substitution homomorphism is the uncontested part of
   the claim; the contested part is the membership `f_i ∈ (X_1,...,X_n)`.)
+
+Corrected statement: `main` is the version proposed by the asker - the constant coefficient of `h (Y_i)` is
+nilpotent - instead of the claim of the book that it is zero.
 -/
 
 namespace OMA.S_mo_24312
@@ -42,11 +45,11 @@ def AdicContinuous {A : Type} [CommRing A] {m n : ℕ}
   ∀ k : ℕ, ∃ l : ℕ, ∀ f : MvPowerSeries (Fin m) A, InPow l f → InPow k (h f)
 
 /-- The claim: every continuous `A`-algebra homomorphism `A[[Y_1..Y_m]] → A[[X_1..X_n]]` sends each
-variable `Y_i` into the ideal `(X_1,...,X_n)`. -/
+variable `Y_i` to a power series with nilpotent constant term. -/
 theorem main : ∀ (A : Type) [CommRing A] (m n : ℕ)
     (h : MvPowerSeries (Fin m) A →ₐ[A] MvPowerSeries (Fin n) A),
     AdicContinuous h →
-      ∀ i : Fin m, MvPowerSeries.constantCoeff (h (MvPowerSeries.X i)) = 0 := by
+      ∀ i : Fin m, IsNilpotent (MvPowerSeries.constantCoeff (h (MvPowerSeries.X i))) := by
   sorry
 
 end OMA.S_mo_24312
