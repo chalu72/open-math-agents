@@ -19,6 +19,11 @@ Remark for the reviewer: with the terms of the entry the left-hand side at n = 6
 7*(-468) + 40*107 + 44*(-26) + 30*7 - 29*(-2) - 4*1 = 124, so the relation as printed does not hold
 for this offset (it does hold when every index is increased by one, that is, for the sequence
 read with offset 0). The statement below keeps the printed form.
+
+Corrected statement: `a n` is the coefficient of x^(n+1), that is, the sequence is read with offset 0
+(a 0 = 1, a 1 = -2, a 2 = 7, ...). The recurrence was contributed in 2012, before the generating function of the entry
+was adapted to the offset 1 in 2013. The relation is stated for n >= 5, the range in which a(n-5) is defined. The
+remarks above describe the statement as it was before this change.
 -/
 
 namespace OMA.S_oeis_a080244
@@ -31,14 +36,14 @@ noncomputable def R : PowerSeries ℚ := 1 + 6 * X + X ^ 2
 /-- The square root of the radicand with constant term 1: (1 + X)^(1/2) evaluated at R - 1. -/
 noncomputable def S : PowerSeries ℚ := (PowerSeries.binomialSeries ℚ (1 / 2 : ℚ)).subst (R - 1)
 
-/-- A080244: the coefficient of x^n in the generating function of the entry. -/
+/-- A080244 read with offset 0: the coefficient of x^(n+1) in the generating function of the entry. -/
 noncomputable def a (n : ℕ) : ℚ :=
-  coeff n
+  coeff (n + 1)
     ((-1 - X + 2 * X ^ 2 + S)
       * (2 + 2 * X + 2 * X ^ 2 - 2 * X ^ 3 : PowerSeries ℚ)⁻¹)
 
-/-- The conjectured recurrence for A080244, as printed in the entry. -/
-theorem main : ∀ n : ℕ, 6 ≤ n →
+/-- The conjectured recurrence for A080244, for the sequence read with offset 0. -/
+theorem main : ∀ n : ℕ, 5 ≤ n →
     ((n : ℚ) + 1) * a n + (7 * (n : ℚ) - 2) * a (n - 1) + 4 * (2 * (n : ℚ) - 1) * a (n - 2)
       + 6 * ((n : ℚ) - 1) * a (n - 3) + (-5 * (n : ℚ) + 1) * a (n - 4)
       + (-(n : ℚ) + 2) * a (n - 5) = 0 := by
