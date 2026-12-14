@@ -19,6 +19,10 @@ Not stated: the convergence results for Lotka–Volterra type and concentration-
 dynamics.
 
 Credit: @yhay81
+
+Corrected statement (the result is flagged in content/open_review.json): `B⁻ = B⁺ - B` is claimed to be positive
+semidefinite (`Matrix.PosSemidef`) only. It is not positive definite in general: for B = I (N = 1) one gets λ = 1, β = 0
+and B⁻ = 0. The other three conclusions are unchanged.
 -/
 
 namespace OMA.S_arxiv_2205_09213
@@ -27,12 +31,12 @@ namespace OMA.S_arxiv_2205_09213
 noncomputable def Bplus (N : ℕ) (lam beta : ℝ) : Matrix (Fin N) (Fin N) ℝ :=
   lam • (1 : Matrix (Fin N) (Fin N) ℝ) + beta • Matrix.of (fun _ _ => (1 : ℝ))
 
-/-- For symmetric `B` with spectral radius `λ > 0` and `β = max(0, max_{i ≠ j} B i j)`, both
-`B⁺` and `B⁻ = B⁺ - B` are positive definite with nonnegative entries. -/
+/-- For symmetric `B` with spectral radius `λ > 0` and `β = max(0, max_{i ≠ j} B i j)`, `B⁺` is
+positive definite, `B⁻ = B⁺ - B` is positive semidefinite, and both have nonnegative entries. -/
 theorem main : ∀ (N : ℕ) (B : Matrix (Fin N) (Fin N) ℝ) (lam beta : ℝ), B.IsSymm →
     IsGreatest ((fun μ => |μ|) '' spectrum ℝ B) lam → 0 < lam →
     IsGreatest (insert 0 {x | ∃ i j, i ≠ j ∧ B i j = x}) beta →
-    (Bplus N lam beta).PosDef ∧ (Bplus N lam beta - B).PosDef ∧
+    (Bplus N lam beta).PosDef ∧ (Bplus N lam beta - B).PosSemidef ∧
     (∀ i j, 0 ≤ Bplus N lam beta i j) ∧ (∀ i j, 0 ≤ (Bplus N lam beta - B) i j) := by
   sorry
 
