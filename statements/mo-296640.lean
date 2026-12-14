@@ -17,6 +17,9 @@ READING CHOICES:
 - If n=1 the simplex is a singleton. A mass function concentrated at the
   empty subset forces the only prescribed point value to be zero, contradicting
   normalization. This uses all source quantifiers, not a weakened n>=2 case.
+
+Corrected statement: `main` is stated for n ≥ 2 (`1 < n`). For n = 1 the statement fails for the reason given
+above; for every n ≥ 2 the extension exists.
 -/
 namespace OMA.S_mo_296640
 abbrev Δ (n : ℕ) := stdSimplex ℝ (Fin n)
@@ -40,7 +43,7 @@ def HasExtension (n : ℕ) (f : Finset (Fin n) → ℝ) : Prop :=
       ∀ (I : Finset (Fin n)) (hI : I.Nonempty), g (center n I hI) = f I
 
 theorem main :
-    ∀ (n : ℕ), 0 < n → ∀ f : Finset (Fin n) → ℝ,
+    ∀ (n : ℕ), 1 < n → ∀ f : Finset (Fin n) → ℝ,
       IsDistribution n f → HasExtension n f := by
   sorry
 
