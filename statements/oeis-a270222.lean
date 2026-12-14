@@ -14,6 +14,9 @@ Stage zero has a single ON cell at the origin. The stored square grows by one ce
 side per step. Its entire complement remains uniform by propagation at speed at most one.
 Both the square and the exterior update synchronously, using bit c+2s, with four orthogonal
 neighbors. At index n, sum the central square of stage 2^n-1, starting at n = 0.
+
+Corrected statement: the closed form in the second conjunct of `main` is asserted for n ≥ 1 only
+(at n = 0 it gives 0, while a(0) = 1). Everything else is unchanged.
 -/
 
 namespace OMA.S_oeis_a270222
@@ -52,7 +55,7 @@ def a (n : ℕ) : ℤ := sampled 131 n
 
 theorem main :
     (∀ r ∈ [163, 171, 227, 235, 771, 787, 803, 811, 819, 827, 835, 851, 867, 875, 883, 891], ∀ n : ℕ, a n = sampled r n) ∧
-    (∀ n : ℕ, a n = 1 - 2 ^ (2 + n) + 3 * 4 ^ n) ∧
+    (∀ n : ℕ, 1 ≤ n → a n = 1 - 2 ^ (2 + n) + 3 * 4 ^ n) ∧
     (∀ n : ℕ, 3 < n → a n = 7 * a (n - 1) - 14 * a (n - 2) + 8 * a (n - 3)) ∧
     (PowerSeries.mk a * ((1 - X) * (1 - 2 * X) * (1 - 4 * X)) =
       1 - 2 * X + 12 * X ^ 2 - 8 * X ^ 3) := by
