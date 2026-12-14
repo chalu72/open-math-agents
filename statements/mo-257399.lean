@@ -17,6 +17,9 @@ Here the smallest angle between `a` and `b` on the unit circle is written as `|a
 
 Not stated here: the remark that `e` is a metric on `S¹`, and the question itself (a map from
 the ball `Bⁿ` to `S¹`, continuous except at few points, spreading points evenly).
+
+Corrected statement (the result is flagged in content/open_review.json): `main` states the value `3/8`
+(the angle `3π/4` divided by `2π`) instead of the printed `3π/4`.
 -/
 
 namespace OMA.S_mo_257399
@@ -26,8 +29,8 @@ open Complex
 /-- `e(a, b)`: the smallest angle between `a` and `b`, divided by `2π`. -/
 noncomputable def e (a b : ℂ) : ℝ := |arg (b / a)| / (2 * Real.pi)
 
-/-- The question's example: `e(exp(iπ/4), (0, -1)) = 3π/4`. -/
-theorem main : e (exp (Real.pi / 4 * I)) (-I) = 3 * Real.pi / 4 := by
+/-- The question's example with the corrected value: `e(exp(iπ/4), (0, -1)) = 3/8`. -/
+theorem main : e (exp (Real.pi / 4 * I)) (-I) = 3 / 8 := by
   sorry
 
 end OMA.S_mo_257399
