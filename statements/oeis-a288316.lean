@@ -32,6 +32,9 @@ Formalization notes:
   This is the conjunction of both parts of the conjecture.
 The word and its iterates are defined exactly as in the formalization of the companion entry
 https://oeis.org/A288315 (the positions of 0 in the same word).
+
+Corrected statement: `main` asks for m with 5.41 <= m < 5.42;
+the limit is λ² + λ = 5.41147… with λ = 2cos(π/9), the root of x³ − 3x − 1 near 1.879.
 -/
 
 namespace OMA.S_oeis_a288316
@@ -59,9 +62,9 @@ def W (i : ℕ) : ℕ := (iter (i + 1)).getD i 0
 /-- A288316(n): the position, counted from 1 as in the entry, of the n-th 1 of A288314. -/
 noncomputable def a (n : ℕ) : ℕ := Nat.nth (fun i => W i = 1) (n - 1) + 1
 
-/-- Kimberling's conjecture: a(n)/n tends to a number m = 5.40..., and -1 < m - a(n)/n < 2
+/-- Kimberling's conjecture: a(n)/n tends to a number m = 5.41... (corrected window), and -1 < m - a(n)/n < 2
 for n >= 1. -/
-theorem main : ∃ m : ℝ, (5.40 ≤ m ∧ m < 5.41) ∧
+theorem main : ∃ m : ℝ, (5.41 ≤ m ∧ m < 5.42) ∧
     Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 m) ∧
     ∀ n : ℕ, 1 ≤ n → -1 < m - (a n : ℝ) / n ∧ m - (a n : ℝ) / n < 2 := by
   sorry
