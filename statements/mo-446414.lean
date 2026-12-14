@@ -15,6 +15,9 @@ The derivative is in the real time parameter in complex L² with
 Lebesgue measure. The equality is proposed wherever this derivative exists.
 There was no accepted answer on 2026-11-29. The answer and proof here
 are this submission’s own and were not taken from the source.
+
+Corrected statement: `main` has the sign `+iλξ_j`: with the displayed representation, which multiplies by
+`exp(iλsξ_j)`, the derivative at s = 0 is `iλξ_j φ`, not `-iλξ_j φ`.
 -/
 
 open MeasureTheory
@@ -28,7 +31,7 @@ theorem main :
         (∀ s : ℝ, ∀ᵐ ξ ∂μ, u s ξ =
           Complex.exp (Complex.I * (lam : ℂ) * (s : ℂ) * (ξ j : ℂ)) * φ ξ) →
         HasDerivAt u v 0 →
-        ∀ᵐ ξ ∂μ, v ξ = -Complex.I * (lam : ℂ) * (ξ j : ℂ) * φ ξ := by
+        ∀ᵐ ξ ∂μ, v ξ = Complex.I * (lam : ℂ) * (ξ j : ℂ) * φ ξ := by
   sorry
 
 end OMA.S_mo_446414
