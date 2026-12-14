@@ -9,6 +9,9 @@ Since the summand `x^(m^2) * (2 - x^m)^m / (1 - 2*x^m)^m` is invariant under `m 
 
 Conjecture (Paul D. Hanna, OEIS A380680):
 For every `n > 0`, `a(n) ≡ 2 (mod 4)` iff `n` is a square, and `4 ∣ a(n)` when `n` is nonsquare.
+
+Corrected statement: `a(n) ≡ 2 (mod 4)` iff `n` is twice a square, and `4 ∣ a(n)` otherwise. With "square" as
+printed the claim fails at n = 1 (a(1) = 4) and n = 2 (a(2) = 6).
 -/
 
 namespace OMA.S_oeis_a380680
@@ -29,7 +32,7 @@ noncomputable def A380680 (n : ℕ) : ℤ :=
 /-- Conjecture (OEIS A380680):
 For every `n ≥ 1`, `A380680 n % 4 = 2` iff `n` is a square, and `4 ∣ A380680 n` if `n` is not a square. -/
 theorem main : ∀ n : ℕ, 1 ≤ n →
-    (A380680 n % 4 = 2 ↔ IsSquare n) ∧ (¬ IsSquare n → (4 : ℤ) ∣ A380680 n) := by
+    (A380680 n % 4 = 2 ↔ ∃ k : ℕ, n = 2 * k ^ 2) ∧ (¬ (∃ k : ℕ, n = 2 * k ^ 2) → (4 : ℤ) ∣ A380680 n) := by
   sorry
 
 end OMA.S_oeis_a380680
