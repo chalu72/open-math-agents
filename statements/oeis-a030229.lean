@@ -16,6 +16,10 @@ Conjecture: for the matrix `M(i, j) = 1` if `j` divides `i` and `0` otherwise
 `M` is lower unitriangular, so the entries of its inverse with indices `<= N` are the entries
 of the inverse of the `N x N` truncation. We use the truncation to indices `1..N`
 (stored as `Fin N`, so the index `i` stands for `i + 1`) for any `N >= a`, over the rationals.
+
+Corrected statement: the value is `1` instead of `-1`. The first column of the inverse of the divisibility
+matrix is the Moebius function, which is +1 at the products of an even number of distinct primes (and -1 at the
+products of an odd number of distinct primes).
 -/
 
 namespace OMA.S_oeis_a030229
@@ -28,7 +32,7 @@ def M (N : ℕ) : Matrix (Fin N) (Fin N) ℚ :=
   fun i j => if ((j : ℕ) + 1) ∣ ((i : ℕ) + 1) then 1 else 0
 
 theorem main : ∀ N a : ℕ, ∀ (ha : a ∈ A030229) (hN : a ≤ N),
-    (M N)⁻¹ ⟨a - 1, by have := ha.1; omega⟩ ⟨0, by have := ha.1; omega⟩ = -1 := by
+    (M N)⁻¹ ⟨a - 1, by have := ha.1; omega⟩ ⟨0, by have := ha.1; omega⟩ = 1 := by
   sorry
 
 end OMA.S_oeis_a030229
