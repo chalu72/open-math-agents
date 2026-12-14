@@ -22,6 +22,10 @@ The hypergeometric parameters are rational. Each series terminates by
 term n and the denominators of the finite terms are nonzero for n>=2.
 The factor oddProduct n is (2n-1)!!, with empty product one.
 All three equalities in the source formula use the same n.
+
+Corrected statement: the third equality reads `hyperC n = A025565(n+1)/(n+1)` instead of `A025565(n)/n`. As printed
+in the entry it fails already at n = 2 (C = 4/3, A025565(2)/2 = 1, A025565(3)/3 = 4/3); the main formula and the second
+equality are unchanged.
 -/
 
 namespace OMA.S_oeis_a109196
@@ -63,7 +67,7 @@ def hyperC (n : ℕ) : ℚ :=
 
 theorem main : ∀ n : ℕ, 2 ≤ n →
     (a n : ℚ) = (2*(-1:ℚ)^n + 2*3^n + AB n - 3*(n+1:ℚ)*hyperC n)/8 ∧
-    AB n = (b103872 (n-2) : ℚ) ∧ hyperC n = (b025565 n : ℚ)/n := by
+    AB n = (b103872 (n-2) : ℚ) ∧ hyperC n = (b025565 (n+1) : ℚ)/(n+1) := by
   sorry
 
 end OMA.S_oeis_a109196
