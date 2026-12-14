@@ -25,6 +25,9 @@ Formalization notes:
   `Nat.nth` of that set of positions at index n - 1.
 * `main` states the conjectured limit of a(n)/n in the reals, as printed in the entry.
 * Data check: a(1..12) = 1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 15, the entry's data.
+
+Corrected statement: `main` states the limit 5/4. Since a(n) ≥ n, the printed `a(n)/n -> 4/5` is an inversion:
+the zeros of A285963 have density 4/5, so n/a(n) -> 4/5 and a(n)/n -> 5/4.
 -/
 
 namespace OMA.S_oeis_a285964
@@ -48,9 +51,9 @@ def A285963 (i : ℕ) : ℕ := (rep11 (tmWord (2 * i + 4))).getD (i - 1) 0
 /-- A285964(n) for n >= 1: the position of the n-th 0 in A285963. -/
 noncomputable def a (n : ℕ) : ℕ := Nat.nth (fun i => 1 ≤ i ∧ A285963 i = 0) (n - 1)
 
-/-- Kimberling's conjecture: a(n)/n -> 4/5. -/
+/-- Kimberling's conjecture with the limit inverted: a(n)/n -> 5/4 (that is, n/a(n) -> 4/5). -/
 theorem main : Filter.Tendsto (fun n : ℕ => (a n : ℝ) / n) Filter.atTop
-    (nhds (4 / 5)) := by
+    (nhds (5 / 4)) := by
   sorry
 
 end OMA.S_oeis_a285964
