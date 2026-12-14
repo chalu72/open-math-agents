@@ -17,12 +17,15 @@ the circle is `2ζ(2s)`, which depends on the length of the circle), and the que
 (whether `e^{-ζ'(0)} / Vol(M)` is the volume of a natural parameter space).
 
 Credit: @yhay81
+
+Corrected statement: `main` states the value `(2π)²`. With `ζ_{S¹}(s) = 2 ζ(2s)` one has
+`ζ_{S¹}'(0) = 4 ζ'(0) = -2 log(2π)`, so `exp(-ζ_{S¹}'(0)) = (2π)² = 4π²`, not `2π`.
 -/
 
 namespace OMA.S_mo_304445
 
-/-- With `ζ_{S¹}(s) = 2 ζ(2s)`, `exp(-ζ_{S¹}'(0)) = 2π`. -/
-theorem main : Complex.exp (-(deriv (fun s : ℂ => 2 * riemannZeta (2 * s)) 0)) = 2 * Real.pi := by
+/-- With `ζ_{S¹}(s) = 2 ζ(2s)`, `exp(-ζ_{S¹}'(0)) = (2π)²`. -/
+theorem main : Complex.exp (-(deriv (fun s : ℂ => 2 * riemannZeta (2 * s)) 0)) = (2 * Real.pi) ^ 2 := by
   sorry
 
 end OMA.S_mo_304445
