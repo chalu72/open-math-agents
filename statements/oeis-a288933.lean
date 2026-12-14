@@ -11,6 +11,9 @@ contains `2^n` zeros, so it determines the n-th zero for every positive `n`.
 Source: https://oeis.org/A288933
 Source: https://oeis.org/A288932/a288932.pdf
 Credit: @connoranderson
+
+Corrected statement: the upper bound is non-strict, `3 - a(n)/n ≤ 1`. With the strict inequality the statement
+fails only at n = 1 and n = 2, where a(1) = 2, a(2) = 4 and 3 - a(n)/n = 1. The other parts are unchanged.
 -/
 
 namespace OMA.S_oeis_a288933
@@ -36,7 +39,7 @@ def a (n : ℕ) : ℕ := 2 + zeroAt (word n) (n-1)
 /-- The limit and strict bounds in Kimberling's comment, and Koloskov's binary digit-sum formula. -/
 theorem main :
     Filter.Tendsto (fun n : ℕ => (a n : ℝ) / (n : ℝ)) Filter.atTop (nhds 3) ∧
-    (∀ n : ℕ, 1 ≤ n → 0 < 3 - (a n : ℝ) / n ∧ 3 - (a n : ℝ) / n < 1) ∧
+    (∀ n : ℕ, 1 ≤ n → 0 < 3 - (a n : ℝ) / n ∧ 3 - (a n : ℝ) / n ≤ 1) ∧
     (∀ n : ℕ, 1 ≤ n → (a n : ℤ) = 3*(n : ℤ)-1-((Nat.digits 2 (n-1)).sum : ℤ)) := by
   sorry
 
