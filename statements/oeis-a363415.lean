@@ -3,6 +3,9 @@ import Mathlib
 # Bala's proposed initial set of Type 1 primes
 The product starts with 1. Its real and imaginary coordinates lie in
 the integer quadratic algebra with generator squared equal to −5.
+
+Corrected statement: the list is `139::avoided`. The prime 139 divides no term of the sequence but is missing
+from the printed list; with 139 added the list is exactly the set of such primes up to 197.
 -/
 namespace OMA.S_oeis_a363415
 abbrev Quad (R : Type*) [CommRing R] := QuadraticAlgebra R (-5) 0
@@ -40,7 +43,7 @@ def CorrectedResults : Prop :=
   (∀ p : ℕ, p ∈ [17,71,73] → ∀ e N : ℕ, ∃ n≥N, (p:ℤ)^e ∣ A n)
 
 /-- Bala's literal Type 1 prefix, ending at 197. -/
-theorem main : ∀ p : ℕ, p.Prime → p≤197 → (TypeOne p ↔ p∈avoided) := by
+theorem main : ∀ p : ℕ, p.Prime → p≤197 → (TypeOne p ↔ p∈(139::avoided)) := by
   sorry
 
 end OMA.S_oeis_a363415
