@@ -21,6 +21,8 @@ That corrected claim is not what is stated here.) The rest of the question, on c
 mirror family over `𝔸¹ ∖ {0, 1}`, is not stated.
 
 Credit: @yhay81
+
+Corrected statement: `main` has the hypothesis `ψ ^ 5 ≠ -1`; with the plus sign in `F` the singular fibres are at ψ⁵ = -1.
 -/
 
 namespace OMA.S_mo_84165
@@ -31,9 +33,9 @@ open MvPolynomial
 noncomputable def F (ψ : ℂ) : MvPolynomial (Fin 5) ℂ :=
   ∑ i, X i ^ 5 + C (5 * ψ) * ∏ i, X i
 
-/-- For `ψ⁵ ≠ 1`, the projective quintic `F_ψ = 0` has no singular point: at every nonzero
+/-- For `ψ⁵ ≠ -1`, the projective quintic `F_ψ = 0` has no singular point: at every nonzero
 zero `z` of `F_ψ` some partial derivative of `F_ψ` is nonzero. -/
-theorem main : ∀ ψ : ℂ, ψ ^ 5 ≠ 1 → ∀ z : Fin 5 → ℂ, z ≠ 0 → eval z (F ψ) = 0 →
+theorem main : ∀ ψ : ℂ, ψ ^ 5 ≠ -1 → ∀ z : Fin 5 → ℂ, z ≠ 0 → eval z (F ψ) = 0 →
     ∃ i, eval z (pderiv i (F ψ)) ≠ 0 := by
   sorry
 
