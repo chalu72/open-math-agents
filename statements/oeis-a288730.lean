@@ -13,6 +13,9 @@ positions of the zeros are indexed from 1 and counted from 1. The nth
 position in the limit is the eventual nth position on this subsequence.
 The conjecture asserts a real limit and strict bounds for every positive
 index. The proof file checks the first eight listed positions.
+
+Corrected statement: both bounds in `main` are non-strict, `0 ≤ 2 - a(n)/n ≤ 1`. Equality holds on the right at
+n = 1, 2 and on the left at n = 4, 12, 28, 60, ...
 -/
 
 namespace OMA.S_oeis_a288730
@@ -40,8 +43,8 @@ def isPosition (n p : ℕ) : Prop :=
 theorem main : ∃ a : ℕ → ℕ,
     (∀ n, 1 ≤ n → isPosition n (a n)) ∧
     Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 2) ∧
-    (∀ n : ℕ, 1 ≤ n → 0 < 2 - (a n : ℝ) / n ∧
-      2 - (a n : ℝ) / n < 1) := by
+    (∀ n : ℕ, 1 ≤ n → 0 ≤ 2 - (a n : ℝ) / n ∧
+      2 - (a n : ℝ) / n ≤ 1) := by
   sorry
 
 end OMA.S_oeis_a288730
