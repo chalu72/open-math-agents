@@ -30,6 +30,10 @@ for `A = B` the estimate reads `|A - A| ≤ |A + A|`, which need not be true, so
 estimate has a typo (it should involve `c log σ[A ∪ B]` for an absolute constant `c`). The
 addendum to that answer points to the book's list of errata (entry for p. 66), which supports
 this. A concrete witness: `A = B = {0, 1, 3}` in the integers has `|A - A| = 7 > 6 = |A + A|`.
+
+Corrected statement (the result is listed as known in content/open_review.json): `main` has `2 * log σ[A ∪ B]` in place
+of `log σ[A ∪ B]`, i.e. the estimate with the absolute constant c = 2. The value 2 is not taken from the errata; it is
+the constant that Ruzsa's triangle inequality gives: |A - B| |U| ≤ |U - U| |U| ≤ |U + U|² for U = A ∪ B.
 -/
 
 namespace OMA.S_mo_410564
@@ -39,7 +43,7 @@ open Pointwise
 theorem main : ∀ (G : Type) [AddCommGroup G] [DecidableEq G] (A B : Finset G),
     A.Nonempty → B.Nonempty →
       Real.log (((A - B).card : ℝ) / Real.sqrt ((A.card : ℝ) * (B.card : ℝ))) ≤
-        Real.log ((((A ∪ B) + (A ∪ B)).card : ℝ) / ((A ∪ B).card : ℝ))
+        2 * Real.log ((((A ∪ B) + (A ∪ B)).card : ℝ) / ((A ∪ B).card : ℝ))
           + 1 / 2 * Real.log (((A ∪ B).card : ℝ) / (A.card : ℝ))
           + 1 / 2 * Real.log (((A ∪ B).card : ℝ) / (B.card : ℝ)) := by
   sorry
