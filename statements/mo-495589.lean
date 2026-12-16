@@ -1,6 +1,10 @@
 import Mathlib.Data.Rat.Defs
 
-/-! Source: https://mathoverflow.net/questions/495589 -/
+/-! Source: https://mathoverflow.net/questions/495589
+
+Corrected statement: the two equivalences of `main` are stated for exponents `1 ≤ k`; for `k = 0`
+(where `w ^ 0 = 1`) they fail, e.g. at `k = 0`, `l = 4`.
+-/
 
 namespace OMA.S_mo_495589
 
@@ -15,7 +19,7 @@ def firstFailure (k l n : ℕ) : Prop :=
     ∀ j : ℕ, 0 < j → j < n → (weighted k l (j - 1)).den = 1
 
 theorem main :
-    (∀ k l : ℕ,
+    (∀ k l : ℕ, 1 ≤ k →
       (firstFailure k l 3 ↔
         (k % 2 = 1 ∧ (l % 3 = 1 ∨ l % 3 = 2)) ∨ (k % 2 = 0 ∧ l % 3 = 1)) ∧
       (firstFailure k l 5 ↔
