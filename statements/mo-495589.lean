@@ -4,6 +4,9 @@ import Mathlib.Data.Rat.Defs
 
 Corrected statement: the two equivalences of `main` are stated for exponents `1 ≤ k`; for `k = 0`
 (where `w ^ 0 = 1`) they fail, e.g. at `k = 0`, `l = 4`.
+According to a comment on the review report (issue 301699), the question takes k and l to be
+non-negative integers, so k = 0 is within the source's stated scope: the restriction `1 ≤ k`
+corrects the source's Conjecture 1 itself, not only this formalisation.
 -/
 
 namespace OMA.S_mo_495589
