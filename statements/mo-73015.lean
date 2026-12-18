@@ -20,6 +20,9 @@ Formalization notes:
   sampled value almost surely. A uniform bound on the whole real line also suffices.
 * The answer in `main` uses the third absolute central moment, since the expansion
   is centered at the mean. The factor `1 / 6` comes from the Taylor remainder.
+
+Corrected statement: g is smooth, `ContDiff ℝ (⊤ : ℕ∞)` (Mathlib's `∞`). The former `⊤` is `ω` (analytic),
+which restricted the theorem to real-analytic g.
 -/
 
 namespace OMA.S_mo_73015
@@ -31,7 +34,7 @@ noncomputable def quadraticTaylor (g : ℝ → ℝ) (m x : ℝ) : ℝ :=
 
 theorem main :
     ∀ {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
-    (X : Ω → ℝ), MemLp X 3 μ → ∀ (g : ℝ → ℝ), ContDiff ℝ ⊤ g → ∀ M : ℝ,
+    (X : Ω → ℝ), MemLp X 3 μ → ∀ (g : ℝ → ℝ), ContDiff ℝ (⊤ : ℕ∞) g → ∀ M : ℝ,
     (∀ᵐ ω ∂μ, ∀ t ∈ Set.uIcc (∫ z, X z ∂μ) (X ω), |iteratedDeriv 3 g t| ≤ M) →
     let m := ∫ z, X z ∂μ
     |(∫ ω, g (X ω) ∂μ) - (∫ ω, quadraticTaylor g m (X ω) ∂μ)| ≤
