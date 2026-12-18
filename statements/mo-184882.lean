@@ -9,6 +9,9 @@ representation. `free f` is the mild solution with initial transform `f`;
 in L² is expressed by convergence of squared L² distances. The conclusions
 bound the essential supremum of the L² norm and the time integral of the
 squared H¹ norm (Plancherel).
+
+Corrected statement: the smoothing parameter ranges over (0,1] (`Ioc`). At ε = 0 there is no heat smoothing
+and the L²H¹ bound would need the initial datum in H¹; for every ε > 0 both bounds hold.
 -/
 open MeasureTheory Set Filter
 open scoped ENNReal Topology
@@ -21,7 +24,7 @@ noncomputable def smoothed (f : ℝ → ℂ) (ε t x : ℝ) : ℂ :=
 
 theorem main : ∀ (f : ℝ → ℂ), (∀ t : ℝ, MemLp (free f t) 2 volume) →
     (∀ s : ℝ, Tendsto (fun t : ℝ => ∫ x : ℝ, ‖free f t x - free f s x‖ ^ 2) (𝓝 s) (𝓝 0)) →
-    ∀ ε ∈ Icc (0 : ℝ) 1,
+    ∀ ε ∈ Ioc (0 : ℝ) 1,
       essSup (fun t => eLpNorm (smoothed f ε t) 2 volume) (volume.restrict (Icc (0 : ℝ) 1)) < ∞ ∧
       (∫⁻ t in Icc (0 : ℝ) 1, ∫⁻ x : ℝ,
         ENNReal.ofReal ((1 + freq x) * ‖smoothed f ε t x‖ ^ 2)) < ∞ := by sorry

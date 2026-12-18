@@ -1,75 +1,111 @@
 import OMAStatements.S_mo_184882
+
 import Mathlib
-open MeasureTheory Set Filter
+
+/-!
+# MathOverflow 184882: bounds for the heat-smoothed free Schrödinger solution, ε in (0,1]
+
+Pointwise |smoothed| ≤ |f| gives the first bound; Tonelli and the time integral of (1+F)·exp(-2εtF),
+which is at most 1 + 1/(2ε), give the second.
+-/
+
+namespace MO184882Corrected
+open OMA.S_mo_184882 MeasureTheory Set Filter
 open scoped ENNReal Topology
-open OMA.S_mo_184882
-private theorem free_norm (f : ℝ → ℂ) (t x : ℝ) : ‖free f t x‖ = ‖f x‖ := by
-  simp [free, norm_mul, Complex.norm_exp, Complex.mul_re]
-private noncomputable def profile (x : ℝ) : ℂ := if 1 < x then ((x⁻¹ : ℝ) : ℂ) else 0
-private theorem profile_meas : Measurable profile := by
-  exact Measurable.ite (measurableSet_Ioi (a := (1 : ℝ))) (Complex.continuous_ofReal.measurable.comp measurable_inv) measurable_const
-private theorem profile_sq : Integrable (fun x => ‖profile x‖ ^ 2) := by
-  have h : IntegrableOn (fun x : ℝ => x ^ (-2 : ℝ)) (Ioi 1) :=
-    (integrableOn_Ioi_rpow_iff (by norm_num)).2 (by norm_num)
-  rw [← integrable_indicator_iff measurableSet_Ioi] at h
-  apply h.congr
-  apply Eventually.of_forall
-  intro x
-  by_cases hx : 1 < x
-  · have hp : 0 < x := by linarith
-    rw [Set.indicator_of_mem (show x ∈ Ioi 1 from hx)]
-    simp [profile, hx, Real.rpow_neg hp.le, inv_pow, abs_of_pos hp]
-  · simp [profile, hx, show x ∉ Ioi (1 : ℝ) from hx]
-private theorem free_meas (t : ℝ) : Measurable (free profile t) := by
-  have h : Continuous fun x : ℝ => Complex.exp (-(t * freq x : ℝ) * Complex.I) := by
-    unfold freq
-    fun_prop
-  exact h.measurable.mul profile_meas
-private theorem free_mem (t : ℝ) : MemLp (free profile t) 2 volume := by
-  apply (memLp_two_iff_integrable_sq_norm (free_meas t).aestronglyMeasurable).2
-  simpa only [free_norm] using profile_sq
-private theorem free_cont (s : ℝ) : Tendsto (fun t : ℝ => ∫ x : ℝ, ‖free profile t x - free profile s x‖ ^ 2) (𝓝 s) (𝓝 0) := by
-  have hc : Continuous (fun t : ℝ => ∫ x : ℝ, ‖free profile t x - free profile s x‖ ^ 2) := by
-    apply continuous_of_dominated (bound := fun x => 4 * ‖profile x‖ ^ 2)
-    · intro t
-      exact (((free_meas t).sub (free_meas s)).norm.pow_const 2).aestronglyMeasurable
-    · intro t
-      apply Eventually.of_forall
-      intro x
-      rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-      have h := norm_sub_le (free profile t x) (free profile s x)
-      simp only [free_norm] at h
-      nlinarith [sq_le_sq' (by linarith [norm_nonneg (free profile t x - free profile s x), norm_nonneg (profile x)] : -(‖profile x‖ + ‖profile x‖) ≤ ‖free profile t x - free profile s x‖) h]
-    · exact profile_sq.const_mul 4
-    · apply Eventually.of_forall
-      intro x
-      unfold free
+
+theorem p142_freq_nonneg (x : ℝ) : 0 ≤ freq x := by
+  unfold freq; positivity
+
+theorem p142_norm_smoothed (f : ℝ → ℂ) (ε t x : ℝ) :
+    ‖smoothed f ε t x‖ = Real.exp (-ε * t * freq x) * ‖f x‖ := by
+  unfold smoothed free
+  rw [norm_mul, norm_mul, Complex.norm_of_nonneg (Real.exp_pos _).le,
+    ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I, one_mul]
+
+theorem p142_free_zero (f : ℝ → ℂ) : free f 0 = f := by
+  funext x
+  simp only [free, zero_mul, Complex.ofReal_zero, neg_zero, Complex.exp_zero, one_mul]
+
+theorem p142_time_bound {ε : ℝ} (hε : 0 < ε) {F : ℝ} (hF : 0 ≤ F) :
+    ∫⁻ t in Set.Icc (0:ℝ) 1, ENNReal.ofReal ((1 + F) * Real.exp (-ε * t * F) ^ 2)
+      ≤ ENNReal.ofReal (1 + 1 / (2 * ε)) := by
+  set G' : ℝ → ℝ := fun t => 1 + F * Real.exp (-(2 * ε * F) * t) with hG'
+  have hG'c : Continuous G' := by fun_prop
+  have hpt : ∀ t ∈ Set.Icc (0:ℝ) 1, (1 + F) * Real.exp (-ε * t * F) ^ 2 ≤ G' t := by
+    intro t ht
+    have h2 : Real.exp (-ε * t * F) ^ 2 = Real.exp (-(2 * ε * F) * t) := by
+      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    have h1 : Real.exp (-(2 * ε * F) * t) ≤ 1 := by
+      rw [Real.exp_le_one_iff]
+      nlinarith [mul_nonneg (mul_nonneg hε.le hF) ht.1]
+    rw [h2]; simp only [hG']; nlinarith
+  have step1 : ∫⁻ t in Set.Icc (0:ℝ) 1, ENNReal.ofReal ((1 + F) * Real.exp (-ε * t * F) ^ 2)
+      ≤ ∫⁻ t in Set.Icc (0:ℝ) 1, ENNReal.ofReal (G' t) :=
+    MeasureTheory.setLIntegral_mono' measurableSet_Icc
+      (fun t ht => ENNReal.ofReal_le_ofReal (hpt t ht))
+  have hint : MeasureTheory.Integrable G' (MeasureTheory.volume.restrict (Set.Icc (0:ℝ) 1)) :=
+    hG'c.integrableOn_Icc
+  rw [← MeasureTheory.ofReal_integral_eq_lintegral_ofReal hint
+    (Filter.Eventually.of_forall (fun t => by simp only [hG', Pi.zero_apply]; positivity))]
+    at step1
+  refine step1.trans (ENNReal.ofReal_le_ofReal ?_)
+  rw [MeasureTheory.integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one]
+  have hderiv : ∀ t ∈ Set.uIcc (0:ℝ) 1,
+      HasDerivAt (fun t => t - Real.exp (-(2 * ε * F) * t) / (2 * ε)) (G' t) t := by
+    intro t _
+    have h := (Real.hasDerivAt_exp (-(2 * ε * F) * t)).comp t
+      ((hasDerivAt_id' t).const_mul (-(2 * ε * F)))
+    have h2 := (hasDerivAt_id' t).sub (h.div_const (2 * ε))
+    refine h2.congr_deriv ?_
+    show _ = 1 + F * Real.exp (-(2 * ε * F) * t)
+    field_simp
+    ring
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv (hG'c.intervalIntegrable 0 1)]
+  have : 0 ≤ Real.exp (-(2 * ε * F) * 1) / (2 * ε) := by positivity
+  rw [mul_zero, Real.exp_zero]
+  linarith
+
+end MO184882Corrected
+
+open scoped ENNReal Topology in
+open OMA.S_mo_184882 MO184882Corrected MeasureTheory Set Filter in
+theorem OMA.solution : type_of% @OMA.S_mo_184882.main := by
+  intro f hf _ ε hε
+  have hf0 : MeasureTheory.MemLp f 2 MeasureTheory.volume := by
+    have := hf 0
+    rwa [p142_free_zero] at this
+  constructor
+  · refine lt_of_le_of_lt (essSup_le_of_ae_le (MeasureTheory.eLpNorm f 2 MeasureTheory.volume) ?_)
+      hf0.eLpNorm_lt_top
+    refine MeasureTheory.ae_restrict_of_forall_mem measurableSet_Icc (fun t ht => ?_)
+    refine MeasureTheory.eLpNorm_mono (fun x => ?_)
+    rw [p142_norm_smoothed]
+    have : Real.exp (-ε * t * freq x) ≤ 1 := Real.exp_le_one_iff.mpr (by
+      nlinarith [mul_nonneg (mul_nonneg hε.1.le ht.1) (p142_freq_nonneg x)])
+    exact mul_le_of_le_one_left (norm_nonneg _) this
+  · have hmeas : AEMeasurable (fun x => ENNReal.ofReal (‖f x‖ ^ 2)) MeasureTheory.volume :=
+      (hf0.aestronglyMeasurable.norm.aemeasurable.pow_const 2).ennreal_ofReal
+    have hrw : ∀ t x, ENNReal.ofReal ((1 + freq x) * ‖smoothed f ε t x‖ ^ 2) =
+        ENNReal.ofReal ((1 + freq x) * Real.exp (-ε * t * freq x) ^ 2) *
+          ENNReal.ofReal (‖f x‖ ^ 2) := by
+      intro t x
+      have := p142_freq_nonneg x
+      rw [p142_norm_smoothed, ← ENNReal.ofReal_mul (by positivity)]
+      congr 1; ring
+    simp_rw [hrw]
+    rw [MeasureTheory.lintegral_lintegral_swap ?_]
+    · refine lt_of_le_of_lt (b := ENNReal.ofReal (1 + 1 / (2 * ε)) *
+        ∫⁻ x, ENNReal.ofReal (‖f x‖ ^ 2)) ?_ ?_
+      · rw [← MeasureTheory.lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        refine MeasureTheory.lintegral_mono (fun x => ?_)
+        rw [MeasureTheory.lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
+        exact mul_le_mul' (p142_time_bound hε.1 (p142_freq_nonneg x)) le_rfl
+      · exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+          ((MeasureTheory.memLp_two_iff_integrable_sq_norm hf0.aestronglyMeasurable).mp
+            hf0).lintegral_lt_top
+    · refine AEMeasurable.mul ?_ hmeas.comp_snd
+      refine Measurable.aemeasurable ?_
+      refine ENNReal.measurable_ofReal.comp ?_
+      refine Continuous.measurable ?_
+      unfold freq
       fun_prop
-  simpa using hc.continuousAt.tendsto (x := s)
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_184882.main) := by
-  intro h
-  have hfin := (h profile free_mem free_cont 0 (by simp)).2
-  have hs (t x : ℝ) : ‖smoothed profile 0 t x‖ = ‖profile x‖ := by
-    simpa [smoothed] using free_norm profile t x
-  simp only [hs] at hfin
-  have hi : (∫⁻ x : ℝ, ENNReal.ofReal ((1 + freq x) * ‖profile x‖ ^ 2)) = ∞ := by
-    apply top_unique
-    calc
-      ∞ = ∫⁻ x : ℝ, (Ioi (1 : ℝ)).indicator (fun _ => (1 : ℝ≥0∞)) x := by
-        simp [lintegral_indicator measurableSet_Ioi, Real.volume_Ioi]
-      _ ≤ _ := by
-        apply lintegral_mono
-        intro x
-        by_cases hx : 1 < x
-        · have hp : 0 < x := by linarith
-          rw [Set.indicator_of_mem (show x ∈ Ioi 1 from hx)]
-          simp only [profile, if_pos hx, Complex.norm_real, Real.norm_eq_abs, abs_inv, abs_of_pos hp]
-          rw [← ENNReal.ofReal_one]
-          apply ENNReal.ofReal_le_ofReal
-          have hπ := Real.pi_gt_three
-          unfold freq
-          field_simp
-          nlinarith [sq_nonneg x, mul_nonneg (sq_nonneg x) (show 0 ≤ 4 * Real.pi ^ 2 - 1 by nlinarith)]
-        · simp [Set.indicator_of_notMem (show x ∉ Ioi (1 : ℝ) from hx)]
-  rw [hi, lintegral_const] at hfin
-  simp [Real.volume_Icc] at hfin
