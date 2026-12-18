@@ -4,6 +4,9 @@ import Mathlib
 # MathOverflow 309137
 
 Source: https://mathoverflow.net/questions/309137
+
+Corrected statement: in `AllEdgesInVees` the witness z is a third vertex (`z ≠ x ∧ z ≠ y`). Without that,
+z = y works for every edge of a simple graph and the condition is always true.
 -/
 
 namespace OMA.S_mo_309137
@@ -12,7 +15,7 @@ open Finset
 
 def AllEdgesInVees {V : Type} (G : SimpleGraph V) : Prop :=
   ∀ x y, G.Adj x y →
-    ∃ z, (G.Adj x z ∧ ¬ G.Adj y z) ∨ (G.Adj y z ∧ ¬ G.Adj x z)
+    ∃ z, z ≠ x ∧ z ≠ y ∧ ((G.Adj x z ∧ ¬ G.Adj y z) ∨ (G.Adj y z ∧ ¬ G.Adj x z))
 
 def Independent {V : Type} (G : SimpleGraph V) (S : Finset V) : Prop :=
   ∀ x ∈ S, ∀ y ∈ S, ¬ G.Adj x y
