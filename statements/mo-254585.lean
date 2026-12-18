@@ -26,6 +26,10 @@ Formalization notes:
   that is smooth there. Continuity in `main` is on the subtype (0, 1).
   A disproof would give such a datum for which the minimum energy is
   discontinuous at an interior split.
+
+Corrected statement: the test functions in `H1Data` and the datum in `main` are smooth,
+`ContDiff ℝ (⊤ : ℕ∞)` (Mathlib's `∞`). The former `⊤` is `ω` (analytic); an analytic function with compact
+support is zero, so `H1Data` was all of `L2 × L2` and the minimum energy was identically zero.
 -/
 
 open Set MeasureTheory
@@ -40,7 +44,7 @@ abbrev L2 := Lp ℝ 2 (volume : Measure I)
 abbrev Split := ↥(Ioo (0 : ℝ) 1)
 
 def H1Data :=
-  {v : L2 × L2 // ∀ φ : ℝ → ℝ, ContDiff ℝ ⊤ φ → HasCompactSupport φ →
+  {v : L2 × L2 // ∀ φ : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) φ → HasCompactSupport φ →
     tsupport φ ⊆ Ioo 0 1 →
       (∫ t : I, v.1 t * deriv φ t) = -(∫ t : I, v.2 t * φ t)}
 
@@ -65,7 +69,7 @@ noncomputable def minimumEnergy (f : C(I, ℝ)) (x : Split) : ℝ :=
   side x (leftDatum f x) ^ 2 + side (1 - x) (rightDatum f x) ^ 2
 
 theorem main : ∀ f : C(I, ℝ),
-    (∃ g : ℝ → ℝ, ContDiffOn ℝ ⊤ g (Icc 0 1) ∧ ∀ t : I, g t = f t) →
+    (∃ g : ℝ → ℝ, ContDiffOn ℝ (⊤ : ℕ∞) g (Icc 0 1) ∧ ∀ t : I, g t = f t) →
     Continuous (minimumEnergy f) := by
   sorry
 
