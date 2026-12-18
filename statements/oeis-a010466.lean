@@ -21,7 +21,10 @@ Conventions:
   `ℝ` (`phi(q^2)` has constant term 1, so it is invertible).
 * The constant is the square root of 8, `Real.sqrt 8`, whose decimal expansion A010466 is.
 * The identity is stated as `HasSum`: the series Sum_{k>=0} A210067(k) / exp(k*Pi) converges to
-  `Real.sqrt 8`.
+  `Real.sqrt 8 - 2`.
+
+Corrected statement: the sum is `Real.sqrt 8 - 2`. The A010466 line dropped the integer part of Plouffe's
+own value `(2 - sqrt 2) * sqrt 2 = sqrt 8 - 2` (printed in A210067); with `Real.sqrt 8` the claim is false.
 -/
 
 namespace OMA.S_oeis_a010466
@@ -39,9 +42,9 @@ noncomputable def phiSq : PowerSeries ℝ := PowerSeries.mk fun n => if n % 2 = 
 noncomputable def A210067 (k : ℕ) : ℝ :=
   PowerSeries.coeff k ((phiNeg * phiSq⁻¹) ^ 2)
 
-/-- Plouffe's conjecture in A010466: `sqrt 8 = Sum_{k>=0} A210067(k) / exp(k*Pi)`. -/
+/-- Plouffe's identity with the integer part restored: `sqrt 8 - 2 = Sum_{k>=0} A210067(k) / exp(k*Pi)`. -/
 theorem main :
-    HasSum (fun k : ℕ => A210067 k / Real.exp (k * Real.pi)) (Real.sqrt 8) := by
+    HasSum (fun k : ℕ => A210067 k / Real.exp (k * Real.pi)) (Real.sqrt 8 - 2) := by
   sorry
 
 end OMA.S_oeis_a010466
