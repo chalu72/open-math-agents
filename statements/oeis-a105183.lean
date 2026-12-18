@@ -4,7 +4,7 @@ import Mathlib
 # The proposed asymptotic expansion of OEIS A105183
 
 Gerald McGarvey's conjecture of December 12, 2007 assigns an expansion in
-descending powers of d = c^(2^n) to the sequence beginning 2, 7, 57, 3307.
+descending powers of d = c^(2^(n+2)) to the sequence beginning 2, 7, 57, 3307.
 The interval for c specifies every decimal digit supplied by the author.
 The ellipsis is an expansion in odd inverse powers. At each truncation the
 remainder divided by the last retained power tends to zero. The coefficients
@@ -12,6 +12,10 @@ beyond the seven printed ones are existentially quantified.
 
 Source: https://oeis.org/A105183 (OEIS Foundation, CC BY-SA 4.0).
 Credit: @RoaringRagnar
+
+Corrected statement: d = c^(2^(n+2)) (the entry prints d = c^(2^n), an index slip: with the printed
+constant c the expansion fits the data only with the exponent 2^(n+2)). In this form the expansion
+holds to every order, with c inside the printed 102-digit window.
 -/
 
 namespace OMA.S_oeis_a105183
@@ -38,7 +42,7 @@ noncomputable def coeff (tail : ℕ → ℝ) : ℕ → ℝ
   | 6 => 130292500 / 2^27
   | j + 7 => tail j
 
-noncomputable def scale (c : ℝ) (n : ℕ) : ℝ := c ^ (2 ^ n : ℕ)
+noncomputable def scale (c : ℝ) (n : ℕ) : ℝ := c ^ (2 ^ (n + 2) : ℕ)
 
 noncomputable def truncation (tail : ℕ → ℝ) (d : ℝ) (k : ℕ) : ℝ :=
   d - 1/2 - ∑ j ∈ Finset.range k, coeff tail j / d^(2*j+1)
