@@ -6,6 +6,9 @@ import Mathlib.Data.Rat.Init
 The conjecture at https://oeis.org/A207872 identifies the reduced denominator
 of the Zeckendorf polynomial at 1/2 with the binary value of the reversed
 Zeckendorf representation. The list of digits below starts at the units end.
+
+Corrected statement: the worked example in the OEIS comment ends with `= A207873(11)`, the numerator entry,
+so the identity is stated for the numerator of the value at 1/2 (the denominator is a power of two).
 -/
 
 namespace OMA.S_oeis_a207872
@@ -30,10 +33,10 @@ def atHalf : List Bool → ℚ
 def reversedBinary (bs : List Bool) : Nat :=
   bs.foldl (fun acc b => 2 * acc + (if b then 1 else 0)) 0
 
-/-- For every positive index, the denominator equals the reversed binary word. -/
+/-- For every positive index, the numerator equals the reversed binary word. -/
 theorem main : ∀ n : Nat, 1 ≤ n → ∀ bs : List Bool,
     bs.getLast? = some true → noAdjacent bs = true → fibValue bs 1 2 = n →
-    (atHalf bs).den = reversedBinary bs := by
+    (atHalf bs).num = reversedBinary bs := by
   sorry
 
 end OMA.S_oeis_a207872
