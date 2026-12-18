@@ -7,8 +7,8 @@ Source: https://oeis.org/A265159
 Credit: @ivillar
 
 Status: false as stated (counterexamples: A(1,1) = 5 while Conjecture 2 gives (A055246(1)*3 + 1)/2 = 2;
-row n = 2 of the array begins 32 while the conjectured row g.f. begins 14*x, as A265100(2) = 14), kept as
-the target of a disproof.
+row n = 2 of the array begins 32 while the conjectured row g.f. begins 14*x, as A265100(2) = 14), corrected
+below (exponent k + 1; A265100(2n-1) in the row g.f.).
 
 A265159 (offset 1,1): rectangular array A read by upward antidiagonals in which the entry in row n and
 column k is defined by A(n,k) = 5 + 9*A005836(2^(k - 1)*(2 n - 1)), n,k >= 1;
@@ -31,7 +31,11 @@ Formalization notes:
 * Conjecture 2 is stated without division, as 2*A(n,k) = A055246(n)*3^k + 1, for all n, k >= 1.
 * The g.f. of row n is the series with coefficients A(n,k) for k >= 1 and 0 at k = 0; the conjectured
   identity is stated after clearing the denominator (1-x)*(1-3*x), over ℤ, for all n >= 1.
-* `main` asserts that both conjectures fail as stated.
+* `main` asserts both conjectures in the corrected form.
+
+Corrected statement: Conjecture 2 with the exponent k + 1, A(n,k) = (A055246(n)*3^(k+1) + 1)/2, and the row
+g.f. with A265100(2n-1) in place of A265100(n). The printed forms are index slips: A(1,1) = 5, and row 2
+begins 32 = A265100(3). In this form both conjectures are true for all n >= 1 (and k >= 1).
 -/
 
 namespace OMA.S_oeis_a265159
@@ -50,12 +54,12 @@ noncomputable def A055246 (n : ℕ) : ℕ := 1 + 6 * A005836 n
 /-- The array A265159: A(n,k) = 5 + 9*A005836(2^(k-1)*(2n-1)) for n, k >= 1. -/
 noncomputable def A (n k : ℕ) : ℕ := 5 + 9 * A005836 (2 ^ (k - 1) * (2 * n - 1))
 
-/-- Both Conjecture 2 and the conjectured row generating function are false as stated. -/
+/-- Conjecture 2 with the exponent k + 1 and the row generating function with A265100(2n-1). -/
 theorem main :
-    ¬ (∀ n : ℕ, 1 ≤ n → ∀ k : ℕ, 1 ≤ k → 2 * A n k = A055246 n * 3 ^ k + 1) ∧
-    ¬ (∀ n : ℕ, 1 ≤ n →
+    (∀ n : ℕ, 1 ≤ n → ∀ k : ℕ, 1 ≤ k → 2 * A n k = A055246 n * 3 ^ (k + 1) + 1) ∧
+    (∀ n : ℕ, 1 ≤ n →
       (1 - X) * (1 - 3 * X) * PowerSeries.mk (fun k => if k = 0 then (0 : ℤ) else (A n k : ℤ)) =
-        X * (((A265100 n : ℤ) : ℤ⟦X⟧) - (((A265100 n : ℤ) : ℤ⟦X⟧) + 1) * X)) := by
+        X * (((A265100 (2 * n - 1) : ℤ) : ℤ⟦X⟧) - (((A265100 (2 * n - 1) : ℤ) : ℤ⟦X⟧) + 1) * X)) := by
   sorry
 
 end OMA.S_oeis_a265159
