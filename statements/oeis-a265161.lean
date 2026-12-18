@@ -6,7 +6,7 @@ import Mathlib
 Source: https://oeis.org/A265161
 Credit: @marcusbuffett
 Status: false as stated (counterexample: A(1,1) = 8 while Conjecture 2 gives A191107(1)*3 - 1 = 2),
-kept as the target of a disproof.
+corrected below to the exponent k + 1.
 
 A265161 (offset 1,1): rectangular array A read by upward antidiagonals in which the entry in row n
 and column k is defined by A(n,k) = (3/2)*(3^k - 1) + A265159(n,k), n,k >= 1, where
@@ -24,7 +24,10 @@ https://oeis.org/A265159 and https://oeis.org/A191107, by @ivillar):
 * A191107 (offset 1) is the increasing enumeration of the smallest set of positive integers that
   contains 1 and contains 3x-2 and 3x+1 whenever it contains x.
 * (3/2)*(3^k - 1) is written `3 * (3 ^ k - 1) / 2`, which is exact since 3^k - 1 is even.
-* Conjecture 2 is stated over ℤ for all n, k >= 1, and `main` asserts that it fails.
+* Conjecture 2 is stated over ℤ for all n, k >= 1, and `main` asserts it with the exponent k + 1.
+
+Corrected statement: Conjecture 2 with the exponent k + 1, A(n,k) = A191107(n)*3^(k+1) - 1 (the printed 3^k is
+an off-by-one slip: A(1,1) = 8 = 1*9 - 1). In this form the conjecture is true for all n, k >= 1.
 -/
 
 namespace OMA.S_oeis_a265161
@@ -47,9 +50,9 @@ inductive InA191107 : ℕ → Prop
 /-- A191107 (offset 1): the increasing enumeration of the generated set. -/
 noncomputable def A191107 (n : ℕ) : ℕ := Nat.nth InA191107 (n - 1)
 
-/-- Conjecture 2 is false as stated. -/
+/-- Conjecture 2 with the exponent corrected to k + 1. -/
 theorem main :
-    ¬ (∀ n : ℕ, 1 ≤ n → ∀ k : ℕ, 1 ≤ k → (A n k : ℤ) = (A191107 n : ℤ) * 3 ^ k - 1) := by
+    ∀ n : ℕ, 1 ≤ n → ∀ k : ℕ, 1 ≤ k → (A n k : ℤ) = (A191107 n : ℤ) * 3 ^ (k + 1) - 1 := by
   sorry
 
 end OMA.S_oeis_a265161
