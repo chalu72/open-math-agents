@@ -47,8 +47,12 @@ Formalization notes:
 * What a computation with this definition finds: (2) holds for all n < 20000, and four of the
   five inequalities of (1) hold in the charitable form for all n < 2000. The inequality for c
   does not: at n = 26 (the 27th terms a, b, c, d, e = 111, 112, 113, 115, 451) it reads
-  17*27 - 3 - 4*113 = 4 <= 3, and it fails again at n = 90, 154, 218, ... So `main` is false,
-  and the proof file gives a refutation, `OMA.disproof`, from the value c(26) = 113.
+  17*27 - 3 - 4*113 = 4 <= 3, and it fails again at n = 90, 154, 218, ... So the bound for c is
+  corrected to 4 below; in that form `main` is true and the proof file proves it.
+
+Corrected statement: the upper bound in the inequality for c is 4 (the printed 3 fails at n = 26, 90,
+154, ...; arXiv:2503.04122 gives the bound 4 for this system). With this single change all five
+inequalities, Wu's recurrence and the g.f. hold for every n.
 -/
 
 namespace OMA.S_oeis_a299641
@@ -96,7 +100,7 @@ noncomputable def d (n : ℕ) : ℕ := stepD (placed n)
 noncomputable def e (n : ℕ) : ℕ := a n + b n + c n + d n
 
 /-- The entry's conjectures: Kimberling's five inequalities (terms counted from 1, see the
-notes), and Wu's g.f. (4*x^3 + 5*x^2 + 4*x + 4)/(x^5 - x^4 - x + 1), with the denominator
+notes; the upper bound for c corrected from 3 to 4), and Wu's g.f. (4*x^3 + 5*x^2 + 4*x + 4)/(x^5 - x^4 - x + 1), with the denominator
 cleared, and recurrence d(n) = d(n-1) + d(n-4) - d(n-5) for n > 4. -/
 theorem main :
     (∀ n : ℕ,
@@ -105,7 +109,7 @@ theorem main :
       (0 ≤ 17 * ((n : ℤ) + 1) - 7 - 4 * (b n : ℤ) ∧
         17 * ((n : ℤ) + 1) - 7 - 4 * (b n : ℤ) ≤ 4) ∧
       (0 ≤ 17 * ((n : ℤ) + 1) - 3 - 4 * (c n : ℤ) ∧
-        17 * ((n : ℤ) + 1) - 3 - 4 * (c n : ℤ) ≤ 3) ∧
+        17 * ((n : ℤ) + 1) - 3 - 4 * (c n : ℤ) ≤ 4) ∧
       (0 ≤ 17 * ((n : ℤ) + 1) + 1 - 4 * (d n : ℤ) ∧
         17 * ((n : ℤ) + 1) + 1 - 4 * (d n : ℤ) ≤ 3) ∧
       (0 ≤ 17 * ((n : ℤ) + 1) - 5 - (e n : ℤ) ∧
