@@ -14,6 +14,9 @@ sufficiently large precisely when `2^m > 3^(m-n)`, for `n > 1`.
 Conventions:
 * '`m` is sufficiently large' means `N(m', n) = N(m, n)` for every `m' ≥ m`. `m ≥ n` (so that
   `m - n` is a genuine count), `n ≥ 2`.
+
+Corrected statement: the inequality `2^m > 3^(m-n)` in the OEIS comment is printed reversed; its own
+`i.e.` clause gives the threshold `m >= floor(n*log(3)/log(1.5))`, which is what `main` now states.
 -/
 
 namespace OMA.S_oeis_a052130
@@ -22,9 +25,9 @@ namespace OMA.S_oeis_a052130
 def N (m n : ℕ) : ℕ :=
   ((Finset.Icc 1 (2 ^ m)).filter fun k => ArithmeticFunction.cardFactors k = m - n).card
 
-/-- For `n ≥ 2` and `m ≥ n`: `N(·, n)` is constant from `m` on iff `2^m > 3^(m-n)`. -/
+/-- For `n ≥ 2` and `m ≥ n`: `N(·, n)` is constant from `m` on iff `m ≥ ⌊n log 3 / log (3/2)⌋`. -/
 theorem main : ∀ n m : ℕ, 2 ≤ n → n ≤ m →
-    ((∀ m' : ℕ, m ≤ m' → N m' n = N m n) ↔ 3 ^ (m - n) < 2 ^ m) := by
+    ((∀ m' : ℕ, m ≤ m' → N m' n = N m n) ↔ ⌊(n : ℝ) * Real.log 3 / Real.log (3 / 2)⌋₊ ≤ m) := by
   sorry
 
 end OMA.S_oeis_a052130
