@@ -9,6 +9,9 @@ volume densities are one). In this one-dimensional example A(e)e is the
 ordinary derivative of the unit tangent: its tangential component is zero.
 Thus the proposed vector identity implies precisely `main`, its pairing
 with the outward normal, for every angle.
+
+Corrected statement: the factor is -1 (for a real submanifold the coefficient is the real dimension; the
+factor 2 of the source comes from complex dimension). With -2 the identity fails on the unit circle (1 = 2).
 -/
 namespace OMA.S_mo_296971
 noncomputable def normal (t : ℝ) : ℝ × ℝ := (Real.cos t, Real.sin t)
@@ -17,5 +20,5 @@ noncomputable def tube (t z : ℝ) : ℝ × ℝ := ((1+z)*Real.cos t, (1+z)*Real
 def det (u v : ℝ × ℝ) : ℝ := u.1*v.2-u.2*v.1
 def dot (u v : ℝ × ℝ) : ℝ := u.1*v.1+u.2*v.2
 noncomputable def density (t z : ℝ) : ℝ := |det (deriv (fun s => tube s z) t) (deriv (tube t) z)|
-theorem main : ∀ t : ℝ, deriv (density t) 0 = -2 * dot (deriv tangent t) (normal t) := by sorry
+theorem main : ∀ t : ℝ, deriv (density t) 0 = -1 * dot (deriv tangent t) (normal t) := by sorry
 end OMA.S_mo_296971
