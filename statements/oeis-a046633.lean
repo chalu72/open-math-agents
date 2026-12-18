@@ -15,14 +15,17 @@ Mathar conjectured the order-four recurrence and generating function on
 February 27, 2011. Charles R Greathouse IV confirmed them on January 3, 2013.
 Both claims are retained. The generating function is expressed after multiplying
 by its denominator, whose constant coefficient is one.
+
+Corrected statement: `a n` is the number of cubic residues modulo 5^n itself (the sequence's definition),
+not Mathar's closed formula. `b` is kept from the original file and is no longer used.
 -/
 
 namespace OMA.S_oeis_a046633
 
 def b (n : ℕ) : ℕ := if n % 3 = 0 then 3 else if n % 3 = 1 then 15 else 13
 
-/-- The independent explicit closed formula for the cubic-residue counting sequence. -/
-def a (n : ℕ) : ℕ := (5 ^ (n + 2) + 2 * b n) / 31
+/-- The number of cubic residues modulo 5^n: the number of distinct values of x^3 modulo 5^n. -/
+def a (n : ℕ) : ℕ := ((Finset.range (5 ^ n)).image (fun x => x ^ 3 % 5 ^ n)).card
 
 noncomputable def generating : PowerSeries ℚ := PowerSeries.mk (fun n => (a n : ℚ))
 
