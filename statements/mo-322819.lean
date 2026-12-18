@@ -13,6 +13,9 @@ power. The implicit constant may depend on the weight. At an integer
 frequency the classical minimum is X. No asks are omitted.
 The question had no accepted answer on 2026-11-29. I read the source
 comments. The answer and proof here are this submission's own.
+
+Corrected statement: the weight is smooth, `ContDiff ℝ (⊤ : ℕ∞)` (Mathlib's `∞`). The former `⊤` is `ω`
+(analytic), which excludes every nonzero compactly supported smooth weight.
 -/
 
 namespace OMA.S_mo_322819
@@ -23,7 +26,7 @@ noncomputable def phase (α : ℝ) : ℂ :=
 noncomputable def distanceToInt (α : ℝ) : ℝ :=
   |α - (⌊α + 1 / 2⌋ : ℤ)|
 
-theorem main : ∀ w : ℝ → ℂ, ContDiff ℝ ⊤ w →
+theorem main : ∀ w : ℝ → ℂ, ContDiff ℝ (⊤ : ℕ∞) w →
     (∀ k : ℕ, ∃ M : ℝ, ∀ x : ℝ, |x| ^ k * ‖w x‖ ≤ M) →
     ∃ C : ℝ, 0 < C ∧ ∀ α X : ℝ, 0 < X →
       ‖∑ j ∈ Finset.range ⌊X⌋₊,
