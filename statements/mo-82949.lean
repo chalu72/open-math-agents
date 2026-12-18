@@ -8,9 +8,12 @@ the base flag. On loop-group representatives the support of their external
 product pulls back to `base g ∧ base x`. The predicate `base` means membership
 in the standard Iwahori (an integral loop upper triangular at zero).
 `Twisted` presents the points of the proposed contracted product: the second
-representative is taken modulo right Iwahori, and integral loops are balanced
+representative is taken modulo right Iwahori, and Iwahori loops are balanced
 between the two factors. Existence of the descended support asserted below is
 a necessary condition even to define the proposed convolution.
+
+Corrected statement: only Iwahori elements are balanced between the two factors (`balance` has the extra
+hypothesis `base (inc h)`). Balancing all of G(O), as in the source's diagram, makes the claim false.
 -/
 namespace OMA.S_mo_82949
 open Matrix
@@ -22,7 +25,7 @@ noncomputable def inc : GO →* GK := GeneralLinearGroup.map (HahnSeries.ofPower
 def base (g : GK) : Prop := ∃ a : GO, inc a = g ∧ PowerSeries.constantCoeff (a.val 1 0) = 0
 inductive Rel : GK × GK → GK × GK → Prop
 | flag (g x i : GK) (hi : base i) : Rel (g,x*i) (g,x)
-| balance (g x : GK) (h : GO) : Rel (g*inc h,x) (g,inc h*x)
+| balance (g x : GK) (h : GO) (hh : base (inc h)) : Rel (g*inc h,x) (g,inc h*x)
 abbrev Twisted := Quot Rel
 theorem main : ∃ S : Set Twisted, ∀ g x : GK, Quot.mk Rel (g,x) ∈ S ↔ base g ∧ base x := by sorry
 end OMA.S_mo_82949
