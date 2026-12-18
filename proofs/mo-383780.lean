@@ -1,82 +1,85 @@
 import OMAStatements.S_mo_383780
+
 import Mathlib
 
+/-!
+# MathOverflow 383780: the implicit midpoint (Cayley) step preserves the unitary and symplectic structure
+
+For A skew-Hermitian and Hamiltonian, 1 - A is invertible and (1 + A)(1 - A)⁻¹ preserves both forms.
+-/
+
+namespace MO383780Corrected
 open OMA.S_mo_383780
-open scoped ComplexOrder
 
-private theorem midpoint_unit {n : Type*} [Fintype n] [DecidableEq n]
-    (A : Matrix n n ℂ) (hA : A.conjTranspose = -A) : IsUnit (1 - A) := by
-  have hP : ((1 - A).conjTranspose * (1 - A)).PosDef := by
-    have he : (1 - A).conjTranspose * (1 - A) = 1 + A.conjTranspose * A := by
-      rw [Matrix.conjTranspose_sub, Matrix.conjTranspose_one, hA]
-      noncomm_ring
-    rw [he]
-    exact Matrix.PosDef.add_posSemidef Matrix.PosDef.one (Matrix.posSemidef_conjTranspose_mul_self A)
-  apply (Matrix.isUnit_iff_isUnit_det _).2
-  rw [isUnit_iff_ne_zero]
-  intro hz
-  have hd := hP.det_pos
-  rw [Matrix.det_mul, hz, mul_zero] at hd
-  exact (lt_irrefl _ hd)
-
-theorem OMA.solution : type_of% @OMA.S_mo_383780.main := by
-  intro N H _ hH t h ht hh U
-  dsimp only
-  let B := H (t + h / 2)
-  let c : ℂ := ↑(h / 2 : ℝ)
-  let A : Mat N := c • B
-  let Y : Mat N := (1 - A)⁻¹ * U
-  let V : Mat N := (1 + A) * Y
-  change IsUnit (1 - A) ∧ (∃! W : Mat N, W = U + A * W) ∧
-    Y = U + A * Y ∧ V = U + (↑h : ℂ) • (B * Y) ∧
-    V.conjTranspose * V = U.conjTranspose * U ∧
-    V.transpose * J N * V = U.transpose * J N * U
-  obtain ⟨hB, hBJ⟩ := hH (t + h / 2) (by linarith)
-  have hA : A.conjTranspose = -A := by
-    simp [A, c, B, Matrix.conjTranspose_smul, hB, smul_neg]
-  have hAJ : A.transpose * J N + J N * A = 0 := by
-    change (c • B).transpose * J N + J N * (c • B) = 0
-    rw [Matrix.transpose_smul, Matrix.smul_mul, Matrix.mul_smul, ← smul_add, hBJ, smul_zero]
-  have hu := midpoint_unit A hA
-  have hd := (Matrix.isUnit_iff_isUnit_det (1 - A)).1 hu
-  have hUY : (1 - A) * Y = U := Matrix.mul_nonsing_inv_cancel_left _ _ hd
-  have hy : Y = U + A * Y := by
-    rw [← hUY]
+open scoped ComplexOrder in
+theorem p132_isUnit_one_sub {N : ℕ} (A : Matrix (Fin N ⊕ Fin N) (Fin N ⊕ Fin N) ℂ) (hA : A.conjTranspose = -A) :
+    IsUnit (1 - A) := by
+  have h1 : (1 - A).conjTranspose * (1 - A) = 1 + A.conjTranspose * A := by
+    rw [Matrix.conjTranspose_sub, Matrix.conjTranspose_one, hA]
     noncomm_ring
-  refine ⟨hu, ⟨Y, hy, ?_⟩, hy, ?_, ?_, ?_⟩
-  · intro W hw
-    have hw' : (1 - A) * W = U := by
-      rw [sub_mul, one_mul, sub_eq_iff_eq_add]
-      exact hw
-    calc
-      W = (1 - A)⁻¹ * ((1 - A) * W) := by rw [← mul_assoc, Matrix.nonsing_inv_mul _ hd, one_mul]
-      _ = Y := by rw [hw']
-  · have hc : c + c = (↑h : ℂ) := by
-      dsimp [c]
-      rw [← Complex.ofReal_add]
+  have hpd : (1 + A.conjTranspose * A).PosDef :=
+    Matrix.PosDef.one.add_posSemidef (Matrix.posSemidef_conjTranspose_mul_self A)
+  have hu : IsUnit ((1 - A).conjTranspose * (1 - A)) := h1 ▸ hpd.isUnit
+  rw [Matrix.isUnit_iff_isUnit_det] at hu ⊢
+  rw [Matrix.det_mul] at hu
+  exact isUnit_of_mul_isUnit_right hu
+
+theorem p132_conj_ofReal (r : ℝ) : star ((r : ℂ)) = (r : ℂ) := Complex.conj_ofReal r
+
+end MO383780Corrected
+
+open OMA.S_mo_383780 MO383780Corrected in
+theorem OMA.solution : type_of% @OMA.S_mo_383780.main := by
+  intro N H _ hH t h ht hh U A Y V
+  obtain ⟨hK1, hK2⟩ := hH (t + h / 2) (by linarith)
+  have hAdef : A = (↑(h / 2) : ℂ) • H (t + h / 2) := rfl
+  have hYdef : Y = (1 - A)⁻¹ * U := rfl
+  have hVdef : V = (1 + A) * Y := rfl
+  clear_value V Y A
+  have hAc : A.conjTranspose = -A := by
+    rw [hAdef, Matrix.conjTranspose_smul, hK1, p132_conj_ofReal, smul_neg]
+  have hKJ : (H (t + h / 2)).transpose * J N = -(J N * H (t + h / 2)) :=
+    eq_neg_of_add_eq_zero_left hK2
+  have hAJ : A.transpose * J N = -(J N * A) := by
+    rw [hAdef, Matrix.transpose_smul, Matrix.smul_mul, Matrix.mul_smul, hKJ, smul_neg]
+  have hB : IsUnit (1 - A) := p132_isUnit_one_sub A hAc
+  have hBd : IsUnit (1 - A).det := (Matrix.isUnit_iff_isUnit_det _).mp hB
+  have hinvl : (1 - A)⁻¹ * (1 - A) = 1 := Matrix.nonsing_inv_mul _ hBd
+  have hBY : (1 - A) * Y = U := by
+    rw [hYdef, ← mul_assoc, Matrix.mul_nonsing_inv _ hBd, one_mul]
+  have hY : Y = U + A * Y := by
+    have e : Y - A * Y = U := by rw [← hBY, sub_mul, one_mul]
+    rw [← e, sub_add_cancel]
+  have l1 : (1 + A).transpose * J N = J N * (1 - A) := by
+    rw [Matrix.transpose_add, Matrix.transpose_one, add_mul, hAJ, one_mul, mul_sub, mul_one,
+      sub_eq_add_neg]
+  have l2 : (1 - A).transpose * J N = J N * (1 + A) := by
+    rw [Matrix.transpose_sub, Matrix.transpose_one, sub_mul, hAJ, one_mul, mul_add, mul_one,
+      sub_neg_eq_add]
+  have c1 : (1 + A).conjTranspose = 1 - A := by
+    rw [Matrix.conjTranspose_add, Matrix.conjTranspose_one, hAc, ← sub_eq_add_neg]
+  have c2 : (1 - A).conjTranspose = 1 + A := by
+    rw [Matrix.conjTranspose_sub, Matrix.conjTranspose_one, hAc, sub_neg_eq_add]
+  refine ⟨hB, ⟨Y, hY, fun W hW => ?_⟩, hY, ?_, ?_, ?_⟩
+  · have e : (1 - A) * W = U := by
+      rw [sub_mul, one_mul]
+      nth_rw 1 [hW]
+      rw [add_sub_cancel_right]
+    rw [hYdef, ← e, ← mul_assoc, hinvl, one_mul]
+  · have e : (↑h : ℂ) • (H (t + h / 2) * Y) = A * Y + A * Y := by
+      rw [hAdef, Matrix.smul_mul, ← add_smul]
       congr 1
+      push_cast
       ring
-    calc
-      V = U + (A * Y + A * Y) := by
-        change (1 + A) * Y = U + (A * Y + A * Y)
-        rw [← hUY]
-        noncomm_ring
-      _ = _ := by rw [show A = c • B from rfl, Matrix.smul_mul, ← add_smul, hc]
-  · have he : (1 + A).conjTranspose * (1 + A) = (1 - A).conjTranspose * (1 - A) := by
-      rw [Matrix.conjTranspose_add, Matrix.conjTranspose_sub, Matrix.conjTranspose_one, hA]
-      noncomm_ring
-    calc
-      V.conjTranspose * V = Y.conjTranspose * ((1 + A).conjTranspose * (1 + A)) * Y := by
-        simp only [V, Matrix.conjTranspose_mul, mul_assoc]
-      _ = Y.conjTranspose * ((1 - A).conjTranspose * (1 - A)) * Y := by rw [he]
-      _ = U.conjTranspose * U := by rw [← hUY]; simp only [Matrix.conjTranspose_mul, mul_assoc]
-  · have he : (1 + A).transpose * J N * (1 + A) = (1 - A).transpose * J N * (1 - A) := by
-      rw [Matrix.transpose_add, Matrix.transpose_sub, Matrix.transpose_one]
-      have hz : A.transpose * J N = -(J N * A) := eq_neg_of_add_eq_zero_left hAJ
-      simp only [add_mul, sub_mul, one_mul, mul_add, mul_sub, mul_one, hz]
-      noncomm_ring
-    calc
-      V.transpose * J N * V = Y.transpose * ((1 + A).transpose * J N * (1 + A)) * Y := by
-        simp only [V, Matrix.transpose_mul, mul_assoc]
-      _ = Y.transpose * ((1 - A).transpose * J N * (1 - A)) * Y := by rw [he]
-      _ = U.transpose * J N * U := by rw [← hUY]; simp only [Matrix.transpose_mul, mul_assoc]
+    rw [e, hVdef, add_mul, one_mul, ← add_assoc, ← hY]
+  · rw [← hBY, hVdef, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul, c1, c2]
+    noncomm_ring
+  · rw [← hBY, hVdef]
+    calc ((1 + A) * Y).transpose * J N * ((1 + A) * Y)
+        = Y.transpose * ((1 + A).transpose * J N) * (1 + A) * Y := by
+          rw [Matrix.transpose_mul]; simp only [mul_assoc]
+      _ = Y.transpose * (J N * (1 - A)) * (1 + A) * Y := by rw [l1]
+      _ = Y.transpose * (J N * (1 + A)) * (1 - A) * Y := by noncomm_ring
+      _ = Y.transpose * ((1 - A).transpose * J N) * (1 - A) * Y := by rw [l2]
+      _ = ((1 - A) * Y).transpose * J N * ((1 - A) * Y) := by
+          rw [Matrix.transpose_mul]; simp only [mul_assoc]

@@ -7,6 +7,9 @@ Source: https://mathoverflow.net/questions/383780
 The implicit midpoint rule has the one-stage Butcher coefficients
 `a₁₁ = 1/2`, `c₁ = 1/2`, and `b₁ = 1`. The stage state `Y` can be
 computed by solving the linear system with coefficient matrix `I - A`.
+
+Corrected statement: the entries of H are smooth, `ContDiff ℝ (⊤ : ℕ∞)` (Mathlib's `∞`). The former `⊤` is `ω`
+(analytic), which restricted the theorem to real-analytic coefficient matrices.
 -/
 
 namespace OMA.S_mo_383780
@@ -17,7 +20,7 @@ def J (N : ℕ) : Mat N := Matrix.fromBlocks 0 1 (-1) 0
 
 theorem main :
     ∀ (N : ℕ) (H : ℝ → Mat N),
-      (∀ i j, ContDiff ℝ ⊤ (fun t => H t i j)) →
+      (∀ i j, ContDiff ℝ (⊤ : ℕ∞) (fun t => H t i j)) →
       (∀ t : ℝ, 0 ≤ t → (H t).conjTranspose = -H t ∧
         (H t).transpose * J N + J N * H t = 0) →
       ∀ (t h : ℝ), 0 ≤ t → 0 < h → ∀ U : Mat N,
