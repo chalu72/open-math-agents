@@ -18,6 +18,11 @@ We show that the answer to MathOverflow 492309 is negative: there exists a
 vanishing identically on `ℝ × {0}` such that for every standard radial cutoff
 `η` and every sequence `ε_j → 0` with `ε_j > 0`, it is false that
 `∂_x f_{ε_j}(x, 0) → ∂_x f(x, 0)` for Lebesgue-almost every `x ∈ ℝ`.
+
+Corrected statement: the cutoff is smooth, `ContDiff ℝ (⊤ : ℕ∞) η`. In the original the exponent is the bare `⊤` of
+`WithTop ℕ∞`, which means real-analytic; an analytic function that is 1 on (-1, 1) is 1 everywhere and cannot vanish
+for |r| ≥ 2, so no standard radial cutoff existed and `main` held vacuously for every admissible f. Everything else is
+unchanged.
 -/
 
 open MeasureTheory
@@ -30,7 +35,7 @@ noncomputable def eucNorm (p : ℝ × ℝ) : ℝ :=
 
 /-- A standard smooth radial cutoff function `η : ℝ → ℝ` as in MathOverflow 492309. -/
 def IsStandardRadialCutoff (η : ℝ → ℝ) : Prop :=
-  ContDiff ℝ ⊤ η ∧
+  ContDiff ℝ (⊤ : ℕ∞) η ∧
   (∀ r : ℝ, 0 ≤ η r ∧ η r ≤ 1) ∧
   (∀ r : ℝ, |r| < 1 → η r = 1) ∧
   (∀ r : ℝ, 2 ≤ |r| → η r = 0) ∧
