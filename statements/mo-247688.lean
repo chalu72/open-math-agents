@@ -8,10 +8,15 @@ open MeasureTheory
 open scoped ContDiff
 
 /-- A smooth compactly supported radial probability kernel in each dimension,
-with a single bound on the integral of the gradient norm. -/
+with a single bound on the integral of the gradient norm.
+
+Changed statement: the support of K is required to lie in the closed unit ball
+(`tsupport K ⊆ Metric.closedBall 0 1`), so that the kernel cannot be dilated by a factor depending on the dimension (see
+issue 345975). Everything else is unchanged. This version is false.
+-/
 theorem main : ∃ C : ℝ, 0 < C ∧ ∀ d : ℕ,
     ∃ (K : EuclideanSpace ℝ (Fin d) → ℝ) (φ : ℝ → ℝ),
-      (∀ x, K x = φ ‖x‖) ∧ ContDiff ℝ ∞ K ∧ HasCompactSupport K ∧
+      (∀ x, K x = φ ‖x‖) ∧ ContDiff ℝ ∞ K ∧ HasCompactSupport K ∧ tsupport K ⊆ Metric.closedBall 0 1 ∧
       (∀ x, 0 ≤ K x) ∧ (∫ x, K x) = 1 ∧
       Integrable (fun x => ‖fderiv ℝ K x‖) ∧ (∫ x, ‖fderiv ℝ K x‖) ≤ C := by sorry
 
