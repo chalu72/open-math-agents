@@ -11,6 +11,10 @@ It is given by the Euler product c(k) = prod_p (1 - 1/p + (1 - 1/p)^k / p). For 
 equals the product in the OEIS formula. The claim is that c(k) * log k tends to some real
 limit as k tends to infinity.
 Not stated here: the vague numerical value 'around 0.534' of the limit.
+
+Strengthened statement: `main` now names the limit, `Real.exp (-Real.eulerMascheroniConstant)` = e^(-γ) = 0.56146…,
+in place of `∃ L`. The entry's value "around 0.534" is not the limit; c(k) log k is 0.5374 at k = 10^5 and still rising.
+The definition of `c` is unchanged.
 -/
 
 namespace OMA.S_oeis_a361148
@@ -19,7 +23,8 @@ namespace OMA.S_oeis_a361148
 noncomputable def c (k : ℕ) : ℝ :=
   ∏' p : Nat.Primes, (1 - 1 / (p : ℝ) + (1 - 1 / (p : ℝ)) ^ k / (p : ℝ))
 
-theorem main : ∃ L : ℝ, Filter.Tendsto (fun k : ℕ => c k * Real.log (k : ℝ)) Filter.atTop (nhds L) := by
+theorem main : Filter.Tendsto (fun k : ℕ => c k * Real.log (k : ℝ)) Filter.atTop
+    (nhds (Real.exp (-Real.eulerMascheroniConstant))) := by
   sorry
 
 end OMA.S_oeis_a361148
