@@ -25,6 +25,9 @@ Asks left out: none (no positive replacement condition on T is proposed).
 How it is settled: refuted by an explicit counterexample in the proof file (in the spirit of
 Sherwood, 1971): S the natural numbers, T the product t-norm, G the successor map, k = 1/2 and
 F p q x = (min p q + l x) / (max p q + l x) for x > 0, with l x = 1 + log (1 + x).
+
+Corrected statement: the space S is required to be nonempty (`Nonempty S`). The merged proof takes S = Empty, where
+every clause holds vacuously (see issue 205155). Everything else is unchanged.
 -/
 
 namespace OMA.S_mo_284437
@@ -71,7 +74,7 @@ def IsContraction {S : Type} (F : S → S → ℝ → ℝ) (G : S → S) : Prop 
   ∃ k : ℝ, 0 < k ∧ k < 1 ∧ ∀ p q x, 0 < x → F p q x ≤ F (G p) (G q) (k * x)
 
 theorem main : ∃ (S : Type) (T : ℝ → ℝ → ℝ) (F : S → S → ℝ → ℝ) (G : S → S),
-    IsTNorm T ∧
+    Nonempty S ∧ IsTNorm T ∧
     ContinuousOn (fun z : ℝ × ℝ => T z.1 z.2) (Set.Icc 0 1 ×ˢ Set.Icc 0 1) ∧
     IsMenger F T ∧ IsComplete F ∧ IsContraction F G ∧ ∀ p, G p ≠ p := by sorry
 
