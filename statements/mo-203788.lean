@@ -12,6 +12,9 @@ near the boundary. The signed distance agrees with the interior distance and
 has unit gradient in a two-sided collar. The question supplies the facts that
 the residual field is smooth near the boundary and vanishes on it. The bound
 is in the actual distance to the boundary and is uniform along that boundary.
+
+Sharpened statement: the conclusion is decay of order 2 (`DecaysAtOrder Ω φ d 2`) in place of some positive order.
+Order 1 is only the Lipschitz bound (see issue 345813). Everything else is unchanged.
 -/
 
 namespace OMA.S_mo_203788
@@ -41,7 +44,7 @@ def DecaysAtOrder {n : ℕ} (Ω : Set (Space n)) (φ d : Space n → ℝ) (p : �
     abs (inner ℝ (residual φ d x) (gradient d x)) ≤ C * (infDist x (frontier Ω))^p
 
 theorem main : ∀ n : ℕ, 0 < n → ∀ Ω U : Set (Space n), ∀ φ d : Space n → ℝ,
-    BoundaryData Ω U φ d → ∃ p : ℕ, 0 < p ∧ DecaysAtOrder Ω φ d p := by
+    BoundaryData Ω U φ d → DecaysAtOrder Ω φ d 2 := by
   sorry
 
 end OMA.S_mo_203788
