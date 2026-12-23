@@ -16,6 +16,9 @@ Conventions: `{-1,1}` is encoded as `Bool`. The hypothesis is imposed for every 
 (for `A = ∅` the strict inequality `1 > 2^0` can never hold, so the question must mean nonempty
 `A`). A partition into `M` sets is a map `g : Fin n → Fin M` with `B_i = g⁻¹(i)`; empty parts are
 allowed (they are trivially shattered), so this means at most `M` nonempty parts.
+
+Changed statement: the family S is required to be nonempty (`S.Nonempty →`). The merged disproof uses n = 0 and the
+empty family, where the empty part is not shattered only because S is empty (see issue 129857). Everything else is unchanged.
 -/
 
 namespace OMA.S_mo_220321
@@ -26,6 +29,7 @@ def proj {n : ℕ} (S : Finset (Fin n → Bool)) (A : Finset (Fin n)) : Finset (
 
 theorem main :
     ∀ c : ℝ, 0 < c → ∃ M : ℕ, ∀ n : ℕ, ∀ S : Finset (Fin n → Bool),
+      S.Nonempty →
       (∀ A : Finset (Fin n), A.Nonempty → (2 : ℝ) ^ (c * A.card) < (proj S A).card) →
       ∃ g : Fin n → Fin M, ∀ i : Fin M,
         (proj S (Finset.univ.filter (fun j => g j = i))).card =
