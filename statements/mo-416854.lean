@@ -14,6 +14,9 @@ the slices for $\gamma$ and $\gamma\circ D$ expresses the two sides of $P_\gamma
 The follow-up request for a reference is omitted. The question had no accepted
 answer on 2026-11-29. The answer and proof here are this submission's own
 and were not taken from the source.
+
+Corrected statement: the two trivial choices of γ are excluded, zero and the counit (`g ≠ 0 ∧ g ≠ Coalgebra.counit`).
+The merged proof takes γ = 0, where the twisted Leibniz rule degenerates (see issue 192666). Everything else is unchanged.
 -/
 
 namespace OMA.S_mo_416854
@@ -28,7 +31,7 @@ theorem main : ∃ (k A : Type) (kF : Field k) (aR : Ring A),
     letI := aR
     ∃ ba : Bialgebra k A, letI := ba
       ∃ (g : A →ₗ[k] k) (D : A →ₗ[k] A),
-        (∀ a : A, g (slice g a) = g a) ∧
+        g ≠ 0 ∧ g ≠ Coalgebra.counit ∧ (∀ a : A, g (slice g a) = g a) ∧
         (∀ a b : A, D (a*b) = D a*b + slice g a * D b) ∧
         (∀ a : A, D (slice g a) = D (slice (g.comp D) a)) ∧ D ≠ 0 := by
   sorry
