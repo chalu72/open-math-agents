@@ -9,6 +9,11 @@ first one. The period relation is the simultaneous translation written in the
 question. The real and imaginary parts are recorded separately, along with
 their weak partial derivatives. The two proposed energies use the same constraint.
 Credit: @connoranderson.
+
+Corrected statement: the weak derivatives in `sobolev` are tested against smooth functions, `ContDiff ℝ (⊤ : ℕ∞) φ`. In
+the original the exponent is the bare `⊤` of `WithTop ℕ∞`, which means real-analytic; an analytic function with compact
+support is 0, so the condition was empty and `df` was an arbitrary locally square-integrable field unrelated to `f`.
+Everything else is unchanged.
 -/
 
 namespace OMA.S_mo_332533
@@ -21,7 +26,7 @@ def locallyL2 {n : ℕ} (f : Space n → ℝ) : Prop :=
 
 def sobolev {n : ℕ} (f : Space n → ℝ) (df : Space n → Space n) : Prop :=
   locallyL2 f ∧ ∀ i, locallyL2 (fun x => df x i) ∧ ∀ φ : Space n → ℝ,
-    ContDiff ℝ ⊤ φ → HasCompactSupport φ →
+    ContDiff ℝ (⊤ : ℕ∞) φ → HasCompactSupport φ →
     (∫ x, f x * fderiv ℝ φ x (Pi.single i 1)) = -∫ x, df x i * φ x
 
 def periodic {n : ℕ} (T : ℝ) (f : Space n → ℝ) : Prop :=
