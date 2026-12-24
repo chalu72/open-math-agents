@@ -22,6 +22,12 @@ The OEIS offset is `1,1`. The increasing list starts at index 1, and its first t
 so `k` ranges over positive integers and carries no sequence index.
 Membership is given by the partition condition for all coreful divisors. The conjectured
 coincidence is an equivalence with the corresponding condition for the proper coreful divisors.
+
+Corrected statement, following issue 184675: the merged disproof refutes only the second conjunct (the
+conjectured coincidence with the coreful half-Zumkeller numbers fails at k = 3375). That conjunct is removed, so
+`main` is the entry's Proposition alone: if k is a term, then so is 2k. The definitions are unchanged
+(`properCorefulDivisors` and `IsCorefulHalfZumkeller` are kept although `main` no longer uses them). The
+Proposition is true; see the proof file.
 -/
 
 namespace OMA.S_oeis_a339979
@@ -47,10 +53,9 @@ def IsCorefulZumkeller (k : ℕ) : Prop :=
 def IsCorefulHalfZumkeller (k : ℕ) : Prop :=
   HasEqualSumPartition (properCorefulDivisors k)
 
-/-- The doubling proposition and the conjectured coincidence of the two sequences. -/
+/-- The doubling proposition. -/
 theorem main :
-    (∀ k : ℕ, 0 < k → IsCorefulZumkeller k → IsCorefulZumkeller (2 * k)) ∧
-    (∀ k : ℕ, 0 < k → (IsCorefulZumkeller k ↔ IsCorefulHalfZumkeller k)) := by
+    ∀ k : ℕ, 0 < k → IsCorefulZumkeller k → IsCorefulZumkeller (2 * k) := by
   sorry
 
 end OMA.S_oeis_a339979
