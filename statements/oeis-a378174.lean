@@ -34,6 +34,12 @@ Conventions:
 * Offset 1. The recursion is stated in ℤ for every n ≥ 6 (so that n - 5 ≥ 1) other than 9, 10,
   12 and 14; the explicit formula for every n ≥ 1 with n mod 5 = 3, with floor as natural
   number division.
+
+Corrected statement, following issue 185252: `main` was the conjunction of the recursion and the explicit formula.
+The recursion is false (already by the DATA of the entry, at n = 6, 7, 19, 22, 24, 29), so the conjunction was
+false. `main` is now the explicit formula alone, the second sentence of the conjecture, for every n ≥ 1 with
+n mod 5 = 3; it is true (for n ≥ 13 it is Theorem 1.2 of the paper of Isham and Schnitzer). The definitions and
+the conventions above are unchanged; what they say about the recursion no longer applies. See the proof file.
 -/
 
 namespace OMA.S_oeis_a378174
@@ -78,11 +84,9 @@ def Admissible {n : ℕ} (g : Fin n → Fin n → Bool) : Prop :=
 noncomputable def a (n : ℕ) : ℕ :=
   sSup {c : ℕ | ∃ g : Fin n → Fin n → Bool, Admissible g ∧ clues g = c}
 
-/-- The conjectured recursion (n ≥ 6, n not 9, 10, 12, 14) and explicit formula (n mod 5 = 3). -/
+/-- The conjectured explicit formula (n mod 5 = 3). -/
 theorem main :
-    (∀ n : ℕ, 6 ≤ n → n ≠ 9 → n ≠ 10 → n ≠ 12 → n ≠ 14 →
-      (a n : ℤ) = a (n - 5) + 4 * ((n : ℤ) - 4)) ∧
-    (∀ n : ℕ, 1 ≤ n → n % 5 = 3 → a n = 2 * n * ((n + 1) / 5)) := by
+    ∀ n : ℕ, 1 ≤ n → n % 5 = 3 → a n = 2 * n * ((n + 1) / 5) := by
   sorry
 
 end OMA.S_oeis_a378174
