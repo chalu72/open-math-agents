@@ -26,6 +26,10 @@ Conventions (following Novelli and Thibon, arXiv:1403.5962, cited in the entry):
 
 Numerical check: a brute-force computation of the classes with these relations gives
 1, 1, 11, 171, 3101 for n = 0..4, the DATA of the entry.
+
+Corrected statement: the left-hand side is `a (n + 1)` instead of `a n`. Weiner's double sum gives a(n+1), not a(n)
+(W(0..5) = 1, 11, 171, 3101, 61381, 1285663 = a(1..6); see issue 113414, where this reading is named). The header text above and
+the docstring of `main` below are left as they were and still speak of a(n); everything else is unchanged.
 -/
 
 namespace OMA.S_oeis_a243677
@@ -55,7 +59,7 @@ def Hypo (n : ℕ) (x y : PF n) : Prop := Relation.EqvGen HStep x.1 y.1
 noncomputable def a (n : ℕ) : ℕ := Nat.card (Quot (Hypo n))
 
 /-- Weiner's conjectured double sum, for every n ≥ 0. -/
-theorem main : ∀ n : ℕ, (a n : ℚ) =
+theorem main : ∀ n : ℕ, (a (n + 1) : ℚ) =
     ∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (i + 1),
       (-2 : ℚ) ^ (n - i) * (i.choose j : ℚ) * ((5 * i + j).choose n : ℚ) *
         ((n + 1).choose i : ℚ) / (n + 1) := by
