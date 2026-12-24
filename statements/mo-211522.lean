@@ -13,6 +13,10 @@ READING CHOICES (say every choice you made turning the source into Lean, one per
 - The label of a cycle is the word read along it: x for an edge traversed along its direction, x⁻¹ against it.
 - C is any set of cycles such that every edge lies on some cycle of C; R_1..R_k are the labels of the cycles in C.
 - ⟨x | R⟩ is a presentation for G (the same generators, identity on generators) exactly when the normal closures of {R_j} and of {r_i} in the free group coincide.
+
+Changed statement: there is at least one relator (`0 < m`) and every edge of Γ lies on a cycle that reads a relator
+(the graph is made of the relator cycles). This excludes the one-vertex self-loop with no relators used by the merged
+disproof (see issue 199179). Everything else is unchanged. This version is still false.
 -/
 
 namespace OMA.S_mo_211522
@@ -48,8 +52,9 @@ def LGraph.label (Γ : LGraph n) (c : List (Γ.E × Bool)) : FreeGroup (Fin n) :
   (c.map fun s => if s.2 then FreeGroup.of (Γ.lab s.1) else (FreeGroup.of (Γ.lab s.1))⁻¹).prod
 
 /-- The exact claim of the source, same quantifiers, ranges and conventions. -/
-theorem main : ∀ (n m : ℕ) (r : Fin m → FreeGroup (Fin n)) (Γ : LGraph n),
+theorem main : ∀ (n m : ℕ) (r : Fin m → FreeGroup (Fin n)) (Γ : LGraph n), 0 < m →
     (∀ i, ∃ c, Γ.IsCycle c ∧ Γ.label c = r i) →
+    (∀ e : Γ.E, ∃ i c, Γ.IsCycle c ∧ Γ.label c = r i ∧ e ∈ c.map Prod.fst) →
     ∀ C : Set (List (Γ.E × Bool)), (∀ c ∈ C, Γ.IsCycle c) →
       (∀ e : Γ.E, ∃ c ∈ C, e ∈ c.map Prod.fst) →
       Subgroup.normalClosure (Γ.label '' C) = Subgroup.normalClosure (Set.range r) := by
