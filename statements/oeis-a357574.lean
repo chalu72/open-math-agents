@@ -12,14 +12,18 @@ odd numbers. The entry conjectures: `a(n+1) - a(n) = k`, where, if `n` is even, 
 Here `A129868(j) = 2^(2j+1) - 2^j - 1` (binary palindromes with a single 0 bit, offset 0) and
 `A020515(j) = 4^j - 2^j + 1` (offset 0).
 
-We state only the case of even `n`. The case of odd `n`, read with the offsets of A020515 as
-printed, already fails at `n = 1` (`a(2) - a(1) = 1`, while `A020515(0) ≤ 1 < A020515(1)` gives
-`k = 0`), and we do not state a corrected version.
+Both cases are stated. The case of odd `n`, read with the offsets of A020515 as printed, already
+fails at `n = 1` (`a(2) - a(1) = 1`, while `A020515(0) ≤ 1 < A020515(1)` gives `k = 0`); it is
+stated with the index of A020515 shifted by one, `A020515(k-1) ≤ n < A020515(k)`, which agrees
+with all the data of the entry.
 
 Conventions: as in the example of the entry, the odd numbers may be negative: a set of `n`
 consecutive odd numbers is `{s, s + 2, ..., s + 2(n-1)}` for an odd integer `s`. A pair is a pair
 of two distinct elements, and a power of 2 is `2^j` with `j ≥ 0`. The maximum is an `sSup` over
 all odd `s` (the counts are bounded by `n^2`).
+
+Completed statement, following issue 151833: the clause for even `n` is unchanged, and the clause for odd `n` is added
+as a second conjunct in the shifted reading named there, with the new definition `A020515`.
 -/
 
 namespace OMA.S_oeis_a357574
@@ -36,8 +40,12 @@ noncomputable def a (n : ℕ) : ℕ := sSup {c | ∃ s : ℤ, Odd s ∧ pairCoun
 /-- A129868(j) = 2^(2j+1) - 2^j - 1. -/
 def A129868 (j : ℕ) : ℕ := 2 ^ (2 * j + 1) - 2 ^ j - 1
 
-theorem main : ∀ n k : ℕ, 1 ≤ n → Even n → 1 ≤ k → A129868 (k - 1) < n → n < A129868 k →
-    a (n + 1) - a n = k := by
+/-- A020515(j) = 4^j - 2^j + 1. -/
+def A020515 (j : ℕ) : ℕ := 4 ^ j - 2 ^ j + 1
+
+theorem main : (∀ n k : ℕ, 1 ≤ n → Even n → 1 ≤ k → A129868 (k - 1) < n → n < A129868 k →
+    a (n + 1) - a n = k) ∧
+    (∀ n k : ℕ, Odd n → 1 ≤ k → A020515 (k - 1) ≤ n → n < A020515 k → a (n + 1) - a n = k) := by
   sorry
 
 end OMA.S_oeis_a357574
