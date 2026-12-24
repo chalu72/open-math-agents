@@ -5,6 +5,10 @@ import Mathlib
 
 Source: https://mathoverflow.net/questions/368178
 Credit: @marcusbuffett
+
+Changed statement: `remainingDegree` counts the neighbours at positions `step ≤ j` (it was `step < j`), so that
+`greedy` compares true degrees in the remaining graph, as proposed in issue 220370. Everything else is unchanged.
+This version is still false.
 -/
 
 namespace OMA.S_mo_368178
@@ -14,7 +18,7 @@ open scoped BigOperators
 def remainingDegree {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (order : Equiv.Perm (Fin n)) (step position : Fin n) : ℕ :=
   ((Finset.univ : Finset (Fin n)).filter
-    (fun j => step < j ∧ G.Adj (order position) (order j))).card
+    (fun j => step ≤ j ∧ G.Adj (order position) (order j))).card
 
 def greedy {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (order : Equiv.Perm (Fin n)) : Prop :=
