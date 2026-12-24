@@ -1,178 +1,115 @@
 import OMAStatements.S_mo_365609
 
-namespace OMA.S_mo_365609_Proof
+import Mathlib
 
-open OMA.S_mo_365609
+/-!
+# MathOverflow 365609 for pairs ordered alike by every maximiser: four points on a line
 
-private noncomputable def pts : Fin 3 → EuclideanSpace ℝ (Fin 1)
-  | ⟨0, _⟩ => WithLp.toLp 2 ![0]
-  | ⟨1, _⟩ => WithLp.toLp 2 ![(1 : ℝ) / 4]
-  | ⟨2, _⟩ => WithLp.toLp 2 ![1]
+Points 0, 1/16, 3/16, 1 (d = 1, n = 4). With W = 16·(1 − distance), 16·score is an integer. The maximisers are the
+identity and the exchange of positions 0 and 1 (16·score = 57); every permutation placing point 2 before point 0 has
+16·score ≤ 56. So every maximiser places point 0 before point 2. But the 12 permutations with point 0 before point 2
+have total 16·score = 358, the 12 others 378.
+-/
 
-private lemma dist_toLp1 (a b : ℝ) :
-    dist (WithLp.toLp 2 ![a] : EuclideanSpace ℝ (Fin 1)) (WithLp.toLp 2 ![b]) = |a - b| := by
-  rw [EuclideanSpace.dist_eq]
-  simp [Real.dist_eq, Real.sqrt_sq_eq_abs]
+namespace Mo365609Changed
+open OMA.S_mo_365609 OMA.S_mo_365609
 
-private lemma dist_pts_01 : dist (pts 0) (pts 1) = 1 / 4 := by
-  dsimp [pts]; rw [dist_toLp1]; norm_num
-private lemma dist_pts_02 : dist (pts 0) (pts 2) = 1 := by
-  dsimp [pts]; rw [dist_toLp1]; norm_num
-private lemma dist_pts_12 : dist (pts 1) (pts 2) = 3 / 4 := by
-  dsimp [pts]; rw [dist_toLp1]; norm_num
-private lemma dist_pts_10 : dist (pts 1) (pts 0) = 1 / 4 := by
-  rw [dist_comm]; exact dist_pts_01
-private lemma dist_pts_20 : dist (pts 2) (pts 0) = 1 := by
-  rw [dist_comm]; exact dist_pts_02
-private lemma dist_pts_21 : dist (pts 2) (pts 1) = 3 / 4 := by
-  rw [dist_comm]; exact dist_pts_12
+/-- Coordinates of the four points on the line: 0, 1/16, 3/16, 1. -/
+noncomputable def cexCoord : Fin 4 → ℝ := ![0, 1 / 16, 3 / 16, 1]
 
-private lemma pts_inj : Function.Injective pts := by
-  intro i j hij
-  have h0 : dist (pts i) (pts j) = 0 := by rw [hij, dist_self]
-  fin_cases i <;> fin_cases j <;> simp [pts, dist_toLp1] at h0 ⊢ <;> norm_num at h0
+/-- The four points in `EuclideanSpace ℝ (Fin 1)`. -/
+noncomputable def cexPts : Fin 4 → EuclideanSpace ℝ (Fin 1) :=
+  fun i => EuclideanSpace.single (0 : Fin 1) (cexCoord i)
 
-private lemma pts_le_one (i j : Fin 3) : dist (pts i) (pts j) ≤ 1 := by
-  fin_cases i <;> fin_cases j <;> simp [pts, dist_toLp1] <;> norm_num
+/-- Integer weight table: `cexW i j = 16 * (1 - |x i - x j|)`. -/
+def cexW : Fin 4 → Fin 4 → ℤ :=
+  ![![16, 15, 13, 0], ![15, 16, 14, 1], ![13, 14, 16, 3], ![0, 1, 3, 16]]
 
-private lemma score_eq_eval (p : Equiv.Perm (Fin 3)) :
-    score pts p =
-      if (p 0 < p 1 ∧ p 1 < p 2) ∨ (p 1 < p 0 ∧ p 0 < p 2) then 3 / 4
-      else if (p 1 < p 2 ∧ p 2 < p 0) ∨ (p 2 < p 1 ∧ p 1 < p 0) then 1 / 4
-      else 0 := by
+lemma cexW_spec (i j : Fin 4) :
+    1 - dist (cexPts i) (cexPts j) = ((cexW i j : ℤ) : ℝ) / 16 := by
+  unfold cexPts
+  rw [PiLp.dist_single_same, Real.dist_eq]
+  fin_cases i <;> fin_cases j <;> norm_num [cexCoord, cexW]
+
+lemma cex_score (p : Equiv.Perm (Fin 4)) :
+    score cexPts p = ((tripleScore cexW p : ℤ) : ℝ) / 16 := by
   unfold score tripleScore
-  simp only [Fin.sum_univ_three]
-  rw [dist_pts_01, dist_pts_02, dist_pts_12, dist_pts_10, dist_pts_20, dist_pts_21]
-  have h01 : p 0 ≠ p 1 := fun h => by have := p.injective h; omega
-  have h02 : p 0 ≠ p 2 := fun h => by have := p.injective h; omega
-  have h12 : p 1 ≠ p 2 := fun h => by have := p.injective h; omega
-  generalize p 0 = a at h01 h02 ⊢
-  generalize p 1 = b at h01 h12 ⊢
-  generalize p 2 = c at h02 h12 ⊢
-  fin_cases a <;> fin_cases b <;> fin_cases c <;> simp_all <;> norm_num
+  rw [Int.cast_sum, Finset.sum_div]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Int.cast_sum, Finset.sum_div]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Int.cast_sum, Finset.sum_div]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  split_ifs
+  · exact cexW_spec i j
+  · simp only [Int.cast_zero, zero_div]
 
-private lemma score_one : score pts (1 : Equiv.Perm (Fin 3)) = 3 / 4 := by
-  rw [score_eq_eval]
-  simp
+lemma cexW_diag : ∀ i j : Fin 4, cexW i j = 16 → i = j := by decide +kernel
 
-private lemma score_le_one (q : Equiv.Perm (Fin 3)) :
-    score pts q ≤ score pts (1 : Equiv.Perm (Fin 3)) := by
-  rw [score_one, score_eq_eval]
-  split_ifs <;> norm_num
+lemma cexW_nonneg : ∀ i j : Fin 4, 0 ≤ cexW i j := by decide +kernel
 
-private def p012 : Equiv.Perm (Fin 3) := 1
-private def p021 : Equiv.Perm (Fin 3) := Equiv.swap 1 2
-private def p201 : Equiv.Perm (Fin 3) := Equiv.swap 0 1 * Equiv.swap 1 2
-private def p102 : Equiv.Perm (Fin 3) := Equiv.swap 0 1
-private def p120 : Equiv.Perm (Fin 3) := Equiv.swap 1 2 * Equiv.swap 0 1
-private def p210 : Equiv.Perm (Fin 3) := Equiv.swap 0 2
+lemma cex_notmax : ∀ q : Equiv.Perm (Fin 4), ¬ q 0 < q 2 →
+    tripleScore cexW q < tripleScore cexW 1 := by decide +kernel
 
-private lemma perm_eq_of_vals (p q : Equiv.Perm (Fin 3))
-    (h0 : p 0 = q 0) (h1 : p 1 = q 1) (h2 : p 2 = q 2) : p = q := by
-  ext x
-  fin_cases x <;> simp [h0, h1, h2]
+lemma cex_sum02 : ∑ p ∈ preceding (0 : Fin 4) 2, tripleScore cexW p = 358 := by
+  decide +kernel
 
-private lemma filter_01_eq :
-    Finset.univ.filter (fun p : Equiv.Perm (Fin 3) => p 0 < p 1) = {p012, p021, p201} := by
-  ext p
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_singleton]
-  constructor
-  · intro h01
-    have h02 : p 0 ≠ p 2 := fun h => by have := p.injective h; omega
-    have h12 : p 1 ≠ p 2 := fun h => by have := p.injective h; omega
-    generalize ha : p 0 = a at h01 h02
-    generalize hb : p 1 = b at h01 h12
-    generalize hc : p 2 = c at h02 h12
-    fin_cases a <;> fin_cases b <;> fin_cases c
-    all_goals first
-      | (exfalso; simp only [Fin.lt_def, Fin.ext_iff] at h01 h02 h12; omega)
-      | (left; exact perm_eq_of_vals p p012 (by rw [ha]; decide) (by rw [hb]; decide) (by rw [hc]; decide))
-      | (right; left; exact perm_eq_of_vals p p021 (by rw [ha]; decide) (by rw [hb]; decide) (by rw [hc]; decide))
-      | (right; right; exact perm_eq_of_vals p p201 (by rw [ha]; decide) (by rw [hb]; decide) (by rw [hc]; decide))
-  · rintro (rfl | rfl | rfl) <;> decide
+lemma cex_sum20 : ∑ p ∈ preceding (2 : Fin 4) 0, tripleScore cexW p = 378 := by
+  decide +kernel
 
-private lemma filter_10_eq :
-    Finset.univ.filter (fun p : Equiv.Perm (Fin 3) => p 1 < p 0) = {p102, p120, p210} := by
-  ext p
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_singleton]
-  constructor
-  · intro h10
-    have h02 : p 0 ≠ p 2 := fun h => by have := p.injective h; omega
-    have h12 : p 1 ≠ p 2 := fun h => by have := p.injective h; omega
-    generalize ha : p 0 = a at h10 h02
-    generalize hb : p 1 = b at h10 h12
-    generalize hc : p 2 = c at h02 h12
-    fin_cases a <;> fin_cases b <;> fin_cases c
-    all_goals first
-      | (exfalso; simp only [Fin.lt_def, Fin.ext_iff] at h10 h02 h12; omega)
-      | (left; exact perm_eq_of_vals p p102 (by rw [ha]; decide) (by rw [hb]; decide) (by rw [hc]; decide))
-      | (right; left; exact perm_eq_of_vals p p120 (by rw [ha]; decide) (by rw [hb]; decide) (by rw [hc]; decide))
-      | (right; right; exact perm_eq_of_vals p p210 (by rw [ha]; decide) (by rw [hb]; decide) (by rw [hc]; decide))
-  · rintro (rfl | rfl | rfl) <;> decide
+lemma cex_card02 : (preceding (0 : Fin 4) 2).card = 12 := by decide +kernel
 
-private lemma score_p012 : score pts p012 = 3 / 4 := score_one
-private lemma score_p021 : score pts p021 = 0 := by
-  rw [score_eq_eval]
-  have h0 : p021 0 = 0 := by decide
-  have h1 : p021 1 = 2 := by decide
-  have h2 : p021 2 = 1 := by decide
-  rw [h0, h1, h2]; simp [Fin.lt_def]
-private lemma score_p201 : score pts p201 = 0 := by
-  rw [score_eq_eval]
-  have h0 : p201 0 = 1 := by decide
-  have h1 : p201 1 = 2 := by decide
-  have h2 : p201 2 = 0 := by decide
-  rw [h0, h1, h2]; simp [Fin.lt_def]
-private lemma score_p102 : score pts p102 = 3 / 4 := by
-  rw [score_eq_eval]
-  have h0 : p102 0 = 1 := by decide
-  have h1 : p102 1 = 0 := by decide
-  have h2 : p102 2 = 2 := by decide
-  rw [h0, h1, h2]; simp [Fin.lt_def]
-private lemma score_p120 : score pts p120 = 1 / 4 := by
-  rw [score_eq_eval]
-  have h0 : p120 0 = 2 := by decide
-  have h1 : p120 1 = 0 := by decide
-  have h2 : p120 2 = 1 := by decide
-  rw [h0, h1, h2]; simp [Fin.lt_def]
-private lemma score_p210 : score pts p210 = 1 / 4 := by
-  rw [score_eq_eval]
-  have h0 : p210 0 = 2 := by decide
-  have h1 : p210 1 = 1 := by decide
-  have h2 : p210 2 = 0 := by decide
-  rw [h0, h1, h2]; simp [Fin.lt_def]
+lemma cex_card20 : (preceding (2 : Fin 4) 0).card = 12 := by decide +kernel
 
-private lemma meanBefore_01_lt_10 :
-    meanBefore (score pts) 0 1 < meanBefore (score pts) 1 0 := by
-  unfold meanBefore preceding
-  rw [filter_01_eq, filter_10_eq]
-  have hne01 : p012 ≠ p021 := by decide
-  have hne02 : p012 ≠ p201 := by decide
-  have hne12 : p021 ≠ p201 := by decide
-  have hne34 : p102 ≠ p120 := by decide
-  have hne35 : p102 ≠ p210 := by decide
-  have hne45 : p120 ≠ p210 := by decide
-  rw [Finset.sum_insert (by simp [hne01, hne02]), Finset.sum_insert (by simp [hne12]),
-    Finset.sum_singleton]
-  rw [Finset.sum_insert (by simp [hne34, hne35]), Finset.sum_insert (by simp [hne45]),
-    Finset.sum_singleton]
-  rw [Finset.card_insert_of_notMem (by simp [hne01, hne02]),
-    Finset.card_insert_of_notMem (by simp [hne12]), Finset.card_singleton]
-  rw [Finset.card_insert_of_notMem (by simp [hne34, hne35]),
-    Finset.card_insert_of_notMem (by simp [hne45]), Finset.card_singleton]
-  rw [score_p012, score_p021, score_p201, score_p102, score_p120, score_p210]
+lemma cex_inj : Function.Injective cexPts := by
+  intro i j hij
+  apply cexW_diag
+  have h := cexW_spec i j
+  rw [hij, dist_self] at h
+  have h2 : ((cexW i j : ℤ) : ℝ) = ((16 : ℤ) : ℝ) := by
+    rw [Int.cast_ofNat]; linarith
+  exact Int.cast_injective h2
+
+lemma cex_le (i j : Fin 4) : dist (cexPts i) (cexPts j) ≤ 1 := by
+  have h := cexW_spec i j
+  have h2 : (0 : ℝ) ≤ ((cexW i j : ℤ) : ℝ) := by
+    exact_mod_cast cexW_nonneg i j
+  linarith [div_nonneg h2 (by norm_num : (0 : ℝ) ≤ 16)]
+
+lemma cex_eq : ∃ i j, dist (cexPts i) (cexPts j) = 1 := by
+  refine ⟨0, 3, ?_⟩
+  have h := cexW_spec 0 3
+  have h2 : cexW 0 3 = 0 := by decide +kernel
+  rw [h2, Int.cast_zero, zero_div] at h
+  linarith
+
+lemma cex_max (p : Equiv.Perm (Fin 4))
+    (hp : ∀ q, score cexPts q ≤ score cexPts p) : p 0 < p 2 := by
+  by_contra hlt
+  have h1 := cex_notmax p hlt
+  have h2 := hp 1
+  rw [cex_score, cex_score] at h2
+  have h3 : ((tripleScore cexW p : ℤ) : ℝ) < ((tripleScore cexW 1 : ℤ) : ℝ) :=
+    Int.cast_lt.mpr h1
+  linarith [div_lt_div_of_pos_right h3 (by norm_num : (0 : ℝ) < 16)]
+
+lemma cex_mean02 : meanBefore (score cexPts) 0 2 = 358 / 16 / 12 := by
+  unfold meanBefore
+  rw [cex_card02, Finset.sum_congr rfl (fun p _ => cex_score p), ← Finset.sum_div,
+    ← Int.cast_sum, cex_sum02]
   norm_num
 
-theorem disproof :
-    ¬ (∀ (d n : ℕ) (points : Fin n → EuclideanSpace ℝ (Fin d)),
-        Function.Injective points → (∀ i j, dist (points i) (points j) ≤ 1) →
-        (∃ i j, dist (points i) (points j) = 1) →
-        ∀ p : Equiv.Perm (Fin n), (∀ q, score points q ≤ score points p) →
-        ∀ i j, p i < p j → meanBefore (score points) j i ≤ meanBefore (score points) i j) := by
+lemma cex_mean20 : meanBefore (score cexPts) 2 0 = 378 / 16 / 12 := by
+  unfold meanBefore
+  rw [cex_card20, Finset.sum_congr rfl (fun p _ => cex_score p), ← Finset.sum_div,
+    ← Int.cast_sum, cex_sum20]
+  norm_num
+
+end Mo365609Changed
+
+open OMA.S_mo_365609 Mo365609Changed OMA.S_mo_365609 in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_365609.main) := by
   intro h
-  have hle := h 1 3 pts pts_inj pts_le_one ⟨0, 2, dist_pts_02⟩ 1 score_le_one 0 1 (by decide)
-  linarith [meanBefore_01_lt_10]
-
-end OMA.S_mo_365609_Proof
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_365609.main) := OMA.S_mo_365609_Proof.disproof
+  have h1 := h 1 4 cexPts cex_inj cex_le cex_eq 0 2 cex_max
+  rw [cex_mean20, cex_mean02] at h1
+  norm_num at h1

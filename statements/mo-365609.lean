@@ -9,6 +9,10 @@ https://mathoverflow.net/questions/365609/distance-properties-of-the-permutation
 A permutation maps a point's index to its position. The score sums the
 weight of the first pair in each increasing triple of positions. The mean
 gives equal weight to all permutations satisfying the indicated comparison.
+
+Changed statement: the conclusion is required only for pairs (i, j) that EVERY maximiser of the score orders as
+i before j. The score is invariant under exchanging the points in the first two positions, so a maximiser is never
+unique (see issue 201055); this reading does not depend on the tie. It is still false.
 -/
 
 namespace OMA.S_mo_365609
@@ -32,8 +36,8 @@ def meanBefore {n : ℕ} {K : Type*} [Field K] (value : Equiv.Perm (Fin n) → K
 theorem main : ∀ (d n : ℕ) (points : Fin n → EuclideanSpace ℝ (Fin d)),
     Function.Injective points → (∀ i j, dist (points i) (points j) ≤ 1) →
     (∃ i j, dist (points i) (points j) = 1) →
-    ∀ p : Equiv.Perm (Fin n), (∀ q, score points q ≤ score points p) →
-    ∀ i j, p i < p j → meanBefore (score points) j i ≤ meanBefore (score points) i j := by
+    ∀ i j, (∀ p : Equiv.Perm (Fin n), (∀ q, score points q ≤ score points p) → p i < p j) →
+      meanBefore (score points) j i ≤ meanBefore (score points) i j := by
   sorry
 
 end OMA.S_mo_365609
