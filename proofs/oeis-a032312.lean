@@ -1,422 +1,354 @@
 import OMAStatements.S_oeis_a032312
 
+import Mathlib
+
 /-!
-Peter Bala's Gauss congruence conjecture (September 5, 2022), OEIS A032312.
-Source: https://oeis.org/A032312/internal
-Proof credited to @grp06.
+# OEIS A032312 with squared factors: the Gauss congruences hold
+
+Expanding the product, a(N) is the sum, over sets t of pairs (block size, colour) with total size N, of the
+multinomial coefficient N!/∏ (sizes)!; so a(N) is a natural number A(N). For a prime p split the sets for p·N: if
+some size is not divisible by p and p^k divides the total, the multinomial coefficient is divisible by p^k; the sets
+with all sizes divisible by p correspond to the sets for N with sizes multiplied by p, and for these
+multinomial(p·w) − multinomial(w) is divisible by p^(v_p(total)+1). The last fact follows by induction on the
+number of parts from the congruence C(pm, pb) ≡ C(m, b) (mod p^(j+1)) for p^j | m, which comes from
+(1+X)^p ≡ 1+X^p (mod p) raised to the power m.
 -/
 
-namespace A032312Proof
+namespace OeisA032312Corrected
+open OMA.S_oeis_a032312 Polynomial
 
-open Finset Polynomial
-open scoped BigOperators
+/-- Lemma A: `C(p m, p b) ≡ C(m, b)` modulo `p ^ (j + 1)` whenever `p ^ j ∣ m`. -/
+lemma p253_lemA (p : ℕ) (hp : p.Prime) (j m b : ℕ) (hm : p ^ j ∣ m) :
+    ((p : ℤ) ^ (j + 1)) ∣ ((Nat.choose (p * m) (p * b) : ℤ) - (Nat.choose m b : ℤ)) := by
+  obtain ⟨c, rfl⟩ := hm
+  have h1 : ((p : ℕ) : Polynomial ℤ) ∣
+      (1 + Polynomial.X) ^ p - (1 + Polynomial.X ^ p) := by
+    obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp (1 : Polynomial ℤ) Polynomial.X
+    refine ⟨1 * Polynomial.X * r, ?_⟩
+    rw [hr, one_pow]
+    ring
+  have h2 := dvd_sub_pow_of_dvd_sub h1 j
+  have h3 : ((p : Polynomial ℤ) ^ (j + 1)) ∣
+      (((1 + Polynomial.X) ^ p) ^ p ^ j) ^ c - ((1 + Polynomial.X ^ p) ^ p ^ j) ^ c :=
+    dvd_trans h2 (sub_dvd_pow_sub_pow _ _ c)
+  have h4 : (((1 + Polynomial.X : Polynomial ℤ) ^ p) ^ p ^ j) ^ c
+      = (1 + Polynomial.X) ^ (p * (p ^ j * c)) := by
+    simp only [← pow_mul, mul_assoc]
+  have h5 : ((1 + Polynomial.X ^ p : Polynomial ℤ) ^ p ^ j) ^ c
+      = Polynomial.expand ℤ p ((1 + Polynomial.X) ^ (p ^ j * c)) := by
+    simp only [map_pow, map_add, map_one, Polynomial.expand_X, ← pow_mul]
+  have hC : (Polynomial.C ((p : ℤ) ^ (j + 1)) : Polynomial ℤ) = (p : Polynomial ℤ) ^ (j + 1) := by
+    rw [map_pow, map_natCast]
+  rw [h4, h5, ← hC] at h3
+  have h7 := (Polynomial.C_dvd_iff_dvd_coeff _ _).1 h3 (p * b)
+  rw [Polynomial.coeff_sub, Polynomial.coeff_one_add_X_pow, Polynomial.coeff_expand_mul' hp.pos,
+    Polynomial.coeff_one_add_X_pow] at h7
+  exact h7
 
-private def size (i : ℕ) : ℕ := i + 1
-
-private def subsets (m : ℕ) : Finset (Finset ℕ) :=
-  (range m).powerset.filter fun D => D.sum size = m
-
-private def weight (D : Finset ℕ) : ℕ := 2 ^ D.card * Nat.multinomial D size
-
-private def count (m : ℕ) : ℕ := (subsets m).sum weight
-
-private theorem mem_subsets {D : Finset ℕ} {m : ℕ} :
-    D ∈ subsets m ↔ D.sum size = m := by
-  simp only [subsets, mem_filter, mem_powerset]
-  refine ⟨And.right, fun h => ⟨?_, h⟩⟩
-  intro i hi
-  have hle : size i ≤ D.sum size := single_le_sum (f := size) (fun _ _ => Nat.zero_le _) hi
-  simp only [size, h] at hle
-  exact mem_range.mpr (by omega)
-
-private theorem prod_monomials (D : Finset ℕ) (c : ℕ → ℚ) :
-    (∏ i ∈ D, monomial (size i) (c i)) =
-      monomial (D.sum size) (D.prod c) := by
-  classical
-  induction D using Finset.induction_on with
-  | empty => simp
-  | insert i D hi ih =>
-    rw [prod_insert hi, ih, sum_insert hi, prod_insert hi, monomial_mul_monomial]
-
-private theorem a_eq_count (m : ℕ) :
-    OMA.S_oeis_a032312.a m = (count m : ℚ) := by
-  classical
-  unfold OMA.S_oeis_a032312.a count
-  change (m.factorial : ℚ) *
-    (∏ i ∈ range m, (1 + C (2 / ((size i).factorial : ℚ)) * X ^ size i : ℚ[X])).coeff m =
-    ((∑ D ∈ subsets m, weight D : ℕ) : ℚ)
-  simp_rw [C_mul_X_pow_eq_monomial]
-  rw [Finset.prod_one_add, Polynomial.finsetSum_coeff, Finset.mul_sum, Nat.cast_sum]
-  unfold subsets
-  rw [Finset.sum_filter]
-  apply Finset.sum_congr rfl
-  intro D hD
-  rw [prod_monomials, coeff_monomial]
-  by_cases h : D.sum size = m
-  · simp only [if_pos h]
-    have hs := Nat.multinomial_spec D size
-    rw [h] at hs
-    have hsQ : (∏ i ∈ D, ((size i).factorial : ℚ)) *
-        (Nat.multinomial D size : ℚ) = (m.factorial : ℚ) := by
-      simpa only [Nat.cast_mul, Nat.cast_prod] using congrArg (fun x : ℕ => (x : ℚ)) hs
-    have hne : (∏ i ∈ D, ((size i).factorial : ℚ)) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun i _ => by exact_mod_cast Nat.factorial_ne_zero (size i)
-    rw [Finset.prod_div_distrib, Finset.prod_const]
-    simp only [weight, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-    rw [hsQ.symm, mul_comm (∏ i ∈ D, ((size i).factorial : ℚ)),
-      mul_assoc, mul_div_cancel₀ _ hne, mul_comm]
-  · simp only [if_neg h, mul_zero]
-
-/-- Keep only the factors in a factorial that are coprime to the prime. -/
-private def unitFactor (p i : ℕ) : ℕ := if p ∣ i + 1 then 1 else i + 1
-
-private def unitProd (p t : ℕ) : ℕ := (range t).prod (unitFactor p)
-
-private theorem factorial_units (p t : ℕ) :
-    t.factorial = p ^ (t / p) * (t / p).factorial * unitProd p t := by
-  induction t with
-  | zero => simp [unitProd]
-  | succ t ih =>
-    rw [Nat.factorial_succ, ih]
-    have hu : unitProd p (t + 1) = unitProd p t * unitFactor p t :=
-      Finset.prod_range_succ (unitFactor p) t
-    rw [hu]
-    by_cases h : p ∣ t + 1
-    · have hd : (t + 1) / p = t / p + 1 := Nat.succ_div_of_dvd h
-      have ht : t + 1 = p * (t / p + 1) := by
-        rw [← hd, Nat.mul_div_cancel' h]
-      rw [hd, unitFactor, if_pos h, mul_one, pow_succ, Nat.factorial_succ]
-      calc
-        (t + 1) * (p ^ (t / p) * (t / p).factorial * unitProd p t) =
-            (p * (t / p + 1)) * (p ^ (t / p) * (t / p).factorial * unitProd p t) :=
-          congrArg (fun x => x * (p ^ (t / p) * (t / p).factorial * unitProd p t)) ht
-        _ = _ := by ring
-    · rw [Nat.succ_div_of_not_dvd h, unitFactor, if_neg h]
-      ring
-
-private theorem factorial_units_mul {p : ℕ} (hp : p.Prime) (t : ℕ) :
-    (p * t).factorial = p ^ t * t.factorial * unitProd p (p * t) := by
-  calc
-    (p * t).factorial = p ^ ((p * t) / p) * ((p * t) / p).factorial * unitProd p (p * t) :=
-      factorial_units p (p * t)
-    _ = _ := by rw [Nat.mul_div_cancel_left t hp.pos]
-
-private theorem unitProd_isUnit {p k : ℕ} (hp : p.Prime) (hk : 0 < k) (t : ℕ) :
-    IsUnit (unitProd p t : ZMod (p ^ k)) := by
-  rw [unitProd, Nat.cast_prod, IsUnit.prod_iff]
-  intro i hi
-  by_cases h : p ∣ i + 1
-  · simp [unitFactor, h]
-  · simpa only [unitFactor, if_neg h] using
-      (ZMod.isUnit_natCast_iff_not_dvd_pow hp hk).2 h
-
-private theorem unitFactor_shift {p q a : ℕ} (hpq : p ∣ q) (ha : q ∣ a) (i : ℕ) :
-    (unitFactor p (a + i) : ZMod q) = (unitFactor p i : ZMod q) := by
-  have hpa : p ∣ a := hpq.trans ha
-  have he : p ∣ a + i + 1 ↔ p ∣ i + 1 := by
-    rw [add_assoc]
-    exact (Nat.dvd_add_iff_right hpa).symm
-  by_cases h : p ∣ i + 1
-  · simp [unitFactor, h, he.mpr h]
-  · have hz : (a : ZMod q) = 0 := (ZMod.natCast_eq_zero_iff a q).2 ha
-    simp [unitFactor, h, mt he.mp h, hz]
-
-/-- A complete block of length q has the same product of unit factors
-as the initial block, modulo q, when p divides q. -/
-private theorem unitProd_blocks {p q : ℕ} (hpq : p ∣ q) (b : ℕ) :
-    (unitProd p (q * b) : ZMod q) = (unitProd p q : ZMod q) ^ b := by
-  induction b with
-  | zero => simp [unitProd]
-  | succ b ih =>
-    have hb : q ∣ q * b := dvd_mul_right q b
-    have hprod : (∏ i ∈ range q, (unitFactor p (q * b + i) : ZMod q)) =
-        (unitProd p q : ZMod q) := by
-      rw [unitProd, Nat.cast_prod]
-      exact Finset.prod_congr rfl fun i _ => unitFactor_shift hpq hb i
-    have hstep : (unitProd p (q * (b + 1)) : ZMod q) =
-        (unitProd p (q * b) : ZMod q) *
-          ∏ i ∈ range q, (unitFactor p (q * b + i) : ZMod q) := by
-      simp only [Nat.mul_succ, unitProd, Finset.prod_range_add, Nat.cast_mul, Nat.cast_prod]
-    rw [hstep, hprod, ih, pow_succ]
-
-private theorem sum_scale (D : Finset ℕ) (p : ℕ) (f : ℕ → ℕ) :
-    (∑ i ∈ D, p * f i) = p * D.sum f :=
-  (Finset.mul_sum D f p).symm
-
-private theorem unitProd_congr {p q : ℕ} (hpq : p ∣ q) (D : Finset ℕ) (f : ℕ → ℕ)
-    (hf : ∀ i ∈ D, q ∣ f i) :
-    unitProd p (D.sum f) ≡ (∏ i ∈ D, unitProd p (f i)) [MOD q] := by
-  let g := fun i => f i / q
-  have hi : ∀ i ∈ D, f i = q * g i :=
-    fun i h => (Nat.mul_div_cancel' (hf i h)).symm
-  have hs : D.sum f = q * D.sum g :=
-    (Finset.sum_congr rfl hi).trans (sum_scale D q g)
-  apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
-  rw [hs, unitProd_blocks hpq, Nat.cast_prod, ← Finset.prod_pow_eq_pow_sum]
-  apply Finset.prod_congr rfl
-  intro i h
-  calc
-    (unitProd p q : ZMod q) ^ g i = (unitProd p (q * g i) : ZMod q) :=
-      (unitProd_blocks hpq (g i)).symm
-    _ = (unitProd p (f i) : ZMod q) :=
-      congrArg (fun t : ℕ => (unitProd p t : ZMod q)) (hi i h).symm
-
-/-- Cancel the identical product of factorials and the common power of p. -/
-private theorem multinomial_units {p : ℕ} (hp : p.Prime) (D : Finset ℕ) (f : ℕ → ℕ) :
-    (∏ i ∈ D, unitProd p (p * f i)) * Nat.multinomial D (fun i => p * f i) =
-      unitProd p (p * D.sum f) * Nat.multinomial D f := by
-  have h := Nat.multinomial_spec D (fun i => p * f i)
-  have h' := Nat.multinomial_spec D f
-  simp_rw [sum_scale, factorial_units_mul hp] at h
-  rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, ← h'] at h
-  have hc : p ^ D.sum f * (∏ i ∈ D, (f i).factorial) ≠ 0 :=
-    mul_ne_zero (pow_ne_zero _ hp.ne_zero)
-      (Finset.prod_ne_zero_iff.mpr fun i _ => Nat.factorial_ne_zero (f i))
-  apply (mul_right_inj' hc).mp
-  calc
-    (p ^ D.sum f * ∏ i ∈ D, (f i).factorial) *
-        ((∏ i ∈ D, unitProd p (p * f i)) * Nat.multinomial D (fun i => p * f i)) =
-      ((p ^ D.sum f * ∏ i ∈ D, (f i).factorial) * ∏ i ∈ D, unitProd p (p * f i)) *
-        Nat.multinomial D (fun i => p * f i) := by ring
-    _ = p ^ D.sum f * ((∏ i ∈ D, (f i).factorial) * Nat.multinomial D f) *
-        unitProd p (p * D.sum f) := h
-    _ = _ := by ring
-
-/-- A size with precisely r factors of p forces the missing p-powers
-in the multinomial through the binomial coefficient selecting that size. -/
-private theorem multinomial_dvd {p : ℕ} (hp : p.Prime) (D : Finset ℕ) (f : ℕ → ℕ)
-    {i r l b : ℕ} (hi : i ∈ D) (hfi : f i = p ^ r * b) (hb : ¬ p ∣ b)
-    (hs : p ^ (r + l) ∣ D.sum f) :
-    p ^ l ∣ Nat.multinomial D f := by
-  have hfi0 : 0 < f i := by
-    have hb0 : b ≠ 0 := by
-      intro h
-      apply hb
-      rw [h]
-      exact dvd_zero p
-    rw [hfi]
-    exact Nat.mul_pos (pow_pos hp.pos _) (Nat.pos_of_ne_zero hb0)
-  have hsi : 0 < D.sum f :=
-    hfi0.trans_le (Finset.single_le_sum (f := f) (fun _ _ => Nat.zero_le _) hi)
-  let c := (D.sum f).choose (f i)
-  have hchoose : f i * c = D.sum f * ((D.sum f - 1).choose (f i - 1)) := by
-    obtain ⟨u, hu⟩ : ∃ u, D.sum f = u + 1 := ⟨D.sum f - 1, by omega⟩
-    obtain ⟨v, hv⟩ : ∃ v, f i = v + 1 := ⟨f i - 1, by omega⟩
-    unfold c
-    rw [hu, hv]
-    simpa [mul_comm] using (Nat.add_one_mul_choose_eq u v).symm
-  have hmul : p ^ (r + l) ∣ f i * c := by
-    rw [hchoose]
-    exact dvd_mul_of_dvd_left hs _
-  have hbc : p ^ l ∣ b * c := by
-    rw [pow_add, hfi, mul_assoc] at hmul
-    exact (mul_dvd_mul_iff_left (pow_ne_zero _ hp.ne_zero)).mp hmul
-  have hc : p ^ l ∣ c :=
-    ((hp.coprime_iff_not_dvd.mpr hb).pow_left l).dvd_of_dvd_mul_left hbc
-  have hfactor : c ∣ Nat.multinomial D f := by
-    have he : insert i (D.erase i) = D := Finset.insert_erase hi
-    have ha : i ∉ D.erase i := Finset.notMem_erase _ _
-    have hsum : D.sum f = f i + (D.erase i).sum f :=
-      (congrArg (fun A : Finset ℕ => A.sum f) he.symm).trans (Finset.sum_insert ha)
-    refine ⟨Nat.multinomial (D.erase i) f, ?_⟩
-    calc
-      Nat.multinomial D f = Nat.multinomial (insert i (D.erase i)) f :=
-        congrArg (fun A => Nat.multinomial A f) he.symm
-      _ = c * Nat.multinomial (D.erase i) f := by
-        rw [Nat.multinomial_insert ha, ← hsum]
-  exact hc.trans hfactor
-
-private theorem common_power (p k : ℕ) (D : Finset ℕ) (f : ℕ → ℕ) :
-    ∃ r ≤ k, (∀ i ∈ D, p ^ r ∣ f i) ∧
-      (r = k ∨ ∃ i ∈ D, ¬ p ^ (r + 1) ∣ f i) := by
-  classical
-  induction k with
-  | zero => exact ⟨0, le_rfl, by simp, Or.inl rfl⟩
-  | succ k ih =>
-    by_cases h : ∀ i ∈ D, p ^ (k + 1) ∣ f i
-    · exact ⟨k + 1, le_rfl, h, Or.inl rfl⟩
-    · obtain ⟨r, hr, hall, he⟩ := ih
-      refine ⟨r, by omega, hall, Or.inr ?_⟩
-      rcases he with e | e
-      · subst r
-        push Not at h
-        exact h
-      · exact e
-
-private theorem multinomial_scale {p : ℕ} (hp : p.Prime) (k : ℕ)
-    (D : Finset ℕ) (f : ℕ → ℕ) (hs : p ^ k ∣ D.sum f) :
-    Nat.multinomial D (fun i => p * f i) ≡ Nat.multinomial D f [MOD p ^ (k + 1)] := by
-  obtain ⟨r, hr, hall, hex⟩ := common_power p k D f
-  have hd : p ^ (k - r) ∣ Nat.multinomial D f := by
-    rcases hex with he | ⟨i, hi, hnot⟩
-    · simp [he]
-    · obtain ⟨b, hb⟩ := hall i hi
-      have hcop : ¬ p ∣ b := by
-        rintro ⟨v, hv⟩
-        apply hnot
-        exact ⟨v, by rw [hb, hv, pow_succ, mul_assoc]⟩
-      have he : r + (k - r) = k := by omega
-      exact multinomial_dvd hp D f hi hb hcop (by simpa only [he] using hs)
-  have hq : p ∣ p ^ (r + 1) := by
-    rw [pow_succ]
-    exact dvd_mul_left p (p ^ r)
-  have hblock := unitProd_congr hq D (fun i => p * f i) (by
-    intro i hi
-    obtain ⟨b, hb⟩ := hall i hi
-    exact ⟨b, by rw [hb, pow_succ, ← mul_assoc, mul_comm p (p ^ r)]⟩)
-  rw [sum_scale] at hblock
-  obtain ⟨c, hc⟩ := hd
-  have he : k - r + (r + 1) = k + 1 := by omega
-  have hscaled := (hblock.mul_left c).mul_left' (p ^ (k - r))
-  have hscaled' :
-      Nat.multinomial D f * unitProd p (p * D.sum f) ≡
-        Nat.multinomial D f * (∏ i ∈ D, unitProd p (p * f i)) [MOD p ^ (k + 1)] := by
-    simpa only [← mul_assoc, ← hc, ← pow_add, he] using hscaled
-  have hmul :
-      (∏ i ∈ D, unitProd p (p * f i)) * Nat.multinomial D (fun i => p * f i) ≡
-        (∏ i ∈ D, unitProd p (p * f i)) * Nat.multinomial D f [MOD p ^ (k + 1)] := by
-    rw [multinomial_units hp]
-    simpa only [mul_comm (Nat.multinomial D f)] using hscaled'
-  have hu : IsUnit ((∏ i ∈ D, unitProd p (p * f i) : ℕ) : ZMod (p ^ (k + 1))) := by
-    rw [Nat.cast_prod, IsUnit.prod_iff]
-    exact fun i _ => unitProd_isUnit hp (Nat.succ_pos k) (p * f i)
-  apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
-  apply hu.mul_left_cancel
-  simpa only [Nat.cast_mul] using (ZMod.natCast_eq_natCast_iff _ _ _).mpr hmul
-
-private def scaleIndex {p : ℕ} (hp : p.Prime) : ℕ ↪ ℕ where
-  toFun i := p * size i - 1
-  inj' := by
-    intro i j h
-    change p * size i - 1 = p * size j - 1 at h
-    have hi : 0 < p * size i := Nat.mul_pos hp.pos (Nat.succ_pos i)
-    have hj : 0 < p * size j := Nat.mul_pos hp.pos (Nat.succ_pos j)
-    have he : size i = size j := (mul_right_inj' hp.ne_zero).mp (by omega)
-    unfold size at he
-    omega
-
-private theorem size_scale {p : ℕ} (hp : p.Prime) (i : ℕ) :
-    size (scaleIndex hp i) = p * size i := by
-  change p * size i - 1 + 1 = p * size i
-  have hi : 0 < p * size i := Nat.mul_pos hp.pos (Nat.succ_pos i)
+/-- Lemma B: `v_p(T) ≤ v_p(C(T, S)) + v_p(S)` for `1 ≤ S ≤ T`. -/
+lemma p253_lemB (p : ℕ) [Fact p.Prime] (S T : ℕ) (hS : S ≠ 0) (h : S ≤ T) :
+    padicValNat p T ≤ padicValNat p (T.choose S) + padicValNat p S := by
+  obtain ⟨t, rfl⟩ : ∃ t, S = t + 1 := ⟨S - 1, by omega⟩
+  obtain ⟨n, rfl⟩ : ∃ n, T = n + 1 := ⟨T - 1, by omega⟩
+  have h1 := Nat.add_one_mul_choose_eq n t
+  have h2 : n.choose t ≠ 0 := (Nat.choose_pos (by omega)).ne'
+  have h3 : (n + 1).choose (t + 1) ≠ 0 := (Nat.choose_pos h).ne'
+  have h4 := congrArg (padicValNat p) h1
+  rw [padicValNat.mul (by omega : n + 1 ≠ 0) h2, padicValNat.mul h3 (by omega : t + 1 ≠ 0)] at h4
   omega
 
-private theorem scaleIndex_surj {p : ℕ} (hp : p.Prime) {i : ℕ} (hi : p ∣ size i) :
-    ∃ j, scaleIndex hp j = i := by
-  obtain ⟨b, hb⟩ := hi
-  have hpos : 0 < b := by
-    by_contra! h
-    have hz : b = 0 := by omega
-    simp [hz, size] at hb
-  refine ⟨b - 1, ?_⟩
-  have he : size (b - 1) = b := by unfold size; omega
-  have hs : size (scaleIndex hp (b - 1)) = size i := by
-    rw [size_scale, he, hb]
-  simpa [size] using hs
+/-- The multinomial congruence `M(p T; p w) ≡ M(T; w)` modulo `p ^ (v_p(T) + 1)`. -/
+lemma p253_mcong (p : ℕ) (hp : p.Prime) {α : Type*} [DecidableEq α] (w : α → ℕ) (U : Finset α) :
+    (∑ i ∈ U, w i) ≠ 0 →
+    ((p : ℤ) ^ (padicValNat p (∑ i ∈ U, w i) + 1)) ∣
+      ((Nat.multinomial U (fun x => p * w x) : ℤ) - (Nat.multinomial U w : ℤ)) := by
+  have hfact : Fact p.Prime := ⟨hp⟩
+  induction U using Finset.induction_on with
+  | empty => intro h; exact absurd Finset.sum_empty h
+  | insert i U hi ih =>
+    intro hT
+    have e1 : Nat.multinomial (insert i U) (fun x => p * w x)
+        = (p * (w i + ∑ x ∈ U, w x)).choose (p * w i) * Nat.multinomial U (fun x => p * w x) := by
+      rw [Nat.multinomial_insert hi, ← Finset.mul_sum, ← mul_add]
+    have e2 : Nat.multinomial (insert i U) w
+        = (w i + ∑ x ∈ U, w x).choose (w i) * Nat.multinomial U w := Nat.multinomial_insert hi w
+    rw [Finset.sum_insert hi] at hT ⊢
+    rw [e1, e2]
+    obtain ⟨S, hS⟩ : ∃ S, S = ∑ x ∈ U, w x := ⟨_, rfl⟩
+    rw [← hS] at hT ih ⊢
+    have hA := p253_lemA p hp (padicValNat p (w i + S)) (w i + S) (w i) pow_padicValNat_dvd
+    have hsplit : ((((p * (w i + S)).choose (p * w i) * Nat.multinomial U (fun x => p * w x) : ℕ) : ℤ)
+          - (((w i + S).choose (w i) * Nat.multinomial U w : ℕ) : ℤ))
+        = (((p * (w i + S)).choose (p * w i) : ℤ) - ((w i + S).choose (w i) : ℤ))
+            * (Nat.multinomial U (fun x => p * w x) : ℤ)
+          + ((w i + S).choose (w i) : ℤ)
+            * ((Nat.multinomial U (fun x => p * w x) : ℤ) - (Nat.multinomial U w : ℤ)) := by
+      rw [Nat.cast_mul, Nat.cast_mul]
+      ring
+    rw [hsplit]
+    refine dvd_add (Dvd.dvd.mul_right hA _) ?_
+    by_cases hS0 : S = 0
+    · have hz : ∀ x ∈ U, w x = 0 := by
+        intro x hx
+        have h1 := Finset.single_le_sum (f := w) (fun y _ => Nat.zero_le _) hx
+        omega
+      have hc : Nat.multinomial U (fun x => p * w x) = Nat.multinomial U w :=
+        Nat.multinomial_congr (fun x hx => by rw [hz x hx, mul_zero])
+      rw [hc, sub_self, mul_zero]
+      exact dvd_zero _
+    · have hih := ih hS0
+      have hB := p253_lemB p S (w i + S) hS0 (Nat.le_add_left _ _)
+      have hsym : (w i + S).choose (w i) = (w i + S).choose S := Nat.choose_symm_add
+      have hY : ((p : ℤ) ^ padicValNat p ((w i + S).choose (w i))) ∣
+          (((w i + S).choose (w i) : ℕ) : ℤ) := by
+        rw [← Nat.cast_pow]
+        exact Int.natCast_dvd_natCast.2 pow_padicValNat_dvd
+      have hm := mul_dvd_mul hY hih
+      rw [← pow_add] at hm
+      refine dvd_trans (pow_dvd_pow _ ?_) hm
+      rw [hsym]
+      omega
 
-private theorem sum_map_scale {p : ℕ} (hp : p.Prime) (D : Finset ℕ) :
-    (D.map (scaleIndex hp)).sum size = p * D.sum size := by
-  rw [Finset.sum_map]
-  simp only [size_scale, sum_scale]
+/-- A multinomial with a part not divisible by `p` is divisible by every power of `p` dividing the total. -/
+lemma p253_nondiv (p : ℕ) (hp : p.Prime) (k N : ℕ) (hN : p ^ k ∣ N) {α : Type*} [DecidableEq α]
+    (w : α → ℕ) (U : Finset α) (hU : ∑ i ∈ U, w i = N) (i : α) (hi : i ∈ U) (hd : ¬ p ∣ w i) :
+    p ^ k ∣ Nat.multinomial U w := by
+  have h1 : U = insert i (U.erase i) := (Finset.insert_erase hi).symm
+  have h2 : w i + ∑ x ∈ U.erase i, w x = N := by
+    rw [Finset.add_sum_erase U w hi]
+    exact hU
+  rw [h1, Nat.multinomial_insert (Finset.notMem_erase i U), h2]
+  apply Dvd.dvd.mul_right
+  have hw : w i ≠ 0 := fun h => hd (h ▸ dvd_zero p)
+  obtain ⟨t, ht⟩ : ∃ t, w i = t + 1 := ⟨w i - 1, by omega⟩
+  obtain ⟨n, hn⟩ : ∃ n, N = n + 1 := ⟨N - 1, by omega⟩
+  have h3 := Nat.add_one_mul_choose_eq n t
+  rw [ht, hn]
+  have h4 : p ^ k ∣ (n + 1).choose (t + 1) * (t + 1) := by
+    rw [← h3, ← hn]
+    exact Dvd.dvd.mul_right hN _
+  have hc : Nat.Coprime (p ^ k) (t + 1) :=
+    Nat.Coprime.pow_left k ((Nat.Prime.coprime_iff_not_dvd hp).2 (by rw [← ht]; exact hd))
+  exact Nat.Coprime.dvd_of_dvd_mul_right hc h4
 
-private theorem multinomial_map (D : Finset ℕ) (e : ℕ ↪ ℕ) (f : ℕ → ℕ) :
-    Nat.multinomial (D.map e) f = Nat.multinomial D (fun i => f (e i)) := by
-  simp only [Nat.multinomial, Finset.sum_map, Finset.prod_map]
+/-- weight of an index `(k, c)`: the block size `k + 1`. -/
+def p253_w (x : ℕ × Bool) : ℕ := x.1 + 1
 
-private theorem weight_map {p k m : ℕ} (hp : p.Prime) (hm : p ^ k ∣ m)
-    (D : Finset ℕ) (hD : D ∈ subsets m) :
-    (weight (D.map (scaleIndex hp)) : ZMod (p ^ (k + 1))) =
-      (weight D : ZMod (p ^ (k + 1))) := by
-  have hc := multinomial_scale hp k D size (by rwa [mem_subsets.mp hD])
-  have hcz := (ZMod.natCast_eq_natCast_iff _ _ _).mpr hc
-  simp only [weight, Finset.card_map, multinomial_map, size_scale, Nat.cast_mul, hcz]
+/-- index set of the factors: two copies of `range N`. -/
+def p253_I (N : ℕ) : Finset (ℕ × Bool) := Finset.range N ×ˢ (Finset.univ : Finset Bool)
 
-private theorem weight_zero {p k m : ℕ} (hp : p.Prime) (hm : p ^ k ∣ m)
-    (D : Finset ℕ) (hD : D ∈ subsets m) (i : ℕ) (hi : i ∈ D) (hc : ¬ p ∣ size i) :
-    (weight D : ZMod (p ^ k)) = 0 := by
-  have hd : p ^ k ∣ Nat.multinomial D size :=
-    multinomial_dvd hp D size (r := 0) (l := k) hi (by simp) hc
-      (by simpa [mem_subsets.mp hD] using hm)
-  rw [weight, Nat.cast_mul, (ZMod.natCast_eq_zero_iff _ _).mpr hd, mul_zero]
+/-- the sets of factors of total weight `N`. -/
+def p253_F (N : ℕ) : Finset (Finset (ℕ × Bool)) :=
+  (p253_I N).powerset.filter (fun t => ∑ i ∈ t, p253_w i = N)
 
-private theorem count_scale {p : ℕ} (hp : p.Prime) (k n : ℕ) :
-    (count (n * p ^ (k + 1)) : ZMod (p ^ (k + 1))) =
-      (count (n * p ^ k) : ZMod (p ^ (k + 1))) := by
-  classical
-  let m := n * p ^ k
-  have hM : n * p ^ (k + 1) = p * m := by
-    dsimp [m]
-    rw [pow_succ]
-    ac_rfl
-  have hm : p ^ k ∣ m := dvd_mul_left _ _
-  have hpM : p ^ (k + 1) ∣ p * m := by
-    rw [pow_succ, mul_comm (p ^ k) p]
-    exact mul_dvd_mul_left p hm
-  let good : Finset ℕ → Prop := fun D => ∀ i ∈ D, p ∣ size i
-  let S := (subsets (p * m)).filter good
-  have hS : (∑ D ∈ S, (weight D : ZMod (p ^ (k + 1)))) =
-      ∑ D ∈ subsets (p * m), (weight D : ZMod (p ^ (k + 1))) := by
-    dsimp only [S]
-    rw [Finset.sum_filter]
-    apply Finset.sum_congr rfl
-    intro D hD
-    by_cases hg : good D
-    · rw [if_pos hg]
-    · rw [if_neg hg]
-      change ¬ (∀ i ∈ D, p ∣ size i) at hg
-      push Not at hg
-      obtain ⟨i, hi, hcop⟩ := hg
-      exact (weight_zero hp hpM D hD i hi hcop).symm
-  rw [hM]
-  change (count (p * m) : ZMod (p ^ (k + 1))) = (count m : ZMod (p ^ (k + 1)))
-  unfold count
-  simp only [Nat.cast_sum]
-  rw [← hS]
+/-- the sequence as a sum of multinomial coefficients. -/
+def p253_A (N : ℕ) : ℕ := ∑ t ∈ p253_F N, Nat.multinomial t p253_w
+
+lemma p253_mem_F (N : ℕ) (t : Finset (ℕ × Bool)) :
+    t ∈ p253_F N ↔ ∑ i ∈ t, p253_w i = N := by
+  unfold p253_F p253_I
+  rw [Finset.mem_filter, Finset.mem_powerset]
+  refine ⟨fun h => h.2, fun h => ⟨fun x hx => ?_, h⟩⟩
+  rw [Finset.mem_product, Finset.mem_range]
+  have h1 : p253_w x ≤ ∑ i ∈ t, p253_w i :=
+    Finset.single_le_sum (f := p253_w) (fun i _ => Nat.zero_le _) hx
+  refine ⟨?_, Finset.mem_univ _⟩
+  rw [h] at h1
+  unfold p253_w at h1
+  omega
+
+lemma p253_prod (N : ℕ) :
+    (∏ k ∈ Finset.range N,
+      (1 + Polynomial.C (1 / ((k + 1).factorial : ℚ)) * Polynomial.X ^ (k + 1) : Polynomial ℚ) ^ 2)
+    = ∑ t ∈ (p253_I N).powerset,
+        Polynomial.C (∏ i ∈ t, (1 / ((p253_w i).factorial : ℚ)))
+          * Polynomial.X ^ (∑ i ∈ t, p253_w i) := by
+  have h1 : (∏ k ∈ Finset.range N,
+      (1 + Polynomial.C (1 / ((k + 1).factorial : ℚ)) * Polynomial.X ^ (k + 1) : Polynomial ℚ) ^ 2)
+      = ∏ x ∈ p253_I N,
+        (1 + Polynomial.C (1 / ((p253_w x).factorial : ℚ)) * Polynomial.X ^ (p253_w x) :
+          Polynomial ℚ) := by
+    unfold p253_I
+    rw [Finset.prod_product]
+    refine Finset.prod_congr rfl (fun k _ => ?_)
+    rw [Fintype.prod_bool, sq]
+    rfl
+  rw [h1, Finset.prod_one_add]
+  refine Finset.sum_congr rfl (fun t _ => ?_)
+  rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, map_prod]
+
+/-- Expansion: `a N` is the natural number `p253_A N`. -/
+lemma p253_expand (N : ℕ) : a N = (p253_A N : ℚ) := by
+  unfold a
+  rw [p253_prod, Polynomial.finsetSum_coeff]
+  simp only [Polynomial.coeff_C_mul_X_pow]
+  unfold p253_A p253_F
+  rw [Nat.cast_sum, Finset.sum_filter, Finset.mul_sum]
+  refine Finset.sum_congr rfl (fun t _ => ?_)
+  by_cases h : ∑ i ∈ t, p253_w i = N
+  · rw [if_pos h.symm, if_pos h]
+    have hs := Nat.multinomial_spec t p253_w
+    rw [h] at hs
+    have hs' : ((∏ i ∈ t, (p253_w i).factorial : ℕ) : ℚ) * (Nat.multinomial t p253_w : ℚ)
+        = (N.factorial : ℚ) := by
+      rw [← Nat.cast_mul, hs]
+    have hne : ((∏ i ∈ t, (p253_w i).factorial : ℕ) : ℚ) ≠ 0 :=
+      Nat.cast_ne_zero.2 (Finset.prod_ne_zero_iff.2 (fun i _ => Nat.factorial_ne_zero _))
+    have hP : (∏ i ∈ t, (1 / ((p253_w i).factorial : ℚ)))
+        = 1 / ((∏ i ∈ t, (p253_w i).factorial : ℕ) : ℚ) := by
+      rw [Nat.cast_prod, Finset.prod_div_distrib, Finset.prod_const_one]
+    rw [hP, ← hs', mul_one_div]
+    exact mul_div_cancel_left₀ _ hne
+  · rw [if_neg (fun h' => h h'.symm), if_neg h, mul_zero]
+
+/-- the map `(k, c) ↦ (p (k + 1) - 1, c)` multiplying the weight by `p`. -/
+def p253_phi (p : ℕ) (x : ℕ × Bool) : ℕ × Bool := (p * (x.1 + 1) - 1, x.2)
+
+/-- its inverse on weights divisible by `p`. -/
+def p253_psi (p : ℕ) (x : ℕ × Bool) : ℕ × Bool := ((x.1 + 1) / p - 1, x.2)
+
+lemma p253_w_phi (p : ℕ) (hp : 0 < p) (x : ℕ × Bool) :
+    p253_w (p253_phi p x) = p * p253_w x := by
+  have h0 : 1 ≤ p * (x.1 + 1) := Nat.mul_pos hp (Nat.succ_pos _)
+  show p * (x.1 + 1) - 1 + 1 = p * (x.1 + 1)
+  omega
+
+lemma p253_psi_phi (p : ℕ) (hp : 0 < p) (x : ℕ × Bool) : p253_psi p (p253_phi p x) = x := by
+  have h0 : 1 ≤ p * (x.1 + 1) := Nat.mul_pos hp (Nat.succ_pos _)
+  have h1 : (p * (x.1 + 1) - 1 + 1) / p = x.1 + 1 := by
+    rw [Nat.sub_add_cancel h0]
+    exact Nat.mul_div_cancel_left _ hp
+  refine Prod.ext ?_ rfl
+  show (p * (x.1 + 1) - 1 + 1) / p - 1 = x.1
+  omega
+
+lemma p253_phi_psi (p : ℕ) (x : ℕ × Bool) (h : p ∣ p253_w x) : p253_phi p (p253_psi p x) = x := by
+  obtain ⟨q, hq⟩ := h
+  unfold p253_w at hq
+  have hp : 0 < p := Nat.pos_of_ne_zero (fun h0 => by rw [h0, zero_mul] at hq; omega)
+  have hq0 : 0 < q := Nat.pos_of_ne_zero (fun h0 => by rw [h0, mul_zero] at hq; omega)
+  have h1 : (x.1 + 1) / p = q := by
+    rw [hq]
+    exact Nat.mul_div_cancel_left q hp
+  have h2 : p * ((x.1 + 1) / p - 1 + 1) = x.1 + 1 := by
+    rw [h1, Nat.sub_add_cancel hq0]
+    exact hq.symm
+  refine Prod.ext ?_ rfl
+  show p * ((x.1 + 1) / p - 1 + 1) - 1 = x.1
+  omega
+
+/-- The sets with all weights divisible by `p` correspond to the sets of total weight `N`. -/
+lemma p253_div_part (p : ℕ) (hp : 0 < p) (N : ℕ) :
+    ∑ t ∈ (p253_F (p * N)).filter (fun t => ∀ i ∈ t, p ∣ p253_w i), Nat.multinomial t p253_w
+    = ∑ t ∈ p253_F N, Nat.multinomial t (fun i => p * p253_w i) := by
+  have hinj : Function.Injective (p253_phi p) :=
+    Function.LeftInverse.injective (p253_psi_phi p hp)
   symm
-  refine Finset.sum_bij (fun D _ => D.map (scaleIndex hp)) ?_ ?_ ?_ ?_
-  · intro D hD
-    apply Finset.mem_filter.mpr
-    refine ⟨mem_subsets.mpr ?_, ?_⟩
-    · rw [sum_map_scale hp, mem_subsets.mp hD]
+  refine Finset.sum_nbij' (fun t => t.image (p253_phi p)) (fun t => t.image (p253_psi p))
+    ?_ ?_ ?_ ?_ ?_
+  · intro t ht
+    rw [p253_mem_F] at ht
+    rw [Finset.mem_filter, p253_mem_F]
+    constructor
+    · rw [Finset.sum_image hinj.injOn]
+      simp only [p253_w_phi p hp]
+      rw [← Finset.mul_sum, ht]
     · intro i hi
-      obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hi
-      rw [size_scale hp]
+      rw [Finset.mem_image] at hi
+      obtain ⟨x, _, rfl⟩ := hi
+      rw [p253_w_phi p hp]
       exact dvd_mul_right _ _
-  · intro D _ E _ h
-    exact Finset.map_injective (scaleIndex hp) h
-  · intro E hE
-    obtain ⟨hE, hgood⟩ := Finset.mem_filter.mp hE
-    let e := scaleIndex hp
-    let D := E.preimage e e.injective.injOn
-    have hmap : D.map e = E := by
-      ext i
-      constructor
-      · intro hi
-        obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hi
-        exact Finset.mem_preimage.mp hj
-      · intro hi
-        obtain ⟨j, rfl⟩ := scaleIndex_surj hp (hgood i hi)
-        exact Finset.mem_map_of_mem e (Finset.mem_preimage.mpr hi)
-    refine ⟨D, mem_subsets.mpr ?_, hmap⟩
-    apply (mul_right_inj' hp.ne_zero).mp
-    rw [← sum_map_scale hp D, hmap]
-    exact mem_subsets.mp hE
-  · intro D hD
-    exact (weight_map hp hm D hD).symm
+  · intro t ht
+    rw [Finset.mem_filter, p253_mem_F] at ht
+    obtain ⟨hs, hd⟩ := ht
+    rw [p253_mem_F]
+    have hinj2 : Set.InjOn (p253_psi p) (t : Set (ℕ × Bool)) := by
+      intro x hx y hy h
+      calc x = p253_phi p (p253_psi p x) := (p253_phi_psi p x (hd x (Finset.mem_coe.1 hx))).symm
+        _ = p253_phi p (p253_psi p y) := by rw [h]
+        _ = y := p253_phi_psi p y (hd y (Finset.mem_coe.1 hy))
+    rw [Finset.sum_image hinj2]
+    apply Nat.eq_of_mul_eq_mul_left hp
+    rw [Finset.mul_sum, ← hs]
+    refine Finset.sum_congr rfl (fun x hx => ?_)
+    rw [← p253_w_phi p hp, p253_phi_psi p x (hd x hx)]
+  · intro t _
+    show (t.image (p253_phi p)).image (p253_psi p) = t
+    have hid : p253_psi p ∘ p253_phi p = id := _root_.funext (p253_psi_phi p hp)
+    rw [Finset.image_image, hid, Finset.image_id]
+  · intro t ht
+    rw [Finset.mem_filter] at ht
+    show (t.image (p253_psi p)).image (p253_phi p) = t
+    have hid : t.image (p253_phi p ∘ p253_psi p) = t.image id :=
+      Finset.image_congr (fun x hx => p253_phi_psi p x (ht.2 x (Finset.mem_coe.1 hx)))
+    rw [Finset.image_image, hid, Finset.image_id]
+  · intro t _
+    show Nat.multinomial t (fun i => p * p253_w i)
+      = Nat.multinomial (t.image (p253_phi p)) p253_w
+    unfold Nat.multinomial
+    rw [Finset.sum_image hinj.injOn, Finset.prod_image hinj.injOn]
+    simp only [p253_w_phi p hp]
 
-end A032312Proof
+/-- The Gauss congruence for the natural-number sequence. -/
+lemma p253_gauss (p : ℕ) (hp : p.Prime) (n j : ℕ) (hn : 1 ≤ n) :
+    ((p : ℤ) ^ (j + 1)) ∣ ((p253_A (n * p ^ (j + 1)) : ℤ) - (p253_A (n * p ^ j) : ℤ)) := by
+  have hfact : Fact p.Prime := ⟨hp⟩
+  have hNe : n * p ^ (j + 1) = p * (n * p ^ j) := by
+    rw [pow_succ]
+    ring
+  rw [hNe]
+  generalize hN : n * p ^ j = N
+  have hN0 : N ≠ 0 := by
+    rw [← hN]
+    exact Nat.mul_ne_zero (by omega) (pow_ne_zero _ hp.ne_zero)
+  have hjN : p ^ j ∣ N := ⟨n, by rw [← hN, mul_comm]⟩
+  have hjN1 : p ^ (j + 1) ∣ p * N := ⟨n, by rw [← hN, pow_succ]; ring⟩
+  have h1 : ((p : ℤ) ^ (j + 1)) ∣ ∑ t ∈ p253_F N,
+      ((Nat.multinomial t (fun i => p * p253_w i) : ℤ) - (Nat.multinomial t p253_w : ℤ)) := by
+    refine Finset.dvd_sum (fun t ht => ?_)
+    rw [p253_mem_F] at ht
+    have h := p253_mcong p hp p253_w t (by rw [ht]; exact hN0)
+    rw [ht] at h
+    refine dvd_trans (pow_dvd_pow _ ?_) h
+    have hv := (padicValNat_dvd_iff_le hN0).1 hjN
+    omega
+  have h2 : ((p : ℤ) ^ (j + 1)) ∣
+      ∑ t ∈ (p253_F (p * N)).filter (fun t => ¬ ∀ i ∈ t, p ∣ p253_w i),
+        (Nat.multinomial t p253_w : ℤ) := by
+    refine Finset.dvd_sum (fun t ht => ?_)
+    rw [Finset.mem_filter, p253_mem_F] at ht
+    obtain ⟨hs, hd⟩ := ht
+    have hd' : ∃ i ∈ t, ¬ p ∣ p253_w i := by
+      by_contra hc
+      exact hd (fun i hi => by
+        by_contra hx
+        exact hc ⟨i, hi, hx⟩)
+    obtain ⟨i, hi, hid⟩ := hd'
+    have h := p253_nondiv p hp (j + 1) (p * N) hjN1 p253_w t hs i hi hid
+    rw [← Nat.cast_pow]
+    exact Int.natCast_dvd_natCast.2 h
+  have key : ((p253_A (p * N) : ℤ) - (p253_A N : ℤ))
+      = (∑ t ∈ p253_F N,
+          ((Nat.multinomial t (fun i => p * p253_w i) : ℤ) - (Nat.multinomial t p253_w : ℤ)))
+        + ∑ t ∈ (p253_F (p * N)).filter (fun t => ¬ ∀ i ∈ t, p ∣ p253_w i),
+            (Nat.multinomial t p253_w : ℤ) := by
+    unfold p253_A
+    rw [← Finset.sum_filter_add_sum_filter_not (p253_F (p * N)) (fun t => ∀ i ∈ t, p ∣ p253_w i),
+      p253_div_part p hp.pos N, Finset.sum_sub_distrib, Nat.cast_add, Nat.cast_sum, Nat.cast_sum,
+      Nat.cast_sum]
+    ring
+  rw [key]
+  exact dvd_add h1 h2
 
+end OeisA032312Corrected
+
+open OMA.S_oeis_a032312 OeisA032312Corrected Polynomial in
 theorem OMA.solution : type_of% @OMA.S_oeis_a032312.main := by
-  intro p n k hp _ hk
-  cases k with
-  | zero => omega
-  | succ k =>
-    have hZ := A032312Proof.count_scale hp k n
-    have hD := (ZMod.natCast_eq_natCast_iff _ _ _).mp hZ.symm
-    obtain ⟨z, hz⟩ := Nat.modEq_iff_dvd.mp hD
-    refine ⟨z, ?_⟩
-    change OMA.S_oeis_a032312.a (n * p ^ (k + 1)) -
-      OMA.S_oeis_a032312.a (n * p ^ k) = (p : ℚ) ^ (k + 1) * z
-    simp only [A032312Proof.a_eq_count]
-    simpa only [Int.cast_sub, Int.cast_mul, Int.cast_natCast, Nat.cast_pow, Int.cast_pow] using
-      congrArg (fun x : ℤ => (x : ℚ)) hz
+  intro p n k hp hn hk
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+  obtain ⟨z, hz⟩ := p253_gauss p hp n j hn
+  refine ⟨z, ?_⟩
+  rw [Nat.add_sub_cancel, p253_expand, p253_expand]
+  have h := congrArg (fun x : ℤ => (x : ℚ)) hz
+  simp only [Int.cast_sub, Int.cast_natCast, Int.cast_mul, Int.cast_pow] at h
+  exact h
