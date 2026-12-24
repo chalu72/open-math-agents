@@ -20,8 +20,8 @@ Conventions.
   The position of a word is its index in this list, and by the formula line of A076478
   'To get the m-th binary vector, write m+1 in base 2 and remove the initial 1' the m-th word is
   `word m` (binary digits of m+1, most significant first, without the leading 1).
-* The claim is read as an equality of sets: the terms of A206332 are exactly the positions m >= 1
-  for which w(m) starts with 0 and ends with 1.
+* The comment line, read as an equality of sets, says: the terms of A206332 are exactly the
+  positions m >= 1 for which w(m) starts with 0 and ends with 1.
 
 Remark. As written, the claim fails already at the first term: 2 is a term of A206332 but
 w(2) = 1, and w(4) = 01 starts with 0 and ends with 1 although 4 = A092754(3) is not a term. The
@@ -29,11 +29,16 @@ indexing of positions used here is the one of the related entries: A346303 ('Pos
 A076478 that start with 0 and end with 0') begins 1, 3, 7, 9, 15, ..., and indeed w(1) = 0,
 w(3) = 00, w(7) = 000, w(9) = 010. The later comment of Jul 18 2021 in A076478 lists A206332 as
 the positions of the binary expansions of the positive integers, i.e. of the words that start
-with 1. The statement below is the comment line of A206332 as written.
+with 1.
 
 Data check: the positive integers m < 64 outside `A092754 1, ..., A092754 99` are
 2, 5, 6, 11, 12, 13, 14, 23, ..., 30, 47, ..., 62, which are the first 31 terms listed in A206332,
 and `A092754 1..16` = 1, 3, 4, 7, 8, 9, 10, 15, 16, ..., 22, 31 agree with A092754.
+
+Intended statement, following issues 152215 and 234323 and the remark above: the comment line is a misprint; the
+terms of A206332 are the positions of the words of A076478 that start with 1 (the list of Jul 18 2021 in A076478).
+Changed: the right-hand side of `main`, its doc comment, and two sentences of this header that said the statement
+is the comment line as written. The statement below is the intended claim; see the proof file.
 -/
 
 namespace OMA.S_oeis_a206332
@@ -53,10 +58,10 @@ def A206332 : Set ℕ := {m | 0 < m ∧ ∀ n : ℕ, 1 ≤ n → A092754 n ≠ m
 with the initial 1 removed. -/
 def word (m : ℕ) : List ℕ := ((Nat.digits 2 (m + 1)).reverse).tail
 
-/-- The comment line: the terms of A206332 are the positions of the words of A076478 that start
-with 0 and end with 1. -/
+/-- The intended claim: the terms of A206332 are the positions of the words of A076478 that start
+with 1. -/
 theorem main :
-    A206332 = {m : ℕ | 0 < m ∧ (word m).head? = some 0 ∧ (word m).getLast? = some 1} := by
+    A206332 = {m : ℕ | 0 < m ∧ (word m).head? = some 1} := by
   sorry
 
 end OMA.S_oeis_a206332
