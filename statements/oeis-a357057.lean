@@ -29,12 +29,17 @@ def baseTerm (n : ℕ) : ℕ := (history n).headD 0
 
 def term (n : ℕ) : ℕ := baseTerm (2 ^ n + 1) / baseTerm (2 ^ n - 1)
 
-def blockStart (m j : ℕ) : ℕ := 1 + ∑ i ∈ Finset.range j, (2 + m + i)
+def blockStart (m j : ℕ) : ℕ := 2 + ∑ i ∈ Finset.range j, (2 + m + i)
 
 def primeStart (m j : ℕ) : ℕ := ∑ i ∈ Finset.range j, (1 + m + i)
 
 /-- The stated pattern alternates one prime used twice with increasingly
-long runs of primes used once, reading the odd primes in their order. -/
+long runs of primes used once, reading the odd primes in their order.
+
+Corrected statement: `blockStart` starts at 2 instead of 1. The sequence begins 3, 3, 3, 5, 5, 7, 11, 11, 13, 17, …
+(`term 1 = term 2 = term 3 = 3`), so the pattern (3, 3), (5, 5, 7), (11, 11, 13, 17), … starts at n = 2 (see issue 201537).
+Everything else is unchanged.
+-/
 theorem main : ∃ (m : ℕ) (p : ℕ → ℕ), StrictMono p ∧
     Set.range p = {q : ℕ | q.Prime ∧ 2 < q} ∧
     ∀ j, term (blockStart m j) = p (primeStart m j) ∧
