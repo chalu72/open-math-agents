@@ -22,6 +22,10 @@ Note. As written the conjecture fails at p = 3: the entry's own data give a(3) =
 (d(18) = d(20) = 6 and no smaller k works). The terms a(5), a(7), a(11), a(13), ... listed in the
 entry are even, so the intended claim may have been for primes p >= 5; that is a different
 statement, not formalized here.
+
+Corrected statement, following issue 115502: the hypothesis `p ≠ 2` is replaced by `5 ≤ p`, since p = 3 is a
+counterexample that the entry's own data show (a(3) = 19); the conjecture evidently means the primes p ≥ 5.
+Nothing else is changed. The corrected statement is true; see the proof file.
 -/
 
 namespace OMA.S_oeis_a190646
@@ -29,7 +33,7 @@ namespace OMA.S_oeis_a190646
 /-- The number of divisors of `n`. -/
 def d (n : ℕ) : ℕ := n.divisors.card
 
-theorem main : ∀ p : ℕ, p.Prime → p ≠ 2 → ∀ k : ℕ,
+theorem main : ∀ p : ℕ, p.Prime → 5 ≤ p → ∀ k : ℕ,
     IsLeast {k : ℕ | 1 ≤ k ∧ d (k - 1) = 2 * p ∧ d (k + 1) = 2 * p} k → Even k := by
   sorry
 
