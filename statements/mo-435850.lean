@@ -10,6 +10,10 @@ For an integer sequence with an integer linear recurrence of positive order and 
 coefficient ±1, the question asks whether every positive Q can be detected on some nonempty
 fiber of the sequence modulo a positive M. By the definition of the gcd of the differences,
 this means all indices in that fiber are congruent modulo Q.
+
+Changed statement: two hypotheses are added. The recurrence is non-degenerate (no ratio of two distinct roots of the
+characteristic equation `x ^ l = ∑ c k * x ^ k` is a root of unity) and the sequence is not eventually periodic
+(see issue 165066). Everything else is unchanged. This version is still false.
 -/
 
 namespace OMA.S_mo_435850
@@ -20,6 +24,9 @@ theorem main : ∀ (l : ℕ) (c : Fin l → ℤ) (a : ℕ → ℤ),
     ∀ hl : 0 < l,
     (c ⟨0, hl⟩ = 1 ∨ c ⟨0, hl⟩ = -1) →
     (∀ i : ℕ, a (i + l) = ∑ k : Fin l, c k * a (i + k)) →
+    (∀ x y : ℂ, x ^ l = ∑ k : Fin l, (c k : ℂ) * x ^ (k : ℕ) → y ^ l = ∑ k : Fin l, (c k : ℂ) * y ^ (k : ℕ) →
+      x ≠ y → ∀ m : ℕ, 0 < m → x ^ m ≠ y ^ m) →
+    (¬ ∃ N p : ℕ, 0 < p ∧ ∀ i : ℕ, N ≤ i → a (i + p) = a i) →
     ∀ Q : ℕ, 0 < Q →
       ∃ (M : ℕ) (r : ℤ), 0 < M ∧
         (∃ i : ℕ, Int.ModEq (M : ℤ) (a i) r) ∧
