@@ -20,6 +20,10 @@ Formalization notes:
 * `n/2 + O(log n)` is read as `(f(n) - n/2) =O[atTop] log n` over the reals.
 * With this definition and `m = 5`, the primes `p ≤ 25771` with `f(2p) = p` are exactly the 2000
   terms of the b-file of A083370 (computed by direct iteration).
+
+Corrected statement, following issue 184084: the bound f(n) = n/2 + O(log n), which is false, is removed and
+only the second half of the conjecture is kept (infinitely many primes p with f(2p) = p, for every start
+m ≥ 2). The definitions are unchanged. This half is true; see the proof file.
 -/
 
 namespace OMA.S_oeis_a083370
@@ -43,8 +47,7 @@ def f (m n : ℕ) : ℕ :=
 /-- The conjecture stated in A083370: for every start `f(1) = m ≥ 2`, `f(n) = n/2 + O(log n)`
 and there are infinitely many primes `p` with `f(2p) = p`. -/
 theorem main : ∀ m : ℕ, 2 ≤ m →
-    ((fun n : ℕ => (f m n : ℝ) - (n : ℝ) / 2) =O[Filter.atTop] fun n : ℕ => Real.log n) ∧
-      {p : ℕ | p.Prime ∧ f m (2 * p) = p}.Infinite := by
+    {p : ℕ | p.Prime ∧ f m (2 * p) = p}.Infinite := by
   sorry
 
 end OMA.S_oeis_a083370

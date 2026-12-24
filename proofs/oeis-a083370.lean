@@ -1,372 +1,481 @@
 import OMAStatements.S_oeis_a083370
+
 import Mathlib
 
--- Credit: @jsnider3
-
 /-!
-Refutation of the first conjunct, f(n) = n/2 + O(log n), here for the start f(1) = 2 (the comment of
-A083370 states the conjecture for every start f(1) >= 2; the same argument works for any start).
-Every f 2 n with n >= 2 is prime, being the largest prime factor of a running total. The bound would
-put a prime within C log n of n/2 for all large n. But for every L there are runs of L x consecutive
-composites below some T with log (2 T) <= 8 x (a sieve by the primes from y to x, a greedy residue for
-each prime below y, and the Chinese remainder theorem for the remaining offsets), i.e. prime gaps
-longer than any constant multiple of the logarithm (Westzynthius). Taking n at twice the middle of
-such a run gives a contradiction.
+# The second half of Cloitre's conjecture for every start m ≥ 2: infinitely many primes p with a(2p) = p
+
+The argument is the one given for oeis-a049591 (branch `oeis-a049591-corrected`); only the bridge to the
+encoding of this file is new.
+Let S(n) = a(1) + ... + a(n) and k(n) = S(n) / a(n) (n ≥ 2; a(n) is a prime dividing S(n)). One step: if every
+prime factor of k is ≤ a, then (a, k) ↦ (a, k + 1); otherwise (a, k) ↦ (g, a·c + 1) with g the largest prime
+factor of k, k = g·c. These properties are the structure `CloSys`; they are derived from the definitions of
+this file in `clo_sys_gen` and `clo_sys`. Here S(n) is `cloS m n = (termAndSum m (n - 1)).2` (`clo_tas_fst`, `clo_tas_snd`).
+Invariant I(n): k(n) ≤ Q for every prime Q > a(n). It is preserved by every step and is reached from every
+start. Under I a jump happens exactly when k is the next prime, and goes to (k, a + 1); so d = a(n) + k(n) - n
+is constant, and a(2q) = q as soon as every prime p < q has p < q + d and every prime r > q has r ≥ q + d.
+Prime gaps are unbounded (M! + 2, ..., M! + M are composite), which gives infinitely many such q
+(`clo_infinite`).
 -/
 
-namespace OMAproof
-open Finset Filter Real Topology
+namespace OeisA083370Corrected
 open OMA.S_oeis_a083370
 
-lemma sieve_one (s : Finset ℕ) (p : ℕ) (hp : 0 < p) :
-    ∃ b < p, ((s.filter (fun i => i%p ≠ b)).card : ℝ) ≤ s.card * (1-1/(p:ℝ)) := by
-  have hp' : (0:ℝ) < p := by exact_mod_cast hp
-  obtain ⟨b,hb,hh⟩ := exists_le_card_fiber_of_nsmul_le_card_of_maps_to
-    (s := s) (t := range p) (f := fun i => i%p) (b := (s.card : ℝ)/p)
-    (fun i _ => mem_range.mpr (Nat.mod_lt _ hp)) (nonempty_range_iff.mpr hp.ne')
-    (by rw [card_range,nsmul_eq_mul]; field_simp; rfl)
-  refine ⟨b,mem_range.mp hb,?_⟩
-  have he := card_filter_add_card_filter_not (s := s) (fun i => i%p=b)
-  have he' : ((s.filter (fun i => i%p=b)).card : ℝ) +
-      ((s.filter (fun i => i%p≠b)).card : ℝ) = s.card := by exact_mod_cast he
-  linarith [show (s.card:ℝ)/p = s.card*(1/(p:ℝ)) by ring]
+/-! ### The largest prime factor -/
 
-lemma sieve (s P : Finset ℕ) (hp : ∀ p ∈ P, 0 < p) :
-    ∃ (b : ℕ → ℕ) (t : Finset ℕ), t ⊆ s ∧
-      (∀ i ∈ s, i ∉ t → ∃ p ∈ P, i ≡ b p [MOD p]) ∧
-      (t.card : ℝ) ≤ s.card * ∏ p ∈ P, (1-1/(p:ℝ)) := by
-  classical
-  induction P using Finset.induction_on generalizing s with
-  | empty => exact ⟨0,s,Subset.rfl,by simp,by simp⟩
-  | @insert p P hpn ih =>
-    obtain ⟨d,hd,hdc⟩ := sieve_one s p (hp p (mem_insert_self ..))
-    let t := s.filter fun i => i%p≠d
-    obtain ⟨b,v,hv,hcover,hbound⟩ := ih t (fun q hq => hp q (mem_insert_of_mem hq))
-    refine ⟨Function.update b p d,v,hv.trans (filter_subset ..),?_,?_⟩
-    · intro i hi hiv
-      by_cases hit : i ∈ t
-      · obtain ⟨q,hq,he⟩ := hcover i hit hiv
-        exact ⟨q,mem_insert_of_mem hq,by simpa [Function.update_of_ne (ne_of_mem_of_not_mem hq hpn)] using he⟩
-      · refine ⟨p,mem_insert_self ..,?_⟩
-        have he : i%p=d := by simpa [t,hi] using hit
-        simpa [Nat.ModEq, Nat.mod_eq_of_lt hd] using he
-    · rw [prod_insert hpn,← mul_assoc]
-      exact hbound.trans (mul_le_mul_of_nonneg_right hdc (prod_nonneg fun q hq => by
-        have hq' : (1:ℝ) ≤ q := by exact_mod_cast hp q (mem_insert_of_mem hq)
-        exact sub_nonneg.mpr ((div_le_one (by linarith : (0:ℝ)<q)).mpr hq')))
+theorem clo_lpf_mem (k : ℕ) (hk : 2 ≤ k) : largestPrimeFactor k ∈ k.primeFactors := by
+  have hne : k.primeFactors.Nonempty := Nat.nonempty_primeFactors.mpr (by omega)
+  obtain ⟨i, hi, he⟩ := Finset.exists_mem_eq_sup k.primeFactors hne id
+  have hg : largestPrimeFactor k = i := he
+  rw [hg]
+  exact hi
 
-lemma small_product {u : ℝ} (hu : 0 < u) :
-    ∃ y : ℕ, (∏ p ∈ y.primesBelow, (1-1/(p:ℝ))) < u := by
-  have hd := (not_summable_iff_tendsto_nat_atTop_of_nonneg
-    (f := Set.indicator {p : ℕ | p.Prime} (fun p => 1/(p:ℝ)))
-    (fun p => Set.indicator_nonneg (fun _ _ => by positivity) _)).mp not_summable_one_div_on_primes
-  obtain ⟨y,hy⟩ := ((Real.tendsto_exp_neg_atTop_nhds_zero.comp hd).eventually_lt_const hu).exists
-  refine ⟨y,lt_of_le_of_lt ?_ hy⟩
-  change _ ≤ exp (- ∑ i ∈ range y, Set.indicator {p : ℕ | p.Prime} (fun p => 1/(p:ℝ)) i)
-  have eq : (∑ i ∈ range y, Set.indicator {p : ℕ | p.Prime} (fun p => 1/(p:ℝ)) i) =
-      ∑ p ∈ y.primesBelow, 1/(p:ℝ) := by simp [Nat.primesBelow,sum_filter,Set.indicator]
-  rw [eq,← sum_neg_distrib, Real.exp_sum]
-  apply Finset.prod_le_prod
-  · intro p hp
-    have hp' : (1:ℝ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primesBelow hp).one_lt.le
-    exact sub_nonneg.mpr ((div_le_one (by linarith : (0:ℝ)<p)).mpr hp')
-  · intro p hp; linarith [Real.add_one_le_exp (-(1/(p:ℝ)))]
+theorem clo_lpf_prime (k : ℕ) (hk : 2 ≤ k) : (largestPrimeFactor k).Prime :=
+  Nat.prime_of_mem_primeFactors (clo_lpf_mem k hk)
 
-def remSet (L y x : ℕ) : Finset ℕ :=
-  (Icc 1 (L*x)).filter fun i => ∀ p ∈ x.primesLE, y ≤ p → ¬ p ∣ i
+theorem clo_lpf_dvd (k : ℕ) (hk : 2 ≤ k) : largestPrimeFactor k ∣ k :=
+  Nat.dvd_of_mem_primeFactors (clo_lpf_mem k hk)
 
-lemma rem_bound (L y x : ℕ) :
-    (remSet L y x).card ≤ ((L*x).smoothNumbersUpTo y).card + (L+1)*(L*x).primeCounting := by
-  let v := (range (L+1) ×ˢ (L*x).primesLE).image (fun ij : ℕ × ℕ => ij.1*ij.2)
-  have hsub : remSet L y x ⊆ (L*x).smoothNumbersUpTo y ∪ v := by
-    intro i hi
-    obtain ⟨hi',hf⟩ := mem_filter.mp hi
-    obtain ⟨hip,hib⟩ := mem_Icc.mp hi'
-    by_cases hs : i ∈ y.smoothNumbers
-    · exact mem_union_left _ (Nat.mem_smoothNumbersUpTo.mpr ⟨hib,hs⟩)
-    · simp only [Nat.mem_smoothNumbers',not_forall,not_lt,exists_prop] at hs
-      obtain ⟨p,hp,hpi,hyp⟩ := hs
-      have hxp : x < p := lt_of_not_ge fun hx => hf p (Nat.mem_primesLE.mpr ⟨hx,hp⟩) hyp hpi
-      obtain ⟨d,hd⟩ := hpi
-      have hdle : d ≤ L := by
-        by_contra! h
-        nlinarith [Nat.mul_le_mul (show x+1 ≤ p by omega) (show L+1 ≤ d by omega)]
-      refine mem_union_right _ (mem_image.mpr ⟨(d,p),mem_product.mpr ⟨mem_range.mpr (by omega),
-        Nat.mem_primesLE.mpr ⟨(Nat.le_of_dvd hip (hd ▸ dvd_mul_right p d)).trans hib,hp⟩⟩,?_⟩)
-      simpa [mul_comm] using hd.symm
-  calc
-    _ ≤ _ := card_le_card hsub
-    _ ≤ _ := card_union_le ..
-    _ ≤ _ := Nat.add_le_add_left (card_image_le (s := range (L+1) ×ˢ (L*x).primesLE) (f := fun ij => ij.1*ij.2)) _
-    _ = _ := by simp [card_product,Nat.primesLE_card_eq_primeCounting]
+theorem clo_le_lpf (k q : ℕ) (hq : q.Prime) (hd : q ∣ k) (hk : k ≠ 0) :
+    q ≤ largestPrimeFactor k := by
+  have hmem : q ∈ k.primeFactors := Nat.mem_primeFactors.mpr ⟨hq, hd, hk⟩
+  exact Finset.le_sup (f := id) hmem
 
-lemma log_small : Tendsto (fun x : ℕ => log (x:ℝ)/√(x:ℝ)) atTop (𝓝 0) := by
-  simpa [Real.sqrt_eq_rpow, Function.comp_def] using
-    (isLittleO_log_rpow_atTop (by norm_num : (0:ℝ)<1/2)).tendsto_div_nhds_zero.comp tendsto_natCast_atTop_atTop
+/-! ### The abstract walk: `F n` is the current prime, `K n` the cofactor of the partial sum -/
 
-lemma smooth_bound (L y : ℕ) :
-    ∀ᶠ x : ℕ in atTop, (((L*x).smoothNumbersUpTo y).card : ℝ)*log x ≤ x := by
-  let B := (2:ℝ)^y.primesBelow.card * √(L:ℝ)
-  have hlim := log_small.const_mul B
-  rw [mul_zero] at hlim
-  filter_upwards [hlim.eventually_lt_const (by norm_num : (0:ℝ)<1),eventually_ge_atTop 2] with x h hx
-  have hx' : (1:ℝ) < x := by exact_mod_cast hx
-  have hs := sqrt_pos.mpr (by linarith : (0:ℝ)<x)
-  have hh : B * log x ≤ √(x:ℝ) := by
-    change B*(log x/√(x:ℝ)) < 1 at h
-    rw [← mul_div_assoc, div_lt_iff₀ hs, one_mul] at h
-    exact h.le
-  have hcard := Nat.smoothNumbersUpTo_card_le (L*x) y
-  have hcard' : (((L*x).smoothNumbersUpTo y).card : ℝ) ≤ (2:ℝ)^y.primesBelow.card * (L*x).sqrt := by exact_mod_cast hcard
-  have hsr := Real.nat_sqrt_le_real_sqrt (a := L*x)
-  rw [Nat.cast_mul, Real.sqrt_mul (by positivity)] at hsr
-  have h1 := hcard'.trans (mul_le_mul_of_nonneg_left hsr (by positivity))
-  calc
-    _ ≤ _ := mul_le_mul_of_nonneg_right h1 (log_pos hx').le
-    _ = B*log x * √(x:ℝ) := by dsimp [B]; ring
-    _ ≤ _ := (mul_le_mul_of_nonneg_right hh hs.le).trans_eq (Real.mul_self_sqrt (by positivity))
+structure CloSys (F K : ℕ → ℕ) : Prop where
+  pr : ∀ n, 2 ≤ n → (F n).Prime
+  big : ∀ n, 2 ≤ n → n ≤ F n * K n
+  mono : ∀ n, 2 ≤ n → F n ≤ F (n + 1)
+  stay : ∀ n, 2 ≤ n → F (n + 1) = F n → K (n + 1) = K n + 1
+  jump : ∀ n, 2 ≤ n → F n < F (n + 1) → ∃ c, K n = F (n + 1) * c ∧ K (n + 1) = F n * c + 1
+  top : ∀ n, 2 ≤ n → ∀ q : ℕ, q.Prime → q ∣ K n → q ≤ F (n + 1)
 
-lemma pi_upper (L : ℕ) (hL : 1 ≤ L) :
-    ∀ᶠ x : ℕ in atTop, ((L*x).primeCounting : ℝ)*log x ≤ 4*L*x := by
-  have hL' : (1:ℝ) ≤ L := by exact_mod_cast hL
-  have ht := tendsto_natCast_atTop_atTop.const_mul_atTop (by linarith : (0:ℝ)<L)
-  filter_upwards [ht.eventually (Chebyshev.eventually_primeCounting_le (by norm_num : (0:ℝ)<1)),
-    eventually_ge_atTop 2] with x h hx
-  have hx' : (1:ℝ) < x := by exact_mod_cast hx
-  have hlarge : (x:ℝ) ≤ (L:ℝ)*x := by nlinarith
-  change (Nat.primeCounting ⌊(L:ℝ)*x⌋₊ : ℝ) ≤ _ at h
-  rw [← Nat.cast_mul, Nat.floor_natCast,Nat.cast_mul] at h
-  have hh := (le_div_iff₀ (Real.log_pos (hx'.trans_le hlarge))).mp h
-  have hl := Real.log_le_log (by linarith) hlarge
-  have h4 := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<4)
-  have hnn : (0:ℝ) ≤ (L:ℝ)*x := by positivity
-  calc
-    _ ≤ _ := mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg _)
-    _ ≤ _ := hh
-    _ ≤ _ := by nlinarith [mul_le_mul_of_nonneg_right (by linarith : log 4+1 ≤ 4) hnn]
+/-- the cofactor does not exceed any prime above the current prime -/
+def CloInv (F K : ℕ → ℕ) (n : ℕ) : Prop := ∀ Q : ℕ, Q.Prime → F n < Q → K n ≤ Q
 
-lemma pi_pool : ∀ᶠ x : ℕ in atTop, 2*x ≤ (x^2).primeCounting := by
-  have hlim := Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp tendsto_natCast_atTop_atTop
-  have hl2 := log_pos (by norm_num : (1:ℝ)<2)
-  filter_upwards [hlim.eventually_lt_const (by linarith : (0:ℝ)<log 2/10),
-    eventually_ge_atTop 2] with x h hx
-  have hx' : (1:ℝ) < x := by exact_mod_cast hx
-  change log (x:ℝ)/(x:ℝ) < _ at h
-  rw [div_lt_iff₀ (by linarith)] at h
-  have hpi := Chebyshev.pi_ge (x^2)
-  push_cast at hpi
-  rw [Real.log_pow] at hpi
-  have hlogx := log_pos hx'
-  have hpi' := (div_le_iff₀ (by positivity : (0:ℝ)< (2:ℕ)*log (x:ℝ))).mp hpi
-  have hlog : log ((x:ℝ)^2+1) ≤ 4*log x := by
-    have he := Real.log_pow (x:ℝ) 4; norm_num only [Nat.cast_ofNat] at he
-    rw [← he]; apply log_le_log (by positivity)
-    have hx2 : (2:ℝ) ≤ x := by exact_mod_cast hx
-    have hxx : (2:ℝ) ≤ (x:ℝ)^2 := by nlinarith
-    nlinarith [mul_self_le_mul_self (by norm_num : (0:ℝ) ≤ 2) hxx, mul_nonneg (sub_nonneg.mpr hxx) (sq_nonneg (x:ℝ))]
-  have hp : (2*x:ℝ) ≤ (x^2).primeCounting := by
-    by_contra! hbad
-    have hbig := mul_lt_mul_of_pos_right hbad (show 0<2*log (x:ℝ) by positivity)
-    push_cast at hpi'
-    nlinarith [mul_le_mul_of_nonneg_right h.le (by linarith : (0:ℝ) ≤ x),
-      mul_le_mul_of_nonneg_right (by linarith : (1:ℝ) ≤ x) (by positivity : (0:ℝ) ≤ (x:ℝ)*log 2)]
-  exact_mod_cast hp
+/-- the cofactor exceeds every prime below the current prime -/
+def CloLow (F K : ℕ → ℕ) (n : ℕ) : Prop := ∀ p : ℕ, p.Prime → p < F n → p + 1 ≤ K n
 
-lemma leftover (L : ℕ) (hL : 1 ≤ L) : ∀ᶠ x : ℕ in atTop,
-    ∃ (b : ℕ → ℕ) (t : Finset ℕ), (t.card : ℝ) * log x ≤ x ∧
-      ∀ i ∈ Icc 1 (L*x), i ∉ t → ∃ p ∈ x.primesLE, i ≡ b p [MOD p] := by
-  classical
-  let B : ℝ := 1 + (L+1 : ℝ)*(4*L)
-  have hB : 0 < B := by dsimp [B]; positivity
-  obtain ⟨y,hy⟩ := small_product (one_div_pos.mpr hB)
-  filter_upwards [eventually_ge_atTop y, eventually_ge_atTop 2, smooth_bound L y,pi_upper L hL]
-    with x hxy hx hsm hpi
-  obtain ⟨b,t,ht,hcover,hsize⟩ := sieve (remSet L y x) y.primesBelow
-    (fun _ hp => (Nat.prime_of_mem_primesBelow hp).pos)
-  refine ⟨fun p => if p < y then b p else 0,t,?_,?_⟩
-  · have hl := log_pos (show (1:ℝ)<x by exact_mod_cast hx)
-    have hm := rem_bound L y x
-    have hm' : ((remSet L y x).card : ℝ) ≤ ((L*x).smoothNumbersUpTo y).card +
-      (L+1:ℝ)*((L*x).primeCounting:ℝ) := by exact_mod_cast hm
-    have H : ((remSet L y x).card : ℝ)*log x ≤ B*x := by
-      have h := mul_le_mul_of_nonneg_right hm' hl.le
-      dsimp [B]
-      nlinarith [mul_le_mul_of_nonneg_left hpi (show (0:ℝ) ≤ L+1 by positivity)]
-    have he := hsize.trans (mul_le_mul_of_nonneg_left hy.le (Nat.cast_nonneg _))
-    have he' : (t.card : ℝ) ≤ (remSet L y x).card/B := by simpa [div_eq_mul_inv] using he
-    have hh := mul_le_mul_of_nonneg_right ((le_div_iff₀ hB).mp he') hl.le
-    apply le_of_mul_le_mul_right (a := B) _ hB
-    linarith
-  · intro i hi hit
-    by_cases hm : i ∈ remSet L y x
-    · obtain ⟨p,hp,hh⟩ := hcover i hm hit
-      have hpy := Nat.lt_of_mem_primesBelow hp
-      exact ⟨p,Nat.mem_primesLE.mpr ⟨by omega,Nat.prime_of_mem_primesBelow hp⟩,by simpa [hpy] using hh⟩
-    · simp only [remSet,mem_filter,hi,true_and,not_forall,not_not] at hm
-      obtain ⟨p,hp,hyp,hpi⟩ := hm
-      exact ⟨p,hp,by simpa [Nat.not_lt.mpr hyp] using Nat.modEq_zero_iff_dvd.mpr hpi⟩
-
-lemma fill (L x : ℕ) (hx : 2 ≤ x) (hpool : 2*x ≤ (x^2).primeCounting)
-    (b : ℕ → ℕ) (t : Finset ℕ) (ht : t.card ≤ x)
-    (hc : ∀ i ∈ Icc 1 (L*x), i ∉ t → ∃ p ∈ x.primesLE, i ≡ b p [MOD p]) :
-    ∃ (P : Finset ℕ) (v : ℕ → ℕ), (∀ p ∈ P, p.Prime ∧ p ≤ x^2) ∧
-      (∏ p ∈ P, p) ≤ primorial x * (x^2)^t.card ∧
-      ∀ i ∈ Icc 1 (L*x), ∃ p ∈ P, i ≡ v p [MOD p] := by
-  classical
-  let f (i : t) := Nat.nth Nat.Prime (x+(Fintype.equivFin t i).val)
-  have inj : Function.Injective f := by
-    intro i j h
-    apply (Fintype.equivFin t).injective
-    apply Fin.ext
-    have hh := (Nat.nth_strictMono Nat.infinite_setOfPred_prime).injective h
+theorem clo_K_pos {F K : ℕ → ℕ} (h : CloSys F K) (n : ℕ) (hn : 2 ≤ n) : 1 ≤ K n := by
+  have hb := h.big n hn
+  rcases Nat.eq_zero_or_pos (K n) with h0 | h0
+  · rw [h0, Nat.mul_zero] at hb
     omega
-  have hlarge (i : t) : x < f i := by
-    have := Nat.add_two_le_nth_prime (x+(Fintype.equivFin t i).val)
-    dsimp [f]; omega
-  have hsmall (i : t) : f i ≤ x^2 := by
-    have hi := (Fintype.equivFin t i).isLt
-    have he : Fintype.card t = t.card := Fintype.card_coe _
-    have h := Nat.nth_lt_of_lt_count (p := Nat.Prime) (n := x^2+1) (k := x+(Fintype.equivFin t i).val)
-      (by change x+_ < (x^2).primeCounting; omega)
-    exact Nat.le_of_lt_succ h
-  let S := (univ : Finset t).image f
-  let v (p : ℕ) := if h : ∃ i : t, f i = p then h.choose.val else b p
-  refine ⟨x.primesLE ∪ S,v,?_,?_,?_⟩
-  · intro p hp
-    rcases mem_union.mp hp with hp | hp
-    · exact ⟨Nat.prime_of_mem_primesLE hp,(Nat.le_of_mem_primesLE hp).trans (by nlinarith)⟩
-    · obtain ⟨i,_,rfl⟩ := mem_image.mp hp
-      exact ⟨Nat.prime_nth_prime _,hsmall _⟩
-  · have hd : Disjoint x.primesLE S := by
-      apply disjoint_left.mpr
-      intro p hp h
-      obtain ⟨i,_,rfl⟩ := mem_image.mp h
-      exact (hlarge i).not_ge (Nat.le_of_mem_primesLE hp)
-    rw [prod_union hd,← primorial_eq_prod_primesLE]
-    apply Nat.mul_le_mul_left
-    change (∏ p ∈ univ.image f, p) ≤ _
-    rw [prod_image (fun i _ j _ h => inj h)]
-    calc
-      _ ≤ ∏ _i : t, x^2 := Finset.prod_le_prod (by intros; omega) (fun i _ => hsmall i)
-      _ = _ := by simp
-  · intro i hi
-    by_cases hit : i ∈ t
-    · let j : t := ⟨i,hit⟩
-      have he : ∃ k : t, f k=f j := ⟨j,rfl⟩
-      refine ⟨f j,mem_union_right _ (mem_image.mpr ⟨j,mem_univ _,rfl⟩),?_⟩
-      rw [show v (f j) = i by simp only [v,dif_pos he]; rw [inj he.choose_spec]]
-    · obtain ⟨p,hp,hh⟩ := hc i hi hit
-      have he : ¬ ∃ k : t, f k=p := by
-        rintro ⟨k,rfl⟩; exact (hlarge k).not_ge (Nat.le_of_mem_primesLE hp)
-      exact ⟨p,mem_union_left _ hp,by unfold v; rw [dif_neg he]; exact hh⟩
+  · exact h0
 
-lemma make_gap (L x : ℕ) (hx : 8 ≤ x) (hL : L ≤ x)
-    (P : Finset ℕ) (v : ℕ → ℕ) (hP : ∀ p ∈ P, p.Prime ∧ p ≤ x^2)
-    (hQ : log ((∏ p ∈ P, p : ℕ) : ℝ) ≤ 5*x)
-    (hc : ∀ i ∈ Icc 1 (L*x), ∃ p ∈ P, i ≡ v p [MOD p]) :
-    ∃ T : ℕ, x^2+L*x < T ∧ log (2*T:ℝ) ≤ 8*x ∧
-      ∀ i ∈ Icc 1 (L*x), ¬ (T-i).Prime := by
-  let Q := ∏ p ∈ P, p
-  have hp0 (p) (hp : p ∈ P) : p ≠ 0 := (hP p hp).1.ne_zero
-  have pp : Set.Pairwise (P : Set ℕ) (fun p q => Nat.Coprime p q) := by
-    intro p hp q hq hn
-    exact (Nat.coprime_primes (hP p hp).1 (hP q hq).1).mpr hn
-  let c := Nat.chineseRemainderOfFinset v id P hp0 pp
-  have hcr : c.val < Q := Nat.chineseRemainderOfFinset_lt_prod v id hp0 pp
-  have hQpos : 0 < Q := prod_pos fun p hp => (hP p hp).1.pos
-  let T := (x^2+L*x+1)*Q+c.val
-  have hb : x^2+L*x < T := by
-    dsimp [T]; nlinarith [Nat.mul_le_mul_left (x^2+L*x+1) (show 1 ≤ Q by omega)]
-  refine ⟨T,hb,?_,?_⟩
-  · have hT : 2*T ≤ (8*x^2)*Q := by
-      dsimp [T]
-      nlinarith [Nat.mul_le_mul_right Q (Nat.mul_le_mul_right x hL),
-        Nat.mul_le_mul_right Q (show 2 ≤ x^2 by nlinarith)]
-    have hR : (2*T:ℝ) ≤ (8*(x:ℝ)^2)*(Q:ℝ) := by exact_mod_cast hT
-    have hlog := log_le_log (by positivity : (0:ℝ) < 2*T) hR
-    have hxp : (0:ℝ) < x := by exact_mod_cast (show 0<x by omega)
-    rw [log_mul (x := 8*(x:ℝ)^2) (by positivity) (by positivity),
-      log_mul (x := (8:ℝ)) (by norm_num) (by positivity),log_pow] at hlog
-    have h8 := log_le_sub_one_of_pos (by norm_num : (0:ℝ)<8)
-    have hxx := log_le_sub_one_of_pos (show (0:ℝ)<x by exact_mod_cast (show 0<x by omega))
-    change log (Q:ℝ) ≤ 5*x at hQ
-    have hx' : (8:ℝ) ≤ x := by exact_mod_cast hx
-    push_cast at hlog
-    linarith
-  · intro i hi hprime
-    obtain ⟨p,hp,hpi⟩ := hc i hi
-    have hd : p ∣ Q := dvd_prod_of_mem id hp
-    have hTc : T ≡ c.val [MOD p] :=
-      Nat.add_modEq_right_iff.mpr (dvd_mul_of_dvd_right hd _)
-    have he := hpi.trans ((c.property p hp).symm.trans hTc.symm)
-    have hi' := (mem_Icc.mp hi).2
-    have hdiv := (Nat.modEq_iff_dvd' (by omega : i ≤ T)).mp he
-    have hpp := (hP p hp).1
-    have hps := (hP p hp).2
-    exact ((Nat.prime_dvd_prime_iff_eq hpp hprime).mp hdiv).not_lt (by omega)
+theorem clo_jump_reg {F K : ℕ → ℕ} (h : CloSys F K) (n : ℕ) (hn : 2 ≤ n) (hI : CloInv F K n)
+    (hj : F n < F (n + 1)) : K n = F (n + 1) ∧ K (n + 1) = F n + 1 := by
+  obtain ⟨c, hc1, hc2⟩ := h.jump n hn hj
+  have hp := h.pr (n + 1) (by omega)
+  have hle : K n ≤ F (n + 1) := hI (F (n + 1)) hp hj
+  have hpos := clo_K_pos h n hn
+  have hFpos : 0 < F (n + 1) := hp.pos
+  have hc : c = 1 := by
+    rcases Nat.lt_trichotomy c 1 with hlt | heq | hgt
+    · have hc0 : c = 0 := by omega
+      rw [hc0, Nat.mul_zero] at hc1
+      omega
+    · exact heq
+    · have hm : F (n + 1) * 2 ≤ F (n + 1) * c := Nat.mul_le_mul_left _ hgt
+      omega
+  rw [hc, Nat.mul_one] at hc1 hc2
+  exact ⟨hc1, hc2⟩
 
-lemma long_gaps (L : ℕ) (hL : 1 ≤ L) : ∀ᶠ x : ℕ in atTop, ∃ T : ℕ,
-    x^2+L*x < T ∧ log (2*T:ℝ) ≤ 8*x ∧ ∀ i ∈ Icc 1 (L*x), ¬ (T-i).Prime := by
-  filter_upwards [leftover L hL,pi_pool,eventually_ge_atTop L,eventually_ge_atTop 8] with x h hpool hxL hx
-  obtain ⟨b,t,ht,hc⟩ := h
-  have hx' : (8:ℝ) ≤ x := by exact_mod_cast hx
-  have hl : 1 ≤ log (x:ℝ) := (Real.le_log_iff_exp_le (by linarith)).mpr (by linarith [Real.exp_one_lt_three])
-  have hcard : t.card ≤ x := by
-    exact_mod_cast (show (t.card:ℝ) ≤ x by nlinarith [mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg t.card)])
-  obtain ⟨P,v,hP,hQ,hcov⟩ := fill L x (by omega) hpool b t hcard hc
-  apply make_gap L x hx hxL P v hP _ hcov
-  have hpp : 0 < ∏ p ∈ P, p := prod_pos fun p hp => (hP p hp).1.pos
-  have hb := hQ.trans (Nat.mul_le_mul_right _ (primorial_le_four_pow x))
-  have hh := log_le_log (by exact_mod_cast hpp : (0:ℝ) < ((∏ p ∈ P, p : ℕ):ℝ))
-    (by exact_mod_cast hb : ((∏ p ∈ P, p : ℕ):ℝ) ≤ (4:ℝ)^x * ((x:ℝ)^2)^t.card)
-  rw [log_mul (by positivity) (by positivity),log_pow,log_pow,log_pow] at hh
-  have h4 := log_le_sub_one_of_pos (by norm_num : (0:ℝ)<4)
-  norm_num only [Nat.cast_ofNat] at hh
-  nlinarith [mul_le_mul_of_nonneg_left h4 (Nat.cast_nonneg (α := ℝ) x)]
+theorem clo_inv_step {F K : ℕ → ℕ} (h : CloSys F K) (n : ℕ) (hn : 2 ≤ n) (hI : CloInv F K n) :
+    CloInv F K (n + 1) := by
+  intro Q hQ hlt
+  rcases Nat.lt_or_ge (F n) (F (n + 1)) with hj | hs
+  · obtain ⟨_, h2⟩ := clo_jump_reg h n hn hI hj
+    omega
+  · have he : F (n + 1) = F n := Nat.le_antisymm hs (h.mono n hn)
+    have hk := h.stay n hn he
+    have h1 : K n ≤ Q := hI Q hQ (by omega)
+    have h2 : K n ≠ Q := by
+      intro heq
+      have h3 := h.top n hn Q hQ (Dvd.intro 1 (by omega))
+      omega
+    omega
 
-lemma prime_F (n : ℕ) : (f 2 n).Prime := by
-  have h (j : ℕ) : 1 < (termAndSum 2 j).2 := by
+theorem clo_inv_all {F K : ℕ → ℕ} (h : CloSys F K) (n₁ : ℕ) (hn : 2 ≤ n₁) (hI : CloInv F K n₁) :
+    ∀ n, n₁ ≤ n → CloInv F K n := by
+  intro n hn'
+  induction n, hn' using Nat.le_induction with
+  | base => exact hI
+  | succ n hmn ih => exact clo_inv_step h n (by omega) ih
+
+theorem clo_reg_step {F K : ℕ → ℕ} (h : CloSys F K) (n : ℕ) (hn : 2 ≤ n) (hI : CloInv F K n) :
+    F (n + 1) + K (n + 1) = F n + K n + 1 := by
+  rcases Nat.lt_or_ge (F n) (F (n + 1)) with hj | hs
+  · obtain ⟨h1, h2⟩ := clo_jump_reg h n hn hI hj
+    omega
+  · have he : F (n + 1) = F n := Nat.le_antisymm hs (h.mono n hn)
+    have hk := h.stay n hn he
+    omega
+
+theorem clo_low_jump {F K : ℕ → ℕ} (h : CloSys F K) (n : ℕ) (hn : 2 ≤ n) (hI : CloInv F K n)
+    (hj : F n < F (n + 1)) : CloLow F K (n + 1) := by
+  intro p hp hlt
+  obtain ⟨h1, h2⟩ := clo_jump_reg h n hn hI hj
+  rcases Nat.lt_or_ge (F n) p with hgt | hle
+  · have h3 := hI p hp hgt
+    omega
+  · omega
+
+theorem clo_low_step {F K : ℕ → ℕ} (h : CloSys F K) (n : ℕ) (hn : 2 ≤ n) (hI : CloInv F K n)
+    (hL : CloLow F K n) : CloLow F K (n + 1) := by
+  rcases Nat.lt_or_ge (F n) (F (n + 1)) with hj | hs
+  · exact clo_low_jump h n hn hI hj
+  · intro p hp hlt
+    have he : F (n + 1) = F n := Nat.le_antisymm hs (h.mono n hn)
+    have hk := h.stay n hn he
+    have h3 := hL p hp (by omega)
+    omega
+
+/-- the cofactor eventually drops below the next prime -/
+theorem clo_exists_inv {F K : ℕ → ℕ} (h : CloSys F K) : ∃ n, 2 ≤ n ∧ CloInv F K n := by
+  classical
+  by_contra hcon
+  have hno : ∀ n, 2 ≤ n → ∃ Q : ℕ, Q.Prime ∧ F n < Q ∧ Q < K n := by
+    intro n hn
+    by_contra hc
+    apply hcon
+    refine ⟨n, hn, ?_⟩
+    intro Q hQ hlt
+    by_contra hk
+    exact hc ⟨Q, hQ, hlt, by omega⟩
+  have hstep : ∀ n, 2 ≤ n → K (n + 1) ≤ K n + 1 := by
+    intro n hn
+    rcases Nat.lt_or_ge (F n) (F (n + 1)) with hj | hs
+    · obtain ⟨c, hc1, hc2⟩ := h.jump n hn hj
+      have hm : F n * c ≤ F (n + 1) * c := Nat.mul_le_mul_right c (Nat.le_of_lt hj)
+      omega
+    · have he : F (n + 1) = F n := Nat.le_antisymm hs (h.mono n hn)
+      have hk := h.stay n hn he
+      omega
+  obtain ⟨R, hRge, hR⟩ := Nat.exists_infinite_primes (K 2 + 1)
+  have hex : ∃ T, 2 ≤ T ∧ R ≤ K T := by
+    refine ⟨R * R + 2, by omega, ?_⟩
+    obtain ⟨Q, hQ, h1, h2⟩ := hno (R * R + 2) (by omega)
+    have hb := h.big (R * R + 2) (by omega)
+    by_contra hlt
+    have hm : F (R * R + 2) * K (R * R + 2) ≤ R * R := Nat.mul_le_mul (by omega) (by omega)
+    omega
+  obtain ⟨T, hT, hmin⟩ : ∃ T, (2 ≤ T ∧ R ≤ K T) ∧ ∀ m, m < T → ¬ (2 ≤ m ∧ R ≤ K m) :=
+    ⟨Nat.find hex, Nat.find_spec hex, fun m hm => Nat.find_min hex hm⟩
+  have hT3 : 3 ≤ T := by
+    rcases Nat.lt_or_ge T 3 with hlt | hge
+    · have hT2 : T = 2 := by omega
+      rw [hT2] at hT
+      omega
+    · exact hge
+  have hprev : K (T - 1) < R := by
+    have hm := hmin (T - 1) (by omega)
+    by_contra hc
+    exact hm ⟨by omega, by omega⟩
+  have hs := hstep (T - 1) (by omega)
+  have hTT : T - 1 + 1 = T := by omega
+  rw [hTT] at hs
+  have hKT : K T = R := by omega
+  obtain ⟨Q, hQ, h1, h2⟩ := hno T hT.1
+  have hRle : R ≤ F (T + 1) := h.top T hT.1 R hR (Dvd.intro 1 (by omega))
+  have hj : F T < F (T + 1) := by omega
+  obtain ⟨c, hc1, hc2⟩ := h.jump T hT.1 hj
+  have hc : c ≤ 1 := by
+    by_contra hc
+    have hm : F (T + 1) * 2 ≤ F (T + 1) * c := Nat.mul_le_mul_left _ (by omega)
+    omega
+  have hc3 : F T * c ≤ F T * 1 := Nat.mul_le_mul_left _ hc
+  apply hcon
+  refine ⟨T + 1, by omega, ?_⟩
+  intro Q' hQ' hlt
+  omega
+
+/-- inside the regime the prime changes again -/
+theorem clo_exists_jump {F K : ℕ → ℕ} (h : CloSys F K) (n₁ : ℕ) (hn : 2 ≤ n₁)
+    (hI : CloInv F K n₁) : ∃ n, n₁ ≤ n ∧ F n < F (n + 1) := by
+  by_contra hcon
+  have hst : ∀ j, F (n₁ + j) = F n₁ ∧ K (n₁ + j) = K n₁ + j := by
+    intro j
     induction j with
-    | zero => decide
-    | succ j ih => simp only [termAndSum]; omega
-  unfold f
-  generalize n - 1 = t
-  cases t with
-  | zero => decide
-  | succ j =>
-    obtain ⟨p,hp,he⟩ := Finset.sup_mem_of_nonempty (f := id) (Nat.nonempty_primeFactors.mpr (h j))
-    change ((termAndSum 2 j).2.primeFactors.sup id).Prime
-    rw [← he]
-    exact Nat.prime_of_mem_primeFactors hp
+    | zero => exact ⟨rfl, rfl⟩
+    | succ j ih =>
+      obtain ⟨i1, i2⟩ := ih
+      have hnj : ¬ F (n₁ + j) < F (n₁ + j + 1) := fun hlt => hcon ⟨n₁ + j, by omega, hlt⟩
+      have he : F (n₁ + j + 1) = F (n₁ + j) :=
+        Nat.le_antisymm (by omega) (h.mono (n₁ + j) (by omega))
+      have hk := h.stay (n₁ + j) (by omega) he
+      refine ⟨?_, ?_⟩
+      · show F (n₁ + j + 1) = F n₁
+        omega
+      · show K (n₁ + j + 1) = K n₁ + (j + 1)
+        omega
+  obtain ⟨Q, hQge, hQ⟩ := Nat.exists_infinite_primes (F n₁ + 1)
+  obtain ⟨i1, i2⟩ := hst Q
+  have h3 := clo_inv_all h n₁ hn hI (n₁ + Q) (by omega) Q hQ (by omega)
+  have h4 := clo_K_pos h n₁ hn
+  omega
 
-end OMAproof
-open OMAproof OMA.S_oeis_a083370 Filter Real Finset
+theorem clo_exists_good {F K : ℕ → ℕ} (h : CloSys F K) :
+    ∃ n₂, 2 ≤ n₂ ∧ CloInv F K n₂ ∧ CloLow F K n₂ := by
+  obtain ⟨n₁, hn₁, hI⟩ := clo_exists_inv h
+  obtain ⟨n, hn, hj⟩ := clo_exists_jump h n₁ hn₁ hI
+  have hIn := clo_inv_all h n₁ hn₁ hI n hn
+  exact ⟨n + 1, by omega, clo_inv_step h n (by omega) hIn, clo_low_jump h n (by omega) hIn hj⟩
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a083370.main) := by
-  intro H
-  obtain ⟨C,hC,he⟩ := (H 2 (by decide)).1.exists_pos
-  obtain ⟨N,hN⟩ := eventually_atTop.mp he.bound
-  obtain ⟨K,hK⟩ := exists_nat_gt (8*C+2)
-  have hK0 : 0<K := by exact_mod_cast (show (0:ℝ)<K by linarith)
-  obtain ⟨x,hx,hN',T,hT,hl,hgap⟩ := ((eventually_ge_atTop 8).and
-    ((eventually_ge_atTop N).and (long_gaps (2*K) (by omega)))).exists
-  let m := T-K*x
-  have hml : m+K*x=T := Nat.sub_add_cancel (by nlinarith)
-  have hmx : x ≤ m := by nlinarith
-  have hbig := hN (2*m) (by omega)
-  have hn : (1:ℝ) ≤ 2*m := by exact_mod_cast (show 1≤2*m by omega)
-  change ‖(f 2 (2*m) : ℝ) - ((2*m : ℕ) : ℝ)/2‖ ≤ C * ‖log ((2*m : ℕ) : ℝ)‖ at hbig
-  push_cast at hbig
-  rw [Real.norm_eq_abs, Real.norm_eq_abs,abs_of_nonneg (log_nonneg hn),abs_le] at hbig
-  have hlog := Real.log_le_log (by linarith : (0:ℝ)<2*m)
-    (by exact_mod_cast (show 2*m≤2*T by omega) : (2*m:ℝ)≤2*T)
-  have hh := mul_le_mul_of_nonneg_left (hlog.trans hl) hC.le
-  have hx' : (8:ℝ) ≤ x := by exact_mod_cast hx
-  have hrad := mul_lt_mul_of_pos_right hK (by linarith : (0:ℝ)<x)
-  have hlo : m < f 2 (2*m) + K*x := by
-    exact_mod_cast (show (m:ℝ)<(f 2 (2*m):ℝ)+K*x by linarith)
-  have hhi : f 2 (2*m) < m+K*x := by
-    exact_mod_cast (show (f 2 (2*m) : ℝ) < (m : ℝ) + K*x by linarith)
-  have hj := hgap (T - f 2 (2*m)) (mem_Icc.mpr ⟨by omega,by rw [(show 2*K*x = K*x+K*x by ring)]; omega⟩)
-  rw [Nat.sub_sub_self (by omega)] at hj
-  exact hj (prime_F _)
+theorem clo_good_all {F K : ℕ → ℕ} (h : CloSys F K) (n₂ : ℕ) (hn : 2 ≤ n₂)
+    (hI : CloInv F K n₂) (hL : CloLow F K n₂) :
+    ∀ n, n₂ ≤ n → CloInv F K n ∧ CloLow F K n ∧ F n + K n + n₂ = n + (F n₂ + K n₂) := by
+  intro n hn'
+  induction n, hn' using Nat.le_induction with
+  | base => exact ⟨hI, hL, by omega⟩
+  | succ n hmn ih =>
+    obtain ⟨i1, i2, i3⟩ := ih
+    have h1 := clo_reg_step h n (by omega) i1
+    exact ⟨clo_inv_step h n (by omega) i1, clo_low_step h n (by omega) i1 i2, by omega⟩
+
+/-- the criterion for `F (2 * q) = q` in the regime -/
+theorem clo_crit {F K : ℕ → ℕ} (h : CloSys F K) (n₂ : ℕ) (hn : 2 ≤ n₂)
+    (hI : CloInv F K n₂) (hL : CloLow F K n₂) (q : ℕ) (hq : q.Prime) (hq2 : n₂ ≤ 2 * q)
+    (h1 : ∀ p : ℕ, p.Prime → p < q → p + n₂ < q + (F n₂ + K n₂))
+    (h2 : ∀ r : ℕ, r.Prime → q < r → q + (F n₂ + K n₂) ≤ r + n₂) : F (2 * q) = q := by
+  obtain ⟨i1, i2, i3⟩ := clo_good_all h n₂ hn hI hL (2 * q) hq2
+  have hp := h.pr (2 * q) (by omega)
+  rcases Nat.lt_trichotomy (F (2 * q)) q with hlt | heq | hgt
+  · have a := i1 q hq hlt
+    have b := h1 _ hp hlt
+    omega
+  · exact heq
+  · have a := i2 q hq hgt
+    have b := h2 _ hp hgt
+    omega
+
+/-! ### Long prime gaps -/
+
+theorem clo_comp (M j : ℕ) (h2 : 2 ≤ j) (hj : j ≤ M) : ¬ (M.factorial + j).Prime := by
+  intro hp
+  have hd : j ∣ M.factorial + j :=
+    Nat.dvd_add (Nat.dvd_factorial (by omega) hj) (Nat.dvd_refl j)
+  have hpos := Nat.factorial_pos M
+  rcases hp.eq_one_or_self_of_dvd j hd with h1 | h1
+  · omega
+  · omega
+
+theorem clo_gap_up (m B : ℕ) :
+    ∃ q : ℕ, q.Prime ∧ B < q ∧ ∀ p : ℕ, p.Prime → p < q → p + m ≤ q := by
+  classical
+  have hex : ∃ x, (m + B).factorial + 2 ≤ x ∧ x.Prime := Nat.exists_infinite_primes _
+  obtain ⟨q, ⟨hq1, hq2⟩, hmin⟩ : ∃ q, ((m + B).factorial + 2 ≤ q ∧ q.Prime) ∧
+      ∀ x, x < q → ¬ ((m + B).factorial + 2 ≤ x ∧ x.Prime) :=
+    ⟨Nat.find hex, Nat.find_spec hex, fun x hx => Nat.find_min hex hx⟩
+  have hfp := Nat.factorial_pos (m + B)
+  have hbig : (m + B).factorial + (m + B) < q := by
+    by_contra hc
+    have he : (m + B).factorial + (q - (m + B).factorial) = q := by omega
+    have hnp := clo_comp (m + B) (q - (m + B).factorial) (by omega) (by omega)
+    rw [he] at hnp
+    exact hnp hq2
+  refine ⟨q, hq2, by omega, ?_⟩
+  intro p hp hlt
+  have hm := hmin p hlt
+  have hp2 : p < (m + B).factorial + 2 := by
+    by_contra hc
+    exact hm ⟨by omega, hp⟩
+  omega
+
+theorem clo_gap_down (m B : ℕ) :
+    ∃ q : ℕ, q.Prime ∧ B < q ∧ ∀ r : ℕ, r.Prime → q < r → q + m ≤ r := by
+  obtain ⟨P, hPge, hP⟩ := Nat.exists_infinite_primes (B + 1)
+  have hfp := Nat.factorial_pos (m + P)
+  have hPle : P ≤ (m + P).factorial + 1 := by
+    have hsl := Nat.self_le_factorial (m + P)
+    omega
+  have hq : (Nat.findGreatest Nat.Prime ((m + P).factorial + 1)).Prime :=
+    Nat.findGreatest_spec hPle hP
+  have hqP : P ≤ Nat.findGreatest Nat.Prime ((m + P).factorial + 1) :=
+    Nat.le_findGreatest hPle hP
+  have hqle : Nat.findGreatest Nat.Prime ((m + P).factorial + 1) ≤ (m + P).factorial + 1 :=
+    Nat.findGreatest_le _
+  refine ⟨_, hq, by omega, ?_⟩
+  intro r hr hlt
+  have h1 : (m + P).factorial + 1 < r := by
+    by_contra hc
+    exact Nat.findGreatest_is_greatest hlt (by omega) hr
+  have h2 : (m + P).factorial + (m + P) < r := by
+    by_contra hc
+    have he : (m + P).factorial + (r - (m + P).factorial) = r := by omega
+    have hnp := clo_comp (m + P) (r - (m + P).factorial) (by omega) (by omega)
+    rw [he] at hnp
+    exact hnp hr
+  omega
+
+/-- the second conjunct for the abstract walk -/
+theorem clo_infinite {F K : ℕ → ℕ} (h : CloSys F K) :
+    {p : ℕ | p.Prime ∧ F (2 * p) = p}.Infinite := by
+  obtain ⟨n₂, hn, hI, hL⟩ := clo_exists_good h
+  apply Set.infinite_of_not_bddAbove
+  rintro ⟨B, hB⟩
+  rcases Nat.lt_or_ge n₂ (F n₂ + K n₂) with hd | hd
+  · obtain ⟨q, hq, hBq, hgap⟩ := clo_gap_down (F n₂ + K n₂) (B + n₂)
+    have hmem : q ∈ {p : ℕ | p.Prime ∧ F (2 * p) = p} := by
+      refine ⟨hq, clo_crit h n₂ hn hI hL q hq (by omega) ?_ ?_⟩
+      · intro p hp hlt
+        omega
+      · intro r hr hlt
+        have h3 := hgap r hr hlt
+        omega
+    have h4 := hB hmem
+    omega
+  · obtain ⟨q, hq, hBq, hgap⟩ := clo_gap_up (n₂ + 1) (B + n₂)
+    have hmem : q ∈ {p : ℕ | p.Prime ∧ F (2 * p) = p} := by
+      refine ⟨hq, clo_crit h n₂ hn hI hL q hq (by omega) ?_ ?_⟩
+      · intro p hp hlt
+        have h3 := hgap p hp hlt
+        omega
+      · intro r hr hlt
+        omega
+    have h4 := hB hmem
+    omega
+
+/-! ### A sequence driven by a largest-prime-factor function is such a walk -/
+
+theorem clo_sys_gen (g F S : ℕ → ℕ)
+    (hgp : ∀ k, 2 ≤ k → (g k).Prime)
+    (hgd : ∀ k, 2 ≤ k → g k ∣ k)
+    (hgm : ∀ k q : ℕ, q.Prime → q ∣ k → k ≠ 0 → q ≤ g k)
+    (hS1 : 2 ≤ S 1)
+    (hF : ∀ n, 1 ≤ n → F (n + 1) = g (S n))
+    (hS : ∀ n, 1 ≤ n → S (n + 1) = S n + F (n + 1)) :
+    CloSys F (fun n => S n / F n) := by
+  have hSge : ∀ n, 1 ≤ n → n + 1 ≤ S n := by
+    intro n hn
+    induction n, hn using Nat.le_induction with
+    | base => omega
+    | succ n hmn ih =>
+      rw [hS n hmn, hF n hmn]
+      have h2 := (hgp (S n) (by omega)).two_le
+      omega
+  have hS2 : ∀ n, 1 ≤ n → 2 ≤ S n := by
+    intro n hn
+    have h1 := hSge n hn
+    omega
+  have hpr : ∀ n, 2 ≤ n → (F n).Prime := by
+    intro n hn
+    obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 := ⟨n - 1, by omega⟩
+    rw [hF j (by omega)]
+    exact hgp _ (hS2 j (by omega))
+  have hdvd : ∀ n, 2 ≤ n → F n ∣ S n := by
+    intro n hn
+    obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 := ⟨n - 1, by omega⟩
+    have h1 : F (j + 1) ∣ S j := by
+      rw [hF j (by omega)]
+      exact hgd _ (hS2 j (by omega))
+    rw [hS j (by omega)]
+    exact Nat.dvd_add h1 (Nat.dvd_refl _)
+  have hfac : ∀ n, 2 ≤ n → S n = F n * (S n / F n) := by
+    intro n hn
+    exact (Nat.mul_div_cancel' (hdvd n hn)).symm
+  have hnext : ∀ n, 2 ≤ n → F (n + 1) = g (S n) := fun n hn => hF n (by omega)
+  have hSne : ∀ n, 2 ≤ n → S n ≠ 0 := by
+    intro n hn
+    have h1 := hS2 n (by omega)
+    omega
+  refine ⟨hpr, ?_, ?_, ?_, ?_, ?_⟩
+  · intro n hn
+    show n ≤ F n * (S n / F n)
+    rw [← hfac n hn]
+    have h1 := hSge n (by omega)
+    omega
+  · intro n hn
+    rw [hnext n hn]
+    exact hgm _ _ (hpr n hn) (hdvd n hn) (hSne n hn)
+  · intro n hn he
+    have hpos := (hpr n hn).pos
+    show S (n + 1) / F (n + 1) = S n / F n + 1
+    rw [hS n (by omega), he]
+    exact Nat.add_div_right _ hpos
+  · intro n hn hj
+    have hg := hpr (n + 1) (by omega)
+    have hgd2 : F (n + 1) ∣ F n * (S n / F n) := by
+      rw [← hfac n hn, hnext n hn]
+      exact hgd _ (hS2 n (by omega))
+    have hgk : F (n + 1) ∣ S n / F n := by
+      rcases (Nat.Prime.dvd_mul hg).mp hgd2 with h1 | h1
+      · have h3 := Nat.le_of_dvd (hpr n hn).pos h1
+        omega
+      · exact h1
+    obtain ⟨c, hc⟩ := hgk
+    refine ⟨c, hc, ?_⟩
+    have hS3 : S (n + 1) = F (n + 1) * (F n * c + 1) := by
+      rw [hS n (by omega), hfac n hn, hc]
+      ring
+    show S (n + 1) / F (n + 1) = F n * c + 1
+    rw [hS3]
+    exact Nat.mul_div_cancel_left _ hg.pos
+  · intro n hn q hq hd
+    have hd2 : q ∣ S n / F n := hd
+    rw [hnext n hn]
+    refine hgm _ _ hq ?_ (hSne n hn)
+    rw [hfac n hn]
+    exact Nat.dvd_trans hd2 (Nat.dvd_mul_left _ _)
+
+/-! ### The sequence of the statement is such a walk -/
+
+/-- the running sum `f m 1 + ... + f m n` (for `n ≥ 1`) -/
+def cloS (m n : ℕ) : ℕ := (termAndSum m (n - 1)).2
+
+theorem clo_f_succ (m n : ℕ) : f m (n + 1) = (termAndSum m n).1 := by
+  rfl
+
+theorem clo_S_shift (m n : ℕ) : cloS m (n + 1) = (termAndSum m n).2 := by
+  rfl
+
+theorem clo_tas_zero (m : ℕ) : termAndSum m 0 = (m, m) := by
+  rfl
+
+theorem clo_tas_succ (m n : ℕ) :
+    termAndSum m (n + 1) = (largestPrimeFactor (termAndSum m n).2,
+      (termAndSum m n).2 + largestPrimeFactor (termAndSum m n).2) := by
+  rfl
+
+theorem clo_tas_fst (m n : ℕ) :
+    (termAndSum m (n + 1)).1 = largestPrimeFactor (termAndSum m n).2 := by
+  rfl
+
+theorem clo_tas_snd (m n : ℕ) :
+    (termAndSum m (n + 1)).2 = (termAndSum m n).2 + (termAndSum m (n + 1)).1 := by
+  rfl
+
+theorem clo_S_one (m : ℕ) : cloS m 1 = m := by
+  have h1 : cloS m (0 + 1) = (termAndSum m 0).2 := clo_S_shift m 0
+  have h2 : termAndSum m 0 = (m, m) := clo_tas_zero m
+  rw [h2] at h1
+  exact h1
+
+theorem clo_sys (m : ℕ) (hm : 2 ≤ m) : CloSys (f m) (fun n => cloS m n / f m n) := by
+  refine clo_sys_gen largestPrimeFactor (f m) (cloS m) clo_lpf_prime clo_lpf_dvd clo_le_lpf
+    ?_ ?_ ?_
+  · have h1 := clo_S_one m
+    omega
+  · intro n hn
+    obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 := ⟨n - 1, by omega⟩
+    have a1 : f m (j + 1 + 1) = (termAndSum m (j + 1)).1 := clo_f_succ m (j + 1)
+    have a2 : cloS m (j + 1) = (termAndSum m j).2 := clo_S_shift m j
+    have a3 : (termAndSum m (j + 1)).1 = largestPrimeFactor (termAndSum m j).2 :=
+      clo_tas_fst m j
+    exact a1.trans (a3.trans (congrArg largestPrimeFactor a2.symm))
+  · intro n hn
+    obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 := ⟨n - 1, by omega⟩
+    have a1 : cloS m (j + 1 + 1) = (termAndSum m (j + 1)).2 := clo_S_shift m (j + 1)
+    have a2 : cloS m (j + 1) = (termAndSum m j).2 := clo_S_shift m j
+    have a3 : f m (j + 1 + 1) = (termAndSum m (j + 1)).1 := clo_f_succ m (j + 1)
+    have a4 : (termAndSum m (j + 1)).2 = (termAndSum m j).2 + (termAndSum m (j + 1)).1 :=
+      clo_tas_snd m j
+    omega
+
+end OeisA083370Corrected
+
+open OMA.S_oeis_a083370 OeisA083370Corrected in
+theorem OMA.solution : type_of% @OMA.S_oeis_a083370.main := by
+  intro m hm
+  exact clo_infinite (clo_sys m hm)
