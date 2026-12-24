@@ -21,8 +21,14 @@ Formalization notes.
   (q, p), and indexing by i is the same as indexing by such pairs. A pair (q, p) of
   consecutive primes is written as: q, p prime, q < p, no prime strictly between, and
   3 <= p (so that q is prime(i-1) with i >= 2).
-* The first conjunct is the first conjecture, the second conjunct the second one; the
-  difference in A088200 is taken in the integers.
+* The first conjunct is the first conjecture, the second conjunct the true direction of the
+  second one (see the note below); the difference in A088200 is taken in the integers.
+
+Corrected statement, following issue 183283: the second conjecture is false in the direction "-2 implies 5"
+(the consecutive primes 7673, 7681 give the difference -2 and the distance 13; term 50 of the DATA). In the second
+conjunct of `main` the `↔` is replaced by the true direction: if the distance p - LQnR(p) is 5, then the
+difference is -2. The first conjunct (the terms are odd primes > 3) and the definition are unchanged. In this form
+`main` is true; see the proof file.
 -/
 
 namespace OMA.S_oeis_a088201
@@ -35,7 +41,7 @@ theorem main :
     (∀ q p : ℕ, q.Prime → p.Prime → 3 ≤ p → q < p → (∀ r, q < r → r < p → ¬ r.Prime) →
       lq p ≤ lq q → Odd (p - lq p) ∧ (p - lq p).Prime ∧ 3 < p - lq p) ∧
     (∀ q p : ℕ, q.Prime → p.Prime → 3 ≤ p → q < p → (∀ r, q < r → r < p → ¬ r.Prime) →
-      lq p ≤ lq q → (((lq p : ℤ) - lq q = -2) ↔ p - lq p = 5)) := by
+      lq p ≤ lq q → (p - lq p = 5 → (lq p : ℤ) - lq q = -2)) := by
   sorry
 
 end OMA.S_oeis_a088201
