@@ -19,14 +19,20 @@ a degenerate example: any circle `c₁` together with `c₂ = c₃` the unit cir
 point of `c₁`.
 
 Not stated here: the general characterization of all such triples.
+
+Changed statement, following issue 194753: the three circles are in addition required to be pairwise distinct, which
+excludes the degenerate example of the comment (two coinciding circles). Nothing else is changed. With this
+requirement the statement is false: three pairwise distinct circles, not all of the same radius and not all concentric,
+carry only finitely many unit equilateral triangles; see the proof file.
 -/
 
 namespace OMA.S_mo_26719
 
-/-- There are three circles, not all of the same radius and not all concentric, carrying
-infinitely many unit equilateral triangles with one vertex on each circle. -/
+/-- There are three pairwise distinct circles, not all of the same radius and not all concentric,
+carrying infinitely many unit equilateral triangles with one vertex on each circle. -/
 theorem main : ∃ (o : Fin 3 → ℂ) (r : Fin 3 → ℝ), (∀ i, 0 < r i) ∧
     ¬ (r 0 = r 1 ∧ r 1 = r 2) ∧ ¬ (o 0 = o 1 ∧ o 1 = o 2) ∧
+    (∀ i j, i ≠ j → ¬ (o i = o j ∧ r i = r j)) ∧
     {a : Fin 3 → ℂ | (∀ i, a i ∈ Metric.sphere (o i) (r i)) ∧
       dist (a 0) (a 1) = 1 ∧ dist (a 1) (a 2) = 1 ∧ dist (a 2) (a 0) = 1}.Infinite := by
   sorry
