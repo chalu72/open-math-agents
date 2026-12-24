@@ -9,6 +9,9 @@ https://mathoverflow.net/questions/1658
 The closure question is interpreted for real signomial series converging on the
 positive real axis. A composition on that whole axis requires the inner function
 to take values in the domain of the outer function.
+
+Changed statement: the positivity of the inner function, `∀ x, 0 < x → 0 < g x`, is a hypothesis and no longer part of
+the conclusion (see issue 192117). Everything else is unchanged. This version is still false.
 -/
 
 namespace OMA.S_mo_1658
@@ -18,9 +21,9 @@ def IsSignomial (f : ℝ → ℝ) : Prop :=
     ∀ x : ℝ, 0 < x → HasSum (fun n => a n * x ^ p n) (f x)
 
 theorem main :
-    ∀ f g : ℝ → ℝ, IsSignomial f → IsSignomial g →
+    ∀ f g : ℝ → ℝ, IsSignomial f → IsSignomial g → (∀ x : ℝ, 0 < x → 0 < g x) →
       ∃ h : ℝ → ℝ, IsSignomial h ∧
-        ∀ x : ℝ, 0 < x → 0 < g x ∧ h x = f (g x) := by
+        ∀ x : ℝ, 0 < x → h x = f (g x) := by
   sorry
 
 end OMA.S_mo_1658
