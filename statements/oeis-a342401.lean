@@ -23,6 +23,9 @@ of `k.divisors` equals `{highly abundant} ∖ {3, 10}`.
 * `rec_ k` says `subSums` attains a strict record at `k ≥ 1`.
 * `han k` is the A002093 predicate: `σ(k) > σ(m)` for all
   `1 ≤ m < k`.
+
+Corrected statement: `1 ≤ k` is added to the right-hand set. Without it the right-hand set contains 0 (`han 0`
+holds vacuously), which is the only reason the merged statement is false (see issue 220233). Everything else is unchanged.
 -/
 
 namespace OMA.S_oeis_a342401
@@ -46,7 +49,7 @@ distinct sums of distinct divisors (A119347) are exactly the highly
 abundant numbers (A002093) with `3` and `10` removed. -/
 theorem main :
     {k : ℕ | 1 ≤ k ∧ rec_ k}
-      = {k : ℕ | han k ∧ k ≠ 3 ∧ k ≠ 10} := by
+      = {k : ℕ | 1 ≤ k ∧ han k ∧ k ≠ 3 ∧ k ≠ 10} := by
   sorry
 
 end OMA.S_oeis_a342401
