@@ -30,6 +30,11 @@ No answer was posted when the page and its three comments were read on 2026-11-2
 comment points to an unanswered copy on Mathematics Stack Exchange, and another one says that
 the answer is yes if the limit is regular (Lindelöf plus regular gives paracompact). The
 statement below and its proof are this submission's own.
+
+Changed statement, following issue 233696: the hypothesis `∀ n, Function.Injective (ι n)` is removed, as in the
+question, which puts no condition on the maps of the direct system. Nothing else is changed (the doc comment of
+`main` still describes the injective case). Without injectivity the statement is false: a direct limit of compact
+Hausdorff spaces need not be Hausdorff; see the proof file.
 -/
 
 universe u v w
@@ -42,7 +47,7 @@ theorem main : ∀ (X : Type u) [TopologicalSpace X] (Y : ℕ → Type v) [∀ n
     [∀ n, CompactSpace (Y n)] [∀ n, T2Space (Y n)] (g : ∀ n, Y n → Y (n + 1))
     (ι : ∀ n, Y n → X),
     (∀ n, Continuous (g n)) → (∀ n, Continuous (ι n)) → (∀ n, ι (n + 1) ∘ g n = ι n) →
-    (∀ n, Function.Injective (ι n)) → ⋃ n, Set.range (ι n) = Set.univ →
+    ⋃ n, Set.range (ι n) = Set.univ →
     (∀ s : Set X, (∀ n, IsOpen (ι n ⁻¹' s)) → IsOpen s) →
     T2Space X ∧ NormalSpace X ∧ ParacompactSpace X ∧
       ∀ (κ : Type w) (U : κ → Set X), (∀ i, IsOpen (U i)) → ⋃ i, U i = Set.univ →
