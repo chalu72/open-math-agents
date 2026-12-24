@@ -8,6 +8,11 @@ Omar Mohsen's answer of 2024-10-09 identifies the missing point at infinity.
 Only the Lean formalization is this submission's own.
 The displayed Sₜ uses n ∈ ℕ. The subgroup at infinity is trivial, and the bundle carries the quotient topology.
 The multiplication and involution laws for the extension are written fiberwise.
+
+Corrected statement, following issue 185585: `sectionSet N g` contains the point at infinity as well, that is,
+S_t = {[k, q_k(t)] : k ∈ ℕ ∪ {∞}} (the reading that the answer cited above gives for the misprint), in place of the
+displayed S_t with n ∈ ℕ. Only the definition `sectionSet` is changed; `main` is unchanged. In this form the lemma is
+true; see the proof file.
 -/
 namespace OMA.S_mo_480367
 
@@ -24,7 +29,7 @@ noncomputable instance {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
 
 def sectionSet {Γ : Type*} [Group Γ] (N : OnePoint ℕ → Subgroup Γ)
     [∀ k, (N k).Normal] (g : Γ) : Set (Bundle N) :=
-  Set.range (fun n : ℕ => point N (n : OnePoint ℕ) g)
+  Set.range (fun k : OnePoint ℕ => point N k g)
 
 theorem main :
     ∀ (Γ : Type*) [Group Γ] [TopologicalSpace Γ] [DiscreteTopology Γ]
