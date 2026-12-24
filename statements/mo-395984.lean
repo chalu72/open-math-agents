@@ -6,6 +6,11 @@ A cylinder exposes the ordered children of each expanded vertex and tests surviv
 at each unexpanded vertex. Such observations include every marked level truncation.
 `joint` computes its GW probability by the branching property: fringe subtrees
 are fresh independent GW trees, with extinction probability `q`.
+
+Corrected statement, following issue 186404: the conclusion of `main` gets a second conjunct saying that for each
+type b the transition kernel is a probability distribution on the lists of child types (nonnegative, sum 1). This
+is where the hypotheses `HasSum p 1` and the fixed-point equation are needed; the first conjunct holds without
+them. Nothing else is changed. See the proof file.
 -/
 namespace OMA.S_mo_395984
 noncomputable section
@@ -35,6 +40,7 @@ def branching (p : ℕ → ℝ) (q : ℝ) (b : Bool) : Cylinder → ℝ
 
 theorem main : ∀ (p : ℕ → ℝ) (q : ℝ), (∀ n, 0 ≤ p n) → HasSum p 1 → 0 < p 0 →
  (∃ N, 1 < ∑ n ∈ Finset.range N, (n : ℝ) * p n) → 0 < q → q < 1 → HasSum (fun n => p n * q^n) q →
- ∀ (t : Cylinder) (b : Bool), branching p q b t = (if mark t = b then joint p q t else 0) / mass q b := by sorry
+ (∀ (t : Cylinder) (b : Bool), branching p q b t = (if mark t = b then joint p q t else 0) / mass q b) ∧
+ (∀ b : Bool, (∀ bs : List Bool, 0 ≤ kernel p q b bs) ∧ HasSum (fun bs : List Bool => kernel p q b bs) 1) := by sorry
 end
 end OMA.S_mo_395984
