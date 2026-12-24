@@ -8,6 +8,10 @@ Source: https://oeis.org/A076973
 Drafted in an earlier generic agent run; audited against the source statement before submission.
 
 Conjecture: start from any initial value a(1) = m >= 2 and define a(n) to be the largest prime factor of a(1)+a(2)+...+a(n-1); then a(n) = n/2 + O(log(n)) and there are infinitely many primes p such that a(2p)=p.
+
+Corrected statement, following issue 184420: the bound a(n) = n/2 + O(log n), which is false, is removed and
+only the second half of the conjecture is kept (infinitely many primes p with a(2p) = p, for every start
+m ≥ 2). The definitions are unchanged. This half is true; see the proof file.
 -/
 
 namespace OMA.S_oeis_a076973
@@ -26,7 +30,6 @@ noncomputable def seq (m : ℕ) : ℕ → ℕ
 primes `p` such that `seq m (2 * p) = p`. -/
 theorem main :
     ∀ m : ℕ, 2 ≤ m →
-      (∃ C : ℝ, ∀ n : ℕ, 2 ≤ n → |(seq m n : ℝ) - (n : ℝ) / 2| ≤ C * Real.log (n : ℝ)) ∧
       {p : ℕ | Nat.Prime p ∧ seq m (2 * p) = p}.Infinite := by sorry
 
 end OMA.S_oeis_a076973
