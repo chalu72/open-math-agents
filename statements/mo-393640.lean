@@ -13,15 +13,20 @@ def delaunay (q : ℝ × ℝ → ℝ) : Set (Set (ℤ × ℤ)) :=
 Source: https://mathoverflow.net/questions/393640
 
 There is no uniform bound on the number of second Voronoi strata meeting
-such a cone, even in dimension two with two real generators and with the
+such a cone, even in dimension two with two integer generators and with the
 only maximal minor fixed at 2. Points of the positive span of the two
 rank-one forms have as many distinct Delaunay decompositions as desired.
 Delaunay decompositions are compared on the fixed lattice, as in the
-second Voronoi decomposition before quotienting by changes of basis. -/
-theorem main : ∀ B : ℕ, ∃ u v : ℝ × ℝ, u.1 * v.2 - u.2 * v.1 = 2 ∧
+second Voronoi decomposition before quotienting by changes of basis.
+
+Changed statement, following issue 192869: the generators u, v are integer vectors (minors and total unimodularity only
+make sense for integer vectors; with real vectors the condition det = 2 can be reached by rescaling). Nothing else is
+changed. With integer vectors the statement is false: there are at most three Delaunay families; see the proof file.
+-/
+theorem main : ∀ B : ℕ, ∃ u v : ℤ × ℤ, u.1 * v.2 - u.2 * v.1 = 2 ∧
     ∃ a b : Fin B → ℝ, (∀ i, 0 < a i ∧ 0 < b i) ∧
     Function.Injective (fun i => delaunay (fun x =>
-      a i * (u.1 * x.1 + u.2 * x.2)^2 + b i * (v.1 * x.1 + v.2 * x.2)^2)) := by
+      a i * ((u.1 : ℝ) * x.1 + (u.2 : ℝ) * x.2)^2 + b i * ((v.1 : ℝ) * x.1 + (v.2 : ℝ) * x.2)^2)) := by
   sorry
 
 end OMA.S_mo_393640
