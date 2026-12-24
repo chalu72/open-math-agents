@@ -48,6 +48,9 @@ Reading choices:
 
 The page had no answers in the public data dump of April 2024; later answers and edits were not
 seen.
+
+Changed statement: Y has finitely many faces (`Y.faces.Finite`). This excludes the infinite complex of rational points
+used by the merged disproof (see issue 235621). Everything else is unchanged. This version is still false.
 -/
 
 namespace OMA.S_mo_121899
@@ -58,7 +61,7 @@ face of `X`) whose underlying space is the simplex and whose vertices are vertic
 of `S`. -/
 theorem main :
     ∀ (n : ℕ) (Y : Geometry.SimplicialComplex ℝ (Fin n → ℝ)) (S : Finset (Fin n → ℝ)),
-      AffineIndependent ℝ ((↑) : S → Fin n → ℝ) →
+      Y.faces.Finite → AffineIndependent ℝ ((↑) : S → Fin n → ℝ) →
       Y.space ⊆ convexHull ℝ (S : Set (Fin n → ℝ)) →
       ∃ X : Geometry.SimplicialComplex ℝ (Fin n → ℝ),
         Y.faces ⊆ X.faces ∧
