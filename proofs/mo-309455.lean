@@ -1,309 +1,283 @@
 import OMAStatements.S_mo_309455
+
 import Mathlib
 
-namespace OMA.P_mo_309455
+/-!
+# MathOverflow 309455 without atoms: a doubling ultrametric on the Cantor space with infinite log-energy
 
-open MeasureTheory Set Filter Topology
+X = ℕ → Bool with d(x, y) = exp(−2ⁿ), where n is the first index at which x and y differ (and d(x, x) = 0), and μ
+the product of fair coins.
+- d is an ultrametric and induces the product topology, so X is compact, not discrete, and the Borel σ-algebra is
+  the product σ-algebra.
+- Every ball of positive radius is a cylinder of some length n, of measure 2⁻ⁿ; hence balls have positive finite
+  measure and points have measure 0.
+- Doubling with C = 2: since exp(−2ⁿ) ≥ 2·exp(−2ⁿ⁺¹), doubling the radius shortens the cylinder by at most one
+  coordinate.
+- U = univ. For every x and N the set of y that first differ from x at index N+1 contains a cylinder of measure
+  2^−(N+2), on which log² d = 4^(N+1); so the inner integral is at least 2^N for every N, that is ⊤, and the outer
+  integral over a probability measure is ⊤.
+-/
 
-/-- heights: the point 0 is the limit point, the point n+1 has height exp(-4^n) -/
-noncomputable def a : ℕ → ℝ
-  | 0 => 0
-  | (n + 1) => Real.exp (-(4 : ℝ) ^ n)
+namespace Mo309455Corrected
+open OMA.S_mo_309455
 
-lemma a_zero : a 0 = 0 := rfl
+/-- The scale `g n = exp (-2 ^ n)`. -/
+noncomputable def p277g (n : ℕ) : ℝ := Real.exp (-(2 : ℝ) ^ n)
 
-lemma a_succ (n : ℕ) : a (n + 1) = Real.exp (-(4 : ℝ) ^ n) := rfl
+theorem p277g_pos (n : ℕ) : 0 < p277g n := Real.exp_pos _
 
-lemma a_succ_pos (n : ℕ) : 0 < a (n + 1) := Real.exp_pos _
+theorem p277g_anti {m n : ℕ} (h : m ≤ n) : p277g n ≤ p277g m := by
+  unfold p277g
+  apply Real.exp_le_exp.mpr
+  have h1 : (2 : ℝ) ^ m ≤ 2 ^ n := pow_le_pow_right₀ (by norm_num) h
+  linarith
 
-lemma a_nonneg : ∀ n, 0 ≤ a n
-  | 0 => le_refl _
-  | (n + 1) => (a_succ_pos n).le
+theorem p277g_lt {m n : ℕ} (h : p277g n < p277g m) : m < n := by
+  by_contra hc
+  exact absurd (p277g_anti (not_lt.mp hc)) (not_le.mpr h)
 
-lemma a_eq_zero {n : ℕ} (h : a n = 0) : n = 0 := by
-  rcases n with _ | n
-  · rfl
-  · exact absurd h (a_succ_pos n).ne'
-
-lemma a_anti {m n : ℕ} (h : m ≤ n) : a (n + 1) ≤ a (m + 1) :=
-  Real.exp_le_exp.2 (neg_le_neg (pow_le_pow_right₀ (by norm_num) h))
-
-lemma a_half (n : ℕ) : a (n + 2) ≤ a (n + 1) / 2 := by
-  have h1 : (1 : ℝ) ≤ 4 ^ n := one_le_pow₀ (by norm_num)
-  have h2 : (2 : ℝ) ≤ Real.exp 1 := by
-    have := Real.add_one_le_exp (1 : ℝ)
-    linarith
-  have h3 : Real.exp (-(4 : ℝ) ^ (n + 1)) * Real.exp 1 ≤ Real.exp (-(4 : ℝ) ^ n) := by
-    rw [← Real.exp_add]
-    apply Real.exp_le_exp.2
-    rw [pow_succ]
-    linarith
-  have h4 : 0 < Real.exp (-(4 : ℝ) ^ (n + 1)) := Real.exp_pos _
-  show Real.exp (-(4 : ℝ) ^ (n + 1)) ≤ Real.exp (-(4 : ℝ) ^ n) / 2
+theorem p277g_half (n : ℕ) : 2 * p277g (n + 1) ≤ p277g n := by
+  unfold p277g
+  have h1 : (1 : ℝ) ≤ 2 ^ n := one_le_pow₀ (by norm_num)
+  have h2 : -(2 : ℝ) ^ (n + 1) = -(2 : ℝ) ^ n + -(2 : ℝ) ^ n := by rw [pow_succ]; ring
+  rw [h2, Real.exp_add]
+  have h3 : Real.exp (-(2 : ℝ) ^ n) ≤ Real.exp (-1) := Real.exp_le_exp.mpr (by linarith)
+  have h4 : Real.exp (-1) ≤ 1 / 2 := by
+    rw [Real.exp_neg, one_div]
+    have h6 := Real.add_one_le_exp (1 : ℝ)
+    exact inv_anti₀ (by norm_num) (by linarith)
+  have h5 := Real.exp_pos (-(2 : ℝ) ^ n)
   nlinarith
 
-lemma a_tendsto : Tendsto (fun n : ℕ => a (n + 1)) atTop (𝓝 0) :=
-  Real.tendsto_exp_neg_atTop_nhds_zero.comp
-    (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 4))
+theorem p277g_small {r : ℝ} (hr : 0 < r) : ∃ n : ℕ, p277g n < r := by
+  obtain ⟨n, hn⟩ := exists_nat_gt (1 / r)
+  refine ⟨n, ?_⟩
+  unfold p277g
+  have h1 : (n : ℝ) < 2 ^ n := by exact_mod_cast Nat.lt_two_pow_self
+  have h2 : (2 : ℝ) ^ n + 1 ≤ Real.exp ((2 : ℝ) ^ n) := Real.add_one_le_exp _
+  have h3 : r⁻¹ < Real.exp ((2 : ℝ) ^ n) := by
+    rw [one_div] at hn
+    linarith
+  have h4 : 0 < Real.exp ((2 : ℝ) ^ n) := Real.exp_pos _
+  rw [Real.exp_neg]
+  exact (inv_lt_comm₀ h4 hr).mpr h3
 
-lemma a_small {r : ℝ} (hr : 0 < r) : ∃ n : ℕ, a (n + 1) < r :=
-  (a_tendsto.eventually_lt_const hr).exists
+open Classical in
+/-- The ultrametric `d x y = exp (-2 ^ firstDiff x y)` on the Cantor space. -/
+noncomputable def p277d (x y : ℕ → Bool) : ℝ :=
+  if x = y then 0 else p277g (PiNat.firstDiff x y)
 
-/-- the underlying countable set -/
-structure X where
-  val : ℕ
-  deriving DecidableEq
+theorem p277d_self (x : ℕ → Bool) : p277d x x = 0 := by
+  unfold p277d
+  exact if_pos rfl
 
-instance : Countable X :=
-  Function.Injective.countable (f := X.val) (fun x y h => by cases x; cases y; simp_all)
+theorem p277d_ne {x y : ℕ → Bool} (h : x ≠ y) : p277d x y = p277g (PiNat.firstDiff x y) := by
+  unfold p277d
+  exact if_neg h
 
-noncomputable instance : MetricSpace X where
-  dist x y := if x = y then 0 else max (a x.val) (a y.val)
-  dist_self x := by simp
-  dist_comm x y := by
-    by_cases h : x = y
-    · simp [h]
-    · have h' : ¬ y = x := fun e => h e.symm
-      simp [h, h', max_comm]
-  dist_triangle x y z := by
-    have hx := a_nonneg x.val
-    have hy := a_nonneg y.val
-    have hz := a_nonneg z.val
-    by_cases h1 : x = z
-    · simp only [h1, if_true]
-      split_ifs <;> positivity
-    · by_cases h2 : x = y
-      · subst h2
-        simp
-      · by_cases h3 : y = z
-        · subst h3
-          simp
-        · simp only [h1, h2, h3, if_false]
-          have e1 := le_max_left (a x.val) (a y.val)
-          have e2 := le_max_right (a y.val) (a z.val)
-          have e3 := le_max_right (a x.val) (a y.val)
-          have e4 := le_max_left (a y.val) (a z.val)
-          apply max_le <;> linarith
-  eq_of_dist_eq_zero := by
-    rintro ⟨m⟩ ⟨n⟩ h
-    by_contra hne
-    simp only [hne, if_false] at h
-    have h1 : a m = 0 :=
-      le_antisymm (h ▸ le_max_left _ _) (a_nonneg _)
-    have h2 : a n = 0 :=
-      le_antisymm (h ▸ le_max_right _ _) (a_nonneg _)
-    apply hne
-    rw [a_eq_zero h1, a_eq_zero h2]
+theorem p277d_comm (x y : ℕ → Bool) : p277d x y = p277d y x := by
+  by_cases h : x = y
+  · rw [h]
+  · rw [p277d_ne h, p277d_ne (Ne.symm h), PiNat.firstDiff_comm]
 
-lemma dist_mk (m n : ℕ) : dist (X.mk m) (X.mk n) = if m = n then 0 else max (a m) (a n) := by
-  show (if X.mk m = X.mk n then 0 else max (a m) (a n)) = _
-  simp
+theorem p277d_nonneg (x y : ℕ → Bool) : 0 ≤ p277d x y := by
+  by_cases h : x = y
+  · rw [h, p277d_self]
+  · rw [p277d_ne h]
+    exact (p277g_pos _).le
 
-lemma mem_ball_of {m n : ℕ} {r : ℝ} (hr : 0 < r) (h1 : a n < r) (h2 : a m < r) :
-    X.mk n ∈ Metric.ball (X.mk m) r := by
-  rw [Metric.mem_ball, dist_mk]
-  split_ifs
-  · exact hr
-  · exact max_lt h1 h2
+theorem p277d_eq_zero (x y : ℕ → Bool) (h : p277d x y = 0) : x = y := by
+  by_contra hne
+  rw [p277d_ne hne] at h
+  exact absurd h (p277g_pos _).ne'
 
-lemma lt_of_mem_ball {m n : ℕ} {r : ℝ} (h : X.mk n ∈ Metric.ball (X.mk m) r) (hm : a m < r) :
-    a n < r := by
-  rw [Metric.mem_ball, dist_mk] at h
-  split_ifs at h with e
-  · rw [e]; exact hm
-  · exact (max_lt_iff.1 h).1
+theorem p277d_triangle (x y z : ℕ → Bool) : p277d x z ≤ p277d x y + p277d y z := by
+  by_cases hxz : x = z
+  · rw [hxz, p277d_self]
+    exact add_nonneg (p277d_nonneg _ _) (p277d_nonneg _ _)
+  by_cases hxy : x = y
+  · rw [hxy, p277d_self, zero_add]
+  by_cases hyz : y = z
+  · rw [hyz, p277d_self, add_zero]
+  rw [p277d_ne hxz, p277d_ne hxy, p277d_ne hyz]
+  have h := PiNat.min_firstDiff_le x y z hxz
+  have h1 := p277g_pos (PiNat.firstDiff x y)
+  have h2 := p277g_pos (PiNat.firstDiff y z)
+  rcases min_le_iff.mp h with h' | h'
+  · have h3 := p277g_anti h'
+    linarith
+  · have h3 := p277g_anti h'
+    linarith
 
-lemma eq_of_mem_ball {m n : ℕ} {r : ℝ} (h : X.mk n ∈ Metric.ball (X.mk m) r) (hm : r ≤ a m) :
-    n = m := by
-  rw [Metric.mem_ball, dist_mk] at h
-  split_ifs at h with e
-  · exact e
-  · exact absurd (max_lt_iff.1 h).2 (not_lt.2 hm)
+/-- Open balls of positive radius are cylinders; the length is the least `n` with `g n < r`. -/
+theorem p277_ball (x : ℕ → Bool) {r : ℝ} (hr : 0 < r) :
+    ∃ n : ℕ, (∀ y, p277d x y < r ↔ y ∈ PiNat.cylinder x n) ∧ p277g n < r ∧
+      ∀ m < n, r ≤ p277g m := by
+  classical
+  have hex := p277g_small hr
+  refine ⟨Nat.find hex, fun y => ?_, Nat.find_spec hex,
+    fun m hm => not_lt.mp (Nat.find_min hex hm)⟩
+  by_cases hxy : x = y
+  · rw [← hxy, p277d_self]
+    exact ⟨fun _ => PiNat.self_mem_cylinder _ _, fun _ => hr⟩
+  · rw [p277d_ne hxy, PiNat.mem_cylinder_iff_le_firstDiff (Ne.symm hxy),
+      PiNat.firstDiff_comm y x]
+    constructor
+    · intro h
+      exact Nat.find_min' hex h
+    · intro h
+      exact lt_of_le_of_lt (p277g_anti h) (Nat.find_spec hex)
 
-noncomputable instance : MeasurableSpace X := borel X
+theorem p277_isOpen (s : Set (ℕ → Bool)) :
+    IsOpen s ↔ ∀ x ∈ s, ∃ ε > 0, ∀ y, p277d x y < ε → y ∈ s := by
+  constructor
+  · intro hs x hx
+    obtain ⟨v, ⟨y, n, rfl⟩, h'x, h's⟩ :
+        ∃ v ∈ { s | ∃ (x : ℕ → Bool) (n : ℕ), s = PiNat.cylinder x n }, x ∈ v ∧ v ⊆ s :=
+      (PiNat.isTopologicalBasis_cylinders (fun _ : ℕ => Bool)).exists_subset_of_mem_open hx hs
+    rw [← PiNat.mem_cylinder_iff_eq.1 h'x] at h's
+    refine ⟨p277g n, p277g_pos n, fun z hz => h's ?_⟩
+    by_cases hxz : x = z
+    · rw [← hxz]
+      exact PiNat.self_mem_cylinder _ _
+    · rw [p277d_ne hxz] at hz
+      rw [PiNat.mem_cylinder_iff_le_firstDiff (Ne.symm hxz), PiNat.firstDiff_comm]
+      exact (p277g_lt hz).le
+  · intro h
+    refine (PiNat.isTopologicalBasis_cylinders (fun _ : ℕ => Bool)).isOpen_iff.2 fun x hx => ?_
+    rcases h x hx with ⟨ε, εpos, hε⟩
+    obtain ⟨n, hn, -⟩ := p277_ball x εpos
+    exact ⟨PiNat.cylinder x n, ⟨x, n, rfl⟩, PiNat.self_mem_cylinder x n,
+      fun y hy => hε y ((hn y).2 hy)⟩
 
-instance : BorelSpace X := ⟨rfl⟩
+/-- The metric space structure on `ℕ → Bool` with distance `p277d`; its topology is
+definitionally the product topology. -/
+noncomputable abbrev p277M : MetricSpace (ℕ → Bool) :=
+  MetricSpace.ofDistTopology p277d p277d_self p277d_comm p277d_triangle p277_isOpen
+    p277d_eq_zero
 
-/-- mass 2^(-n) at the point n+1, no mass at the limit point -/
-noncomputable def μ : Measure X :=
-  Measure.sum (fun n : ℕ => ((2 : ENNReal)⁻¹ ^ n) • Measure.dirac (X.mk (n + 1)))
+theorem p277_ball_eq (x : ℕ → Bool) {r : ℝ} (hr : 0 < r) :
+    ∃ n : ℕ, @Metric.ball (ℕ → Bool) p277M.toPseudoMetricSpace x r = PiNat.cylinder x n ∧
+      p277g n < r ∧ ∀ m < n, r ≤ p277g m := by
+  obtain ⟨n, h1, h2, h3⟩ := p277_ball x hr
+  refine ⟨n, ?_, h2, h3⟩
+  ext y
+  rw [← h1 y, p277d_comm]
+  exact Iff.rfl
 
-lemma mu_apply (S : Set X) :
-    μ S = ∑' n : ℕ, (2 : ENNReal)⁻¹ ^ n * S.indicator 1 (X.mk (n + 1)) := by
-  have hS : MeasurableSet S := S.to_countable.measurableSet
-  rw [μ, Measure.sum_apply _ hS]
-  refine tsum_congr fun n => ?_
-  rw [Measure.smul_apply, Measure.dirac_apply, smul_eq_mul]
+/-- The fair coin product measure. -/
+noncomputable def p277mu : MeasureTheory.Measure (ℕ → Bool) :=
+  MeasureTheory.Measure.infinitePi (fun _ : ℕ => (PMF.uniformOfFintype Bool).toMeasure)
 
-lemma mu_ge (S : Set X) (n : ℕ) (h : X.mk (n + 1) ∈ S) : (2 : ENNReal)⁻¹ ^ n ≤ μ S := by
-  rw [mu_apply]
-  refine le_trans ?_ (ENNReal.le_tsum n)
-  simp [h]
+theorem p277mu_cyl (x : ℕ → Bool) (n : ℕ) :
+    p277mu (PiNat.cylinder x n) = (2⁻¹ : ENNReal) ^ n := by
+  rw [PiNat.cylinder_eq_pi, p277mu,
+    MeasureTheory.Measure.infinitePi_pi _ (fun i _ => MeasurableSet.singleton _)]
+  simp only [PMF.toMeasure_apply_singleton _ _ (MeasurableSet.singleton _),
+    PMF.uniformOfFintype_apply, Fintype.card_bool, Finset.prod_const, Finset.card_range,
+    Nat.cast_ofNat]
 
-lemma mu_tail (S : Set X) (k : ℕ) (h : ∀ n, X.mk (n + 1) ∈ S → k ≤ n) :
-    μ S ≤ 2 * (2 : ENNReal)⁻¹ ^ k := by
-  rw [mu_apply]
-  calc ∑' n : ℕ, (2 : ENNReal)⁻¹ ^ n * S.indicator 1 (X.mk (n + 1))
-      ≤ ∑' n : ℕ, (if k ≤ n then (2 : ENNReal)⁻¹ ^ n else 0) := by
-        refine ENNReal.tsum_le_tsum fun n => ?_
-        by_cases hn : X.mk (n + 1) ∈ S
-        · simp [hn, h n hn]
-        · simp [hn]
-    _ = (∑ i ∈ Finset.range k, (if k ≤ i then (2 : ENNReal)⁻¹ ^ i else 0))
-          + ∑' i : ℕ, (if k ≤ i + k then (2 : ENNReal)⁻¹ ^ (i + k) else 0) :=
-        (Summable.sum_add_tsum_nat_add' ENNReal.summable).symm
-    _ = ∑' i : ℕ, (2 : ENNReal)⁻¹ ^ k * (2 : ENNReal)⁻¹ ^ i := by
-        rw [Finset.sum_eq_zero, zero_add]
-        · refine tsum_congr fun i => ?_
-          simp [pow_add, mul_comm]
-        · intro i hi
-          have : ¬ k ≤ i := not_le.2 (Finset.mem_range.1 hi)
-          simp [this]
-    _ = 2 * (2 : ENNReal)⁻¹ ^ k := by
-        rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv,
-          mul_comm]
+theorem p277mu_singleton (x : ℕ → Bool) : p277mu {x} = 0 := by
+  have h : ∀ n : ℕ, p277mu {x} ≤ (2⁻¹ : ENNReal) ^ n := fun n => by
+    rw [← p277mu_cyl x n]
+    exact MeasureTheory.measure_mono
+      (Set.singleton_subset_iff.mpr (PiNat.self_mem_cylinder x n))
+  have ht : Filter.Tendsto (fun n : ℕ => (2⁻¹ : ENNReal) ^ n) Filter.atTop (nhds 0) :=
+    ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (ENNReal.inv_lt_one.mpr ENNReal.one_lt_two)
+  exact le_antisymm (ge_of_tendsto' ht h) zero_le
 
-lemma mu_univ_le : μ Set.univ ≤ 2 := by
-  have := mu_tail Set.univ 0 (fun n _ => Nat.zero_le n)
-  simpa using this
+theorem p277_not_discrete : ¬ DiscreteTopology (ℕ → Bool) := fun h => by
+  have h1 := h
+  have h2 : Finite (ℕ → Bool) := finite_of_compact_of_discrete
+  exact not_finite (ℕ → Bool)
 
-lemma lint (f : X → ENNReal) : ∫⁻ x, f x ∂μ = ∑' n : ℕ, (2 : ENNReal)⁻¹ ^ n * f (X.mk (n + 1)) := by
-  rw [μ, lintegral_sum_measure]
-  refine tsum_congr fun n => ?_
-  rw [lintegral_smul_measure, lintegral_dirac, smul_eq_mul]
+theorem p277_inner (x : ℕ → Bool) :
+    ∫⁻ y, ENNReal.ofReal (Real.log (p277d x y) ^ 2) ∂p277mu = ⊤ := by
+  apply ENNReal.eq_top_of_forall_nnreal_le
+  intro r
+  obtain ⟨N, hN⟩ := exists_nat_ge (r : ℝ)
+  have hS : MeasurableSet
+      (PiNat.cylinder (Function.update x (N + 1) (!(x (N + 1)))) (N + 2)) :=
+    (PiNat.isOpen_cylinder _ _ _).measurableSet
+  have hval : ∀ y ∈ PiNat.cylinder (Function.update x (N + 1) (!(x (N + 1)))) (N + 2),
+      Real.log (p277d x y) ^ 2 = ((2 : ℝ) ^ (N + 1)) ^ 2 := by
+    intro y hy
+    have hy1 : y (N + 1) ≠ x (N + 1) := by
+      rw [hy (N + 1) (by omega), Function.update_self]
+      cases x (N + 1) <;> decide
+    have hne : x ≠ y := fun h => hy1 (by rw [h])
+    have hfd : PiNat.firstDiff x y = N + 1 := by
+      apply le_antisymm
+      · by_contra hc
+        exact hy1 (PiNat.apply_eq_of_lt_firstDiff (not_le.mp hc)).symm
+      · rw [PiNat.firstDiff_comm, ← PiNat.mem_cylinder_iff_le_firstDiff (Ne.symm hne)]
+        intro i hi
+        rw [hy i (by omega), Function.update_of_ne (by omega)]
+    rw [p277d_ne hne, hfd, p277g, Real.log_exp]
+    ring
+  have e1 : (2⁻¹ : ENNReal) ^ (N + 2) = ENNReal.ofReal ((2⁻¹ : ℝ) ^ (N + 2)) := by
+    rw [ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_inv_of_pos (by norm_num),
+      ENNReal.ofReal_ofNat]
+  have e2 : ((2 : ℝ) ^ (N + 1)) ^ 2 * (2⁻¹ : ℝ) ^ (N + 2) = 2 ^ N := by
+    have e4 : ((2 : ℝ) ^ (N + 1)) ^ 2 = 2 ^ N * 2 ^ (N + 2) := by ring
+    have e5 : (2 : ℝ) ^ (N + 2) ≠ 0 := pow_ne_zero _ (by norm_num)
+    rw [inv_pow, e4, mul_assoc, mul_inv_cancel₀ e5, mul_one]
+  have e3 : (N : ℝ) < 2 ^ N := by exact_mod_cast Nat.lt_two_pow_self
+  calc (r : ENNReal)
+      ≤ ENNReal.ofReal (((2 : ℝ) ^ (N + 1)) ^ 2) * (2⁻¹ : ENNReal) ^ (N + 2) := by
+        rw [e1, ← ENNReal.ofReal_mul (by positivity), e2, ← ENNReal.ofReal_coe_nnreal]
+        exact ENNReal.ofReal_le_ofReal (by linarith)
+    _ = ∫⁻ y, (PiNat.cylinder (Function.update x (N + 1) (!(x (N + 1)))) (N + 2)).indicator
+          (fun _ => ENNReal.ofReal (((2 : ℝ) ^ (N + 1)) ^ 2)) y ∂p277mu := by
+        rw [MeasureTheory.lintegral_indicator_const hS, p277mu_cyl]
+    _ ≤ ∫⁻ y, ENNReal.ofReal (Real.log (p277d x y) ^ 2) ∂p277mu := by
+        refine MeasureTheory.lintegral_mono (fun y => ?_)
+        by_cases hy : y ∈ PiNat.cylinder (Function.update x (N + 1) (!(x (N + 1)))) (N + 2)
+        · rw [Set.indicator_of_mem hy, hval y hy]
+        · rw [Set.indicator_of_notMem hy]
+          exact zero_le
 
-lemma ball_pos (x : X) (r : ℝ) (hr : 0 < r) : 0 < μ (Metric.ball x r) := by
-  obtain ⟨m⟩ := x
-  rcases m with _ | m
-  · obtain ⟨n, hn⟩ := a_small hr
-    exact lt_of_lt_of_le (ENNReal.pow_pos (by simp) n)
-      (mu_ge _ n (mem_ball_of hr hn (by rw [a_zero]; exact hr)))
-  · exact lt_of_lt_of_le (ENNReal.pow_pos (by simp) m)
-      (mu_ge _ m (Metric.mem_ball_self hr))
+theorem p277_outer :
+    ∫⁻ x in Set.univ, ∫⁻ y in Set.univ, ENNReal.ofReal (Real.log (p277d x y) ^ 2)
+      ∂p277mu ∂p277mu = ⊤ := by
+  have hu : p277mu Set.univ = 1 := by
+    unfold p277mu
+    exact MeasureTheory.measure_univ
+  simp only [MeasureTheory.Measure.restrict_univ, p277_inner, MeasureTheory.lintegral_const,
+    hu, mul_one]
 
-lemma doubling (x : X) (r : ℝ) :
-    μ (Metric.ball x (2 * r)) ≤ ((4 : NNReal) : ENNReal) * μ (Metric.ball x r) := by
-  rcases le_or_gt r 0 with hr | hr
-  · rw [Metric.ball_eq_empty.2 (by linarith : 2 * r ≤ 0)]
-    simp
-  obtain ⟨m⟩ := x
-  have h4 : μ (Metric.ball (X.mk m) r) ≤ ((4 : NNReal) : ENNReal) * μ (Metric.ball (X.mk m) r) := by
-    conv_lhs => rw [← one_mul (μ (Metric.ball (X.mk m) r))]
-    gcongr
-    norm_num
-  by_cases h : a m < 2 * r
-  · have hex : ∃ n : ℕ, a (n + 1) < 2 * r := a_small (by linarith)
-    have hk := Nat.find_spec hex
-    have hmin : ∀ n, a (n + 1) < 2 * r → Nat.find hex ≤ n := fun n hn => Nat.find_min' hex hn
-    generalize Nat.find hex = k at hk hmin
-    have up : μ (Metric.ball (X.mk m) (2 * r)) ≤ 2 * (2 : ENNReal)⁻¹ ^ k :=
-      mu_tail _ k (fun n hn => hmin n (lt_of_mem_ball hn h))
-    have low : (2 : ENNReal)⁻¹ ^ (k + 1) ≤ μ (Metric.ball (X.mk m) r) := by
-      by_cases h2 : a m < r
-      · have h5 : a (k + 2) < r := by
-          have := a_half k
-          linarith
-        exact mu_ge _ (k + 1) (mem_ball_of hr h5 h2)
-      · have h2' : r ≤ a m := not_lt.1 h2
-        rcases m with _ | j
-        · rw [a_zero] at h2'
-          exact absurd hr (not_lt.2 h2')
-        · have hj : j ≤ k + 1 := by
-            by_contra hc
-            have h6 : a (j + 1) ≤ a (k + 1 + 1) := a_anti (by omega)
-            have := a_half k
-            linarith
-          exact le_trans (pow_le_pow_right_of_le_one' (by simp) hj)
-            (mu_ge _ j (Metric.mem_ball_self hr))
-    calc μ (Metric.ball (X.mk m) (2 * r)) ≤ 2 * (2 : ENNReal)⁻¹ ^ k := up
-      _ = ((4 : NNReal) : ENNReal) * (2 : ENNReal)⁻¹ ^ (k + 1) := by
-          rw [pow_succ]
-          have e : ((4 : NNReal) : ENNReal) = 2 * 2 := by norm_num
-          rw [e]
-          calc (2 : ENNReal) * (2 : ENNReal)⁻¹ ^ k
-              = 2 * (2 * (2 : ENNReal)⁻¹) * (2 : ENNReal)⁻¹ ^ k := by
-                rw [ENNReal.mul_inv_cancel (by norm_num) (by norm_num), mul_one]
-            _ = 2 * 2 * ((2 : ENNReal)⁻¹ ^ k * (2 : ENNReal)⁻¹) := by ring
-      _ ≤ ((4 : NNReal) : ENNReal) * μ (Metric.ball (X.mk m) r) := by gcongr
-  · have hsub : Metric.ball (X.mk m) (2 * r) ⊆ Metric.ball (X.mk m) r := by
-      rintro ⟨n⟩ hn
-      rw [eq_of_mem_ball hn (not_lt.1 h)]
-      exact Metric.mem_ball_self hr
-    exact le_trans (measure_mono hsub) h4
+end Mo309455Corrected
 
-lemma compact_univ : IsCompact (Set.univ : Set X) := by
-  have ht : Tendsto (fun n : ℕ => X.mk (n + 1)) atTop (𝓝 (X.mk 0)) := by
-    rw [tendsto_iff_dist_tendsto_zero]
-    have e : (fun n : ℕ => dist (X.mk (n + 1)) (X.mk 0)) = fun n : ℕ => a (n + 1) := by
-      funext n
-      rw [dist_mk, a_zero]
-      simp [(a_succ_pos n).le]
-    rw [e]
-    exact a_tendsto
-  have hc := ht.isCompact_insert_range
-  have e : insert (X.mk 0) (Set.range fun n : ℕ => X.mk (n + 1)) = Set.univ := by
-    apply Set.eq_univ_of_forall
-    rintro ⟨m⟩
-    rcases m with _ | m
-    · exact Set.mem_insert _ _
-    · exact Set.mem_insert_of_mem _ ⟨m, rfl⟩
-  rwa [e] at hc
-
-lemma nat_ineq (n : ℕ) : 2 ^ n * 2 ^ (n + 1) * n ≤ 4 ^ n * 4 ^ n := by
-  have h : n < 2 ^ n := Nat.lt_two_pow_self
-  have e : (4 : ℕ) ^ n = 2 ^ n * 2 ^ n := by rw [← mul_pow]; norm_num
-  rw [e, pow_succ]
-  generalize 2 ^ n = t at h
-  have h2 : 2 * n ≤ t * t := by nlinarith
-  calc t * (t * 2) * n = t * t * (2 * n) := by ring
-    _ ≤ t * t * (t * t) := Nat.mul_le_mul_left _ h2
-
-lemma log_sq (n : ℕ) :
-    Real.log (dist (X.mk (n + 1)) (X.mk (n + 2))) ^ 2 = ((4 ^ n * 4 ^ n : ℕ) : ℝ) := by
-  have h : a (n + 2) ≤ a (n + 1) := a_anti (Nat.le_succ n)
-  rw [dist_mk, if_neg (by omega), max_eq_left h, a_succ, Real.log_exp]
-  push_cast
-  ring
-
-lemma energy_ge (n : ℕ) :
-    (n : ENNReal) ≤ ∫⁻ x, ∫⁻ y, ENNReal.ofReal (Real.log (dist x y) ^ 2) ∂μ ∂μ := by
-  rw [lint]
-  refine le_trans ?_ (ENNReal.le_tsum n)
-  rw [lint]
-  have step : (2 : ENNReal)⁻¹ ^ (n + 1)
-      * ENNReal.ofReal (Real.log (dist (X.mk (n + 1)) (X.mk (n + 1 + 1))) ^ 2)
-      ≤ ∑' m : ℕ, (2 : ENNReal)⁻¹ ^ m
-        * ENNReal.ofReal (Real.log (dist (X.mk (n + 1)) (X.mk (m + 1))) ^ 2) :=
-    ENNReal.le_tsum (n + 1)
-  refine le_trans ?_ (mul_le_mul' le_rfl step)
-  rw [log_sq, ENNReal.ofReal_natCast]
-  have h1 : (2 : ENNReal)⁻¹ ^ n * 2 ^ n = 1 := by
-    rw [← mul_pow, ENNReal.inv_mul_cancel (by norm_num) (by norm_num), one_pow]
-  have h2 : (2 : ENNReal)⁻¹ ^ (n + 1) * 2 ^ (n + 1) = 1 := by
-    rw [← mul_pow, ENNReal.inv_mul_cancel (by norm_num) (by norm_num), one_pow]
-  have h3 : ((2 ^ n * 2 ^ (n + 1) * n : ℕ) : ENNReal) ≤ ((4 ^ n * 4 ^ n : ℕ) : ENNReal) :=
-    Nat.cast_le.2 (nat_ineq n)
-  calc (n : ENNReal)
-      = ((2 : ENNReal)⁻¹ ^ n * 2 ^ n) * ((2 : ENNReal)⁻¹ ^ (n + 1) * 2 ^ (n + 1)) * n := by
-        rw [h1, h2, one_mul, one_mul]
-    _ = (2 : ENNReal)⁻¹ ^ n * ((2 : ENNReal)⁻¹ ^ (n + 1) * ((2 ^ n * 2 ^ (n + 1) * n : ℕ) : ENNReal)) := by
-        push_cast
-        ring
-    _ ≤ (2 : ENNReal)⁻¹ ^ n * ((2 : ENNReal)⁻¹ ^ (n + 1) * ((4 ^ n * 4 ^ n : ℕ) : ENNReal)) := by
-        gcongr
-
-end OMA.P_mo_309455
-
-open OMA.P_mo_309455 in
+open OMA.S_mo_309455 Mo309455Corrected in
 theorem OMA.solution : type_of% @OMA.S_mo_309455.main := by
-  refine ⟨X, inferInstance, inferInstance, inferInstance, μ, ?_, ⟨4, doubling⟩, Set.univ, ?_, ?_⟩
+  refine ⟨ℕ → Bool, p277M, MeasurableSpace.pi,
+    (show @BorelSpace (ℕ → Bool) Pi.topologicalSpace MeasurableSpace.pi from Pi.borelSpace),
+    p277mu, p277mu_singleton, p277_not_discrete, ?_, ⟨2, ?_⟩, Set.univ, ?_, p277_outer⟩
   · intro x r hr
-    exact ⟨ball_pos x r hr,
-      lt_of_le_of_lt (le_trans (MeasureTheory.measure_mono (Set.subset_univ _)) mu_univ_le)
-        (by norm_num)⟩
+    obtain ⟨n, hb, -, -⟩ := p277_ball_eq x hr
+    rw [hb, p277mu_cyl]
+    exact ⟨ENNReal.pow_pos (ENNReal.inv_pos.mpr ENNReal.ofNat_ne_top) n,
+      ENNReal.pow_lt_top (ENNReal.inv_lt_top.mpr (zero_lt_one.trans ENNReal.one_lt_two))⟩
+  · intro x r
+    rw [ENNReal.coe_ofNat]
+    rcases le_or_gt r 0 with hr | hr
+    · rw [(@Metric.ball_eq_empty (ℕ → Bool) p277M.toPseudoMetricSpace x (2 * r)).mpr
+        (by linarith), MeasureTheory.measure_empty]
+      exact zero_le
+    · obtain ⟨n, hb, -, hn2⟩ := p277_ball_eq x hr
+      obtain ⟨n', hb', hn1', -⟩ := p277_ball_eq x (show 0 < 2 * r by linarith)
+      rw [hb, hb', p277mu_cyl, p277mu_cyl]
+      have hle : n ≤ n' + 1 := by
+        by_contra hc
+        have h1 := hn2 (n' + 1) (by omega)
+        have h2 := p277g_half n'
+        linarith
+      calc (2⁻¹ : ENNReal) ^ n' = 2 * 2⁻¹ ^ (n' + 1) := by
+            rw [pow_succ, mul_comm, mul_assoc,
+              ENNReal.inv_mul_cancel (zero_lt_one.trans ENNReal.one_lt_two).ne'
+                ENNReal.ofNat_ne_top, mul_one]
+        _ ≤ 2 * 2⁻¹ ^ n := by
+            gcongr 2 * ?_
+            exact pow_le_pow_of_le_one zero_le (ENNReal.inv_le_one.mpr ENNReal.one_lt_two.le) hle
   · rw [closure_univ]
-    exact compact_univ
-  · simp only [MeasureTheory.Measure.restrict_univ]
-    by_contra h
-    obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt h
-    exact absurd (energy_ge n) (not_le.2 hn)
+    exact (isCompact_univ : @IsCompact (ℕ → Bool) Pi.topologicalSpace Set.univ)

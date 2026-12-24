@@ -18,12 +18,17 @@ the non-negative function `log^2 (d(x,y))`, and not finite means it equals `⊤`
 Note that `Real.log 0 = 0` in Mathlib, so the diagonal `x = y` contributes nothing to the formal
 integral; this only makes the statement stronger than with the convention `log 0 = -∞`
 (for which any atom of `μ` would make `I` infinite at once).
+
+Corrected statement, following issue 193063: the example is in addition required to have a measure without atoms
+and a space that is not discrete (`(∀ x : X, μ {x} = 0) ∧ ¬ DiscreteTopology X`), the two cases that the asker
+ruled out in the comments. Nothing else is changed. Such an example exists; see the proof file.
 -/
 
 namespace OMA.S_mo_309455
 
 theorem main : ∃ (X : Type) (_ : MetricSpace X) (_ : MeasurableSpace X) (_ : BorelSpace X)
     (μ : MeasureTheory.Measure X),
+    (∀ x : X, μ {x} = 0) ∧ ¬ DiscreteTopology X ∧
     (∀ (x : X) (r : ℝ), 0 < r → 0 < μ (Metric.ball x r) ∧ μ (Metric.ball x r) < ⊤) ∧
     (∃ C : NNReal, ∀ (x : X) (r : ℝ), μ (Metric.ball x (2 * r)) ≤ C * μ (Metric.ball x r)) ∧
     ∃ U : Set X, IsCompact (closure U) ∧
