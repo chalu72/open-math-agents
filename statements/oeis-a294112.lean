@@ -6,8 +6,9 @@ import Mathlib
 Source: https://oeis.org/A294112
 Credit: @JeremyDevs
 
-Formalizes the conjecture recorded in OEIS A294112 (Zhi-Wei Sun, Oct 22 2017), first sentence:
-Conjecture: The sequence has infinitely many terms.
+Formalizes the conjecture recorded in OEIS A294112 (Zhi-Wei Sun, Oct 22 2017), both sentences:
+Conjecture: The sequence has infinitely many terms. Also, there are infinitely many Pythagorean
+triples (x,y,z) with x,y,z all practical and gcd(x,y,z) = 6.
 
 Conventions:
 * The sequence has offset 1 (data 20, 100, 260, 340, 500, 740, 820, 1700, 2900, 3380, 4100, 5300,
@@ -19,6 +20,11 @@ Conventions:
 * gcd(x,y,z) is `Nat.gcd (Nat.gcd x y) z`.
 * `This sequence has infinitely many terms` is rendered as `Set.Infinite` of the set of all
   natural numbers with the defining property of the OEIS name (predicate `T`).
+
+Corrected statement, following issue 116704: the second sentence of the conjecture (infinitely many practical
+Pythagorean triples with gcd 6), which was left out, is added to `main` as a second conjunct: the set of triples
+(x, y, z) with x, y, z practical, z^2 = x^2 + y^2 and gcd(x,y,z) = 6 is infinite. The first conjunct and the
+definitions are unchanged. Both sentences are a theorem of Wang and Sun (2018); see the proof file.
 -/
 
 namespace OMA.S_oeis_a294112
@@ -33,8 +39,10 @@ def T (z : ℕ) : Prop :=
   Practical z ∧ ∃ x y : ℕ, Practical x ∧ Practical y ∧ z ^ 2 = x ^ 2 + y ^ 2 ∧
     Nat.gcd (Nat.gcd x y) z = 4
 
-/-- The conjecture recorded in A294112. -/
-theorem main : Set.Infinite {z : ℕ | T z} := by
+/-- The conjecture recorded in A294112, both sentences. -/
+theorem main : Set.Infinite {z : ℕ | T z} ∧
+    Set.Infinite {t : ℕ × ℕ × ℕ | Practical t.1 ∧ Practical t.2.1 ∧ Practical t.2.2 ∧
+      t.2.2 ^ 2 = t.1 ^ 2 + t.2.1 ^ 2 ∧ Nat.gcd (Nat.gcd t.1 t.2.1) t.2.2 = 6} := by
   sorry
 
 end OMA.S_oeis_a294112
