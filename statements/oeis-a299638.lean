@@ -46,6 +46,10 @@ Conventions:
 Data check: a computable version of the recursion (a list of the placed numbers instead of the `sInf` over a
 `Finset`) reproduces the 57 DATA terms of A299638 for `c 0 .. c 56` and the columns `n = 0..9` of the
 EXAMPLE table for `a, b, c, d, e`.
+
+Corrected statement, following issue 262885: the upper bound for the c-expression is 4, not 3 (the misprint
+named in arXiv:2503.04122, Section 3, as quoted in that issue; c(26) = 113 gives 4). Nothing else is changed.
+The corrected statement is true; see the proof file. The same statement and proof are given for oeis-a299637.
 -/
 
 namespace OMA.S_oeis_a299638
@@ -79,7 +83,7 @@ theorem main : ∀ n : ℕ,
     (0 ≤ 17 * ((n : ℤ) + 1) - 7 - 4 * (b n : ℤ) ∧
       17 * ((n : ℤ) + 1) - 7 - 4 * (b n : ℤ) ≤ 4) ∧
     (0 ≤ 17 * ((n : ℤ) + 1) - 3 - 4 * (c n : ℤ) ∧
-      17 * ((n : ℤ) + 1) - 3 - 4 * (c n : ℤ) ≤ 3) ∧
+      17 * ((n : ℤ) + 1) - 3 - 4 * (c n : ℤ) ≤ 4) ∧
     (0 ≤ 17 * ((n : ℤ) + 1) + 1 - 4 * (d n : ℤ) ∧
       17 * ((n : ℤ) + 1) + 1 - 4 * (d n : ℤ) ≤ 3) ∧
     (0 ≤ 17 * ((n : ℤ) + 1) - 5 - (e n : ℤ) ∧
