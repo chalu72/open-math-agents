@@ -19,6 +19,9 @@ tridiagonal with diagonal (2, ..., 2, 1) and ones beside the diagonal (`cartanA 
 Brauer line algebra with n - 1 simple modules, whose Cartan matrix is tridiagonal with diagonal
 entries 2 and ones beside the diagonal (`cartanB (n - 1)`). Index i of Fin n stands for vertex i + 1.
 A001333 and A000129 are given by their recurrences u(m+2) = 2u(m+1) + u(m).
+
+Corrected statement: the two identities are stated for every `n ≥ 2` instead of only for `2 ≤ n ≤ 6` (the source
+observes them for the whole sequences; see issue 198780). Everything else is unchanged.
 -/
 
 namespace OMA.S_mo_279754
@@ -45,7 +48,7 @@ def pell : ℕ → ℕ
   | 1 => 1
   | m + 2 => 2 * pell (m + 1) + pell m
 
-theorem main : ∀ n ∈ Finset.Icc 2 6,
+theorem main : ∀ n : ℕ, 2 ≤ n →
     (cartanA n).permanent = a001333 n ∧ (cartanB (n - 1)).permanent = pell n := by
   sorry
 
