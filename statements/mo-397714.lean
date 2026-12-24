@@ -19,6 +19,10 @@ an equivalent norm, and using an open ball of that radius, give the same asserti
 The chartwise norm uses finitely many compact patches covering the domain by their
 interiors. The regularity condition uses the two-point Hölder estimate on neighborhoods.
 Solutions are compared on the closed domain.
+
+Changed statement, following issue 236081: the hypotheses `0 < Module.finrank ℝ E` (positive dimension) and
+`{x | ρ x = 0}.Nonempty` (nonempty boundary) are added to `main`. Nothing else is changed. With these hypotheses the
+statement is still false (an interval, k = 1, an explicit second solution); see the proof file.
 -/
 
 namespace OMA.S_mo_397714
@@ -78,6 +82,7 @@ theorem main : ∀ (E M ι : Type) [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [TopologicalSpace M] [T2Space M] [SecondCountableTopology M]
     [ChartedSpace E M] [IsManifold 𝓘(ℝ,E) ∞ M] [Fintype ι] [DecidableEq ι]
     (b : Module.Basis ι ℝ E) (g : M → E →L[ℝ] E →L[ℝ] ℝ) (ρ a : M → ℝ),
+    0 < Module.finrank ℝ E → {x | ρ x = 0}.Nonempty →
     SmoothMetric b g → ContMDiff 𝓘(ℝ,E) 𝓘(ℝ,ℝ) ∞ ρ →
     (∀ x, ρ x = 0 → fderiv ℝ (inChart x ρ) (chartAt E x x) ≠ 0) →
     IsCompact {x | ρ x ≤ 0} → ContMDiff 𝓘(ℝ,E) 𝓘(ℝ,ℝ) ∞ a →
