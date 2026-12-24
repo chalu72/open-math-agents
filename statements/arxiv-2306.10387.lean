@@ -20,9 +20,14 @@ def External {N : ℕ} (n k : ℕ) (F : Finset (Finset (Fin N))) : Prop :=
     ∀ X ∈ F, ∀ Y ∈ F, X ∩ Base n N = Y ∩ Base n N → X = Y
 
 /-- Proposition 1.10 of Projective and External Saturation Problem for Posets
-(arXiv:2306.10387), with its claimed minimum of k - 1 for every n and k ≥ 2.
-The unrestricted claim is false because the whole tested face can be antichain-free. -/
-theorem main : ∀ n k : ℕ, 2 ≤ k →
+(arXiv:2306.10387), with its minimum of k - 1 for k ≥ 2, under the condition 2 ^ n ≥ k - 1.
+The unrestricted claim is false because the whole tested face can be antichain-free.
+
+Corrected statement: the hypothesis `k - 1 ≤ 2 ^ n` is added. The paper gives this condition in the paragraph after the
+proposition ("provided 2^n ≥ |P|−1", for posets whose comparability graph has an isolated vertex); see issue 190469.
+Everything else is unchanged.
+-/
+theorem main : ∀ n k : ℕ, 2 ≤ k → k - 1 ≤ 2 ^ n →
     (∃ N, n ≤ N ∧ ∃ F : Finset (Finset (Fin N)), External n k F ∧ F.card = k - 1) ∧
     ∀ N, n ≤ N → ∀ F : Finset (Finset (Fin N)), External n k F → k - 1 ≤ F.card := by
   sorry
