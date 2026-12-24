@@ -14,6 +14,11 @@ The source asks for an upper bound exponential in the horizon and discusses
 decay toward a plateau. We allow any plateau strictly below one. The plateau,
 prefactor and rate can depend on the alphabet size. For each fixed horizon the
 bound holds eventually in the memory length, up to any positive error.
+
+Corrected statement, following issue 192279: the bound is claimed only for the law under which the target words
+are independent and uniform, that is, for the uniform law on all target assignments (one hypothesis added to `main`),
+not for every joint law with uniform marginals as said above. Nothing else is changed. In this form the statement is
+true; see the proof file.
 -/
 
 open scoped BigOperators
@@ -65,6 +70,7 @@ noncomputable def expectedScore {q m n : ℕ} (law : TargetLaw q m n) : ℝ :=
 theorem main :
     ∀ q : ℕ, 2 ≤ q → ∃ b C ρ : ℝ, 0 ≤ b ∧ b < 1 ∧ 0 ≤ C ∧ 0 < ρ ∧ ρ < 1 ∧
       ∀ n : ℕ, ∀ ε : ℝ, 0 < ε → ∃ M : ℕ, ∀ m ≥ M, ∀ law : TargetLaw q m n,
+        (∀ Y : Targets q m n, law.weight Y = (Fintype.card (Targets q m n) : ℝ)⁻¹) →
         expectedScore law ≤ b + C * ρ ^ n + ε := by
   sorry
 
