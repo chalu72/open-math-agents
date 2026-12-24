@@ -19,6 +19,11 @@ Conventions: `M` is a smooth (`C^∞`), Hausdorff, second countable manifold mod
 `C^∞(M, ℝ)` satisfying the Leibniz rule in the second slot and the Jacobi identity.
 A parameter-dependent bracket `B t` is smooth when `(x, t) ↦ B t f g x` is smooth on
 `M × ℝ` for all smooth `f, g`.
+
+Changed statement, following issue 190770: the dimension is in addition required to be greater than 2 (`2 < n`),
+since the question's addendum already expects a negative answer in dimension 2. Nothing else is changed. The claim
+is still false: the standard symplectic bracket on ℝ⁴ with H = x₀ + t x₁ + t² x₂ + t³ x₃ is a counterexample; see
+the proof file.
 -/
 
 open scoped ContDiff Manifold
@@ -39,7 +44,7 @@ structure IsPoissonBracket (n : ℕ) (M : Type) [TopologicalSpace M]
   jacobi : ∀ f g h, B f (B g h) = B (B f g) h + B g (B f h)
 
 theorem main :
-    ∀ (n : ℕ) (M : Type) [TopologicalSpace M] [T2Space M] [SecondCountableTopology M]
+    ∀ (n : ℕ) (_ : 2 < n) (M : Type) [TopologicalSpace M] [T2Space M] [SecondCountableTopology M]
       [ChartedSpace (EuclideanSpace ℝ (Fin n)) M] [IsManifold (𝓡 n) ∞ M]
       (B₀ : SmoothFun n M →ₗ[ℝ] SmoothFun n M →ₗ[ℝ] SmoothFun n M),
       IsPoissonBracket n M B₀ →
