@@ -13,7 +13,7 @@ records conjectures of Benoit Cloitre (2003): start from any initial value `f(1)
 2. there are infinitely many primes `p` such that `f(2p) = p`;
 3. the current sequence gives the primes satisfying `f(2p) = p` when `f(1) = 3`.
 
-`main` is the conjunction of the three, stated for every function `f` that satisfies the
+`main` is the conjunction of 2 and 3, stated for every function `f` that satisfies the
 recursion (the recursion determines `f(n)` for `n ≥ 1`; `f 0` is not part of the sequence).
 
 Conventions:
@@ -22,6 +22,11 @@ Conventions:
 * Conjecture 3 reads: for `f(1) = 3`, a prime `p` satisfies `f(2p) = p` exactly when `p` is odd
   and `p + 2` is not prime (`p + 2 ≥ 5`, so not prime is composite). A computation for
   `f(1) = 3` and `p ≤ 2000` agrees.
+
+Corrected statement, following issue 185030: conjecture 1 (`f(n) = n/2 + O(log n)`) is false (it contradicts
+arbitrarily long prime gaps), so the conjunction of the three was false. `main` is now the conjunction of
+conjectures 2 and 3, verbatim; the conjunct for conjecture 1 is removed (the convention for it above and the line
+`open Asymptotics Filter` no longer apply). Conjectures 2 and 3 are true; see the proof file.
 -/
 
 namespace OMA.S_oeis_a049591
@@ -35,10 +40,8 @@ def gpf (m : ℕ) : ℕ := m.primeFactors.sup id
 def IsCloitre (s : ℕ) (f : ℕ → ℕ) : Prop :=
   f 1 = s ∧ ∀ n, 2 ≤ n → f n = gpf (∑ i ∈ Finset.Icc 1 (n - 1), f i)
 
-/-- Cloitre's three conjectures in OEIS A049591. -/
+/-- Cloitre's conjectures 2 and 3 in OEIS A049591. -/
 theorem main :
-    (∀ s : ℕ, 2 ≤ s → ∀ f : ℕ → ℕ, IsCloitre s f →
-      (fun n : ℕ => (f n : ℝ) - (n : ℝ) / 2) =O[atTop] (fun n : ℕ => Real.log n)) ∧
     (∀ s : ℕ, 2 ≤ s → ∀ f : ℕ → ℕ, IsCloitre s f →
       {p : ℕ | p.Prime ∧ f (2 * p) = p}.Infinite) ∧
     (∀ f : ℕ → ℕ, IsCloitre 3 f →
