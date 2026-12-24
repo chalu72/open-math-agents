@@ -16,6 +16,11 @@ conjugation on the packet. We quantify over every smooth exponentially decaying
 real f and real polynomial g, with a decaying envelope and positive constants
 independent of q, p and 0 < h ≤ 1. This is the global pointwise estimate asked
 in the question, retaining its printed phases and its graph of g'.
+
+Corrected statement, following issue 236269: the state now has the phase 2*pi*g/h, matching the phase
+2*pi*p*y/h of the wave packet (the matched convention named there), so the sentences above about the printed
+phases no longer apply to `state`. Nothing else is changed. The estimate is false also in this form; see the
+proof file.
 -/
 
 noncomputable section
@@ -35,7 +40,7 @@ def packet (q p h y : ℝ) : ℂ :=
     Complex.exp ((-Real.pi * (y-q)^2 / h : ℝ) : ℂ)
 
 def state (f : ℝ → ℝ) (g : Polynomial ℝ) (h y : ℝ) : ℂ :=
-  (f y : ℂ) * Complex.exp (Complex.I * Real.pi * g.eval y / h)
+  (f y : ℂ) * Complex.exp (2 * Complex.I * Real.pi * g.eval y / h)
 
 def overlap (f : ℝ → ℝ) (g : Polynomial ℝ) (q p h : ℝ) : ℂ :=
   ∫ y : ℝ, star (packet q p h y) * state f g h y
