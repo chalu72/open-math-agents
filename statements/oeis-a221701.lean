@@ -30,6 +30,12 @@ Conventions:
   that was tested).
 * The identity is stated in `ℚ`, with the natural number `n` cast to `ℚ`, so the subtractions
   in the polynomial coefficients are exact.
+
+Corrected statement, following issue 129624: the recurrence was fitted with the terms indexed from 0, so the term
+written a(n − j) in the conjecture is the entry's a(n + 2 − j) (offset 2). `main` states the recurrence in this
+reading, for every `n ≥ 3` (the range in which all four indices are at least the offset 2); the definitions `f` and
+`a` are unchanged. In this form the conjecture is true; see the proof file. The remarks above about the failure at
+n = 5 concern the recurrence read with the entry's offset.
 -/
 
 namespace OMA.S_oeis_a221701
@@ -42,13 +48,13 @@ def f (n s : ℕ) : ℚ :=
 /-- A221701 (offset 2): a(n) = f(n, 2). -/
 def a (n : ℕ) : ℚ := f n 2
 
-/-- The conjectured recurrence of order 3, for every `n ≥ 5`. -/
-theorem main : ∀ n : ℕ, 5 ≤ n →
-    ((n : ℚ) + 4) * (127 * (n : ℚ) ^ 2 - 82004 * (n : ℚ) + 181245) * a n
-      + (127 * (n : ℚ) ^ 3 + 983454 * (n : ℚ) ^ 2 + 469493 * (n : ℚ) - 5725578) * a (n - 1)
+/-- The conjectured recurrence of order 3 with the terms indexed from 0, for every `n ≥ 3`. -/
+theorem main : ∀ n : ℕ, 3 ≤ n →
+    ((n : ℚ) + 4) * (127 * (n : ℚ) ^ 2 - 82004 * (n : ℚ) + 181245) * a (n + 2)
+      + (127 * (n : ℚ) ^ 3 + 983454 * (n : ℚ) ^ 2 + 469493 * (n : ℚ) - 5725578) * a (n + 1)
       + 2 * (-3556 * (n : ℚ) ^ 3 - 1976261 * (n : ℚ) ^ 2 + 1650923 * (n : ℚ) + 5023392)
-        * a (n - 2)
-      + 8 * (2 * (n : ℚ) - 3) * (1143 * (n : ℚ) ^ 2 + 332375 * (n : ℚ) - 209308) * a (n - 3)
+        * a n
+      + 8 * (2 * (n : ℚ) - 3) * (1143 * (n : ℚ) ^ 2 + 332375 * (n : ℚ) - 209308) * a (n - 1)
       = 0 := by
   sorry
 
