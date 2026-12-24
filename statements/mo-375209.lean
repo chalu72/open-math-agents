@@ -15,6 +15,11 @@ I use the source's lifting property verbatim, allowing the approximate root
 anywhere in the field. Mathlib uses multiplicative valuations, so positive
 additive valuation means membership in the valuation ring's maximal ideal,
 and additive valuation zero means multiplicative valuation one.
+
+Corrected statement, following issue 236049: in `HasLift` the approximate root is required to lie in the
+valuation ring (`a ∈ V`), as in the usual definition of a henselian valuation; so the sentence above about
+allowing the approximate root anywhere in the field no longer applies. `main` is unchanged as text. The
+corrected statement is true; see the proof file.
 -/
 
 namespace OMA.S_mo_375209
@@ -22,7 +27,7 @@ namespace OMA.S_mo_375209
 open Polynomial
 
 def HasLift {K : Type*} [Field K] (V : ValuationSubring K) : Prop :=
-  ∀ (P : K[X]), (∀ i, P.coeff i ∈ V) → ∀ a : K,
+  ∀ (P : K[X]), (∀ i, P.coeff i ∈ V) → ∀ a : K, a ∈ V →
     P.eval a ∈ V.nonunits → V.valuation (P.derivative.eval a) = 1 →
     ∃ b : K, a-b ∈ V.nonunits ∧ P.eval b = 0
 
