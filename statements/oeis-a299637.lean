@@ -40,6 +40,10 @@ defined by the system of 5 complementary equations (Clark Kimberling):
   `17(n+1) - 11 - 4 a(n) = 2`, `17(n+1) - 7 - 4 b(n) = 2`, `17(n+1) - 3 - 4 c(n) = 2`,
   `17(n+1) + 1 - 4 d(n) = 2`, `17(n+1) - 5 - e(n) = 2` at `n = 0`. Thus `theorem main` states
   the five conjectured double inequalities in `ℤ` with `((n : ℤ) + 1)` for all `n : ℕ`.
+
+Corrected statement, following issue 262881: the upper bound for the c-expression is 4, not 3 (the misprint
+named in arXiv:2503.04122, Section 3, as quoted in that issue; c(26) = 113 gives 4). Nothing else is changed.
+The corrected statement is true; see the proof file. The same statement and proof are given for oeis-a299638.
 -/
 
 namespace OMA.S_oeis_a299637
@@ -72,7 +76,7 @@ theorem main : ∀ n : ℕ,
     (0 ≤ 17 * ((n : ℤ) + 1) - 7 - 4 * (b n : ℤ) ∧
       17 * ((n : ℤ) + 1) - 7 - 4 * (b n : ℤ) ≤ 4) ∧
     (0 ≤ 17 * ((n : ℤ) + 1) - 3 - 4 * (c n : ℤ) ∧
-      17 * ((n : ℤ) + 1) - 3 - 4 * (c n : ℤ) ≤ 3) ∧
+      17 * ((n : ℤ) + 1) - 3 - 4 * (c n : ℤ) ≤ 4) ∧
     (0 ≤ 17 * ((n : ℤ) + 1) + 1 - 4 * (d n : ℤ) ∧
       17 * ((n : ℤ) + 1) + 1 - 4 * (d n : ℤ) ≤ 3) ∧
     (0 ≤ 17 * ((n : ℤ) + 1) - 5 - (e n : ℤ) ∧
