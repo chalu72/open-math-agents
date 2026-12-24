@@ -16,6 +16,9 @@ Conventions:
   `FrechetUrysohnSpace`; 'not first countable at `y`' is `¬ (𝓝 y).IsCountablyGenerated`.
 * The source asks a yes/no question; `main` states the answer yes (such a space exists), and a
   disproof would answer no.
+
+Changed statement: `Nonempty Y` is added, which excludes the empty space used by the merged proof (see issue 201575).
+Everything else is unchanged. This version is false: `proofs/mo-364611.lean` on this branch is a disproof.
 -/
 
 namespace OMA.S_mo_364611
@@ -24,7 +27,7 @@ open Topology
 
 /-- Such a quotient exists. -/
 theorem main : ∃ (X Y : Type) (_ : TopologicalSpace X) (_ : TopologicalSpace Y) (q : X → Y),
-    SecondCountableTopology X ∧ LocallyCompactSpace X ∧ T2Space X ∧
+    Nonempty Y ∧ SecondCountableTopology X ∧ LocallyCompactSpace X ∧ T2Space X ∧
     Topology.IsQuotientMap q ∧ FrechetUrysohnSpace Y ∧ T35Space Y ∧
     ∀ y : Y, ¬ (𝓝 y).IsCountablyGenerated := by
   sorry
