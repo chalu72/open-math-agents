@@ -8,10 +8,14 @@ Source: https://oeis.org/A295113
 Credit: @max-otc
 
 Claim: a(n) = (1/n) * Sum_{k=0..n-1} (8k+9) * A295112(k)^2 is an integer for all n ≥ 1.
-Moreover, for every odd prime p, a(p) ≡ 24 + 10*Leg(-1,p) - 18*Leg(3,p) - 9*Leg(p,3) (mod p^2).
+Moreover, for every odd prime p, a(p) ≡ 24 + 10*Leg(-1,p) - 18*Leg(3,p) - 9*Leg(p,3) (mod p).
 Conventions: offset 1, computed in ℚ. A295112(n) = Sum_{k=0..n} C(n,2k)*C(2k,k)/(2k-1).
 Legendre symbols are written as jacobiSym, which agrees with them for odd prime bottoms (p and 3).
 Not stated here: the observation Sum_{k<p} A295112(k)^2 ≡ 2 (mod p) for primes p > 3.
+
+Corrected statement, following issue 115223: the congruence is modulo p, not modulo p^2 (the entry's
+"(mod p^2)" is a misprint; modulo p^2 the congruence already fails at p = 3, where a(3) = 17 against 14).
+Everything else is unchanged. The corrected statement is true; see the proof file.
 -/
 
 namespace OMA.S_oeis_a295113
@@ -30,7 +34,7 @@ theorem main :
     (∀ p : ℕ, p.Prime → p ≠ 2 →
       ∃ z : ℤ, a p = (z : ℚ) ∧
         z ≡ 24 + 10 * jacobiSym (-1) p - 18 * jacobiSym 3 p - 9 * jacobiSym (p : ℤ) 3
-          [ZMOD (p : ℤ) ^ 2]) := by
+          [ZMOD (p : ℤ)]) := by
   sorry
 
 end OMA.S_oeis_a295113
