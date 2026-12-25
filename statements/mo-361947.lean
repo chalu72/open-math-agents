@@ -11,6 +11,10 @@ represented in covering coordinates by smooth 1-periodic functions on each
 copy of ℝ. The Laplace–Beltrami operator is the second derivative in these
 coordinates, and the drift is `X * u'`. A principal eigenvalue must be no
 larger than any other real eigenvalue.
+
+Corrected statement, following issue 186201: `main` now assumes that the manifold is connected, i.e. a single
+circle (hypothesis `n = 1`). Without it the claim is false (two circles with `c = 0` on one of them). Nothing else
+is changed. The corrected statement is true; see the proof file.
 -/
 namespace OMA.S_mo_361947
 open scoped ContDiff
@@ -41,7 +45,7 @@ def HasSign {n : ℕ} (u : Fin n → ℝ → ℝ) : Prop :=
 
 theorem main :
     ∀ (n : ℕ) (X c : Fin n → ℝ → ℝ),
-      SmoothPeriodic X → SmoothPeriodic c →
+      n = 1 → SmoothPeriodic X → SmoothPeriodic c →
       (∀ i x, 0 ≤ c i x) → (∃ i x, c i x ≠ 0) →
       ∃ eigenvalue : ℝ, 0 < eigenvalue ∧
         IsPrincipalEigenvalue X c eigenvalue ∧
