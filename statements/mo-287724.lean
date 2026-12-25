@@ -23,10 +23,15 @@ noncomputable def expectedCharpoly {n : ℕ} (d : ℕ) (M : Matrix (Fin n) (Fin 
   (Fintype.card (Fin d → Equiv.Perm (Fin n)) : ℝ)⁻¹ •
     ∑ σ : Fin d → Equiv.Perm (Fin n), (∑ i, permConjugate (σ i) M).charpoly
 
-/-- The proposed d-fold identity under the stated spectral hypothesis on M. -/
+/-- The proposed d-fold identity under the stated spectral hypothesis on M.
+
+Corrected statement, following issue 201187: the hypothesis `∀ i, ∑ j, M i j = 1` (all row sums of M equal
+1), which the asker confirms in a comment under the question, is added after `M.IsSymm`. Everything else is
+unchanged. The corrected statement is true; see the proof file.
+-/
 theorem main :
     ∀ (n : ℕ), 0 < n → Even n →
-    ∀ (M : Matrix (Fin n) (Fin n) ℝ), M.IsSymm →
+    ∀ (M : Matrix (Fin n) (Fin n) ℝ), M.IsSymm → (∀ i, ∑ j, M i j = 1) →
       M.charpoly = (X - 1) ^ (n / 2) * (X + 1) ^ (n / 2) →
     ∀ (p : ℝ[X]), M.charpoly = (X - 1) * p →
     ∀ (d : ℕ), 0 < d →
