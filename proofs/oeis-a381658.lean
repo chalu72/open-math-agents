@@ -1,142 +1,151 @@
 import OMAStatements.S_oeis_a381658
 
-namespace OMA.S_oeis_a381658
+import Mathlib
 
--- The two triples in the initial block have the same common difference.
-private def initial (n : ℕ) : ℕ := if n ≤ 4 then 1 else n
+/-!
+# OEIS A381658 with one progression per value: the positions of 1 are A092482
 
-private theorem initial_good : Good initial := by
-  have step (n k : ℕ) (hk : 0 < k)
-      (h₁ : initial n = initial (n + k))
-      (h₂ : initial (n + k) = initial (n + 2 * k)) (hn : 1 ≤ n) : k = 1 := by
-    have h := h₁.trans h₂
-    unfold initial at h
-    by_cases ht : n + 2 * k ≤ 4
-    · omega
-    · rw [if_neg ht] at h
-      split at h <;> omega
-  refine ⟨fun n hn => ?_, ?_⟩
-  · unfold initial
-    split <;> omega
-  · intro n m k l hn hm hk hl h₁ h₂ h₃ h₄ _
-    rw [step n k hk h₁ h₂ hn, step m l hl h₃ h₄ hm]
+Let a be lexicographically earliest. For n ≥ 1 the competitor `p333_comp a n` copies a before n, has the value 1
+at n and afterwards takes pairwise distinct values larger than everything before (the sum of a over [0, n) plus
+i + 1). Every progression of equal terms of the competitor lies in positions ≤ n (`p333_comp_triple`), and is
+either a progression of a or ends at n with two earlier terms equal to 1 (`p333_comp_back`).
+If n ≤ 3, or n > 3 and there are no x < y < n with a x = a y = 1 and x + n = 2y, the competitor is valid, so
+minimality and positivity give a n = 1 (`p333_one`). Conversely a 1 = a 2 = a 3 = 1 is a progression of value 1,
+so for n > 3 a second one (x, y, n) is impossible. Hence the set of positions of 1 satisfies the recursion of
+`IsA092482`, and strong induction gives a n = 1 ↔ n ∈ S.
+-/
 
-private def Achievable (b : ℕ → ℕ) (n t : ℕ) : Prop :=
-  ∃ c : ℕ → ℕ, Good c ∧ (∀ i, i < n → c i = b i) ∧ c n = t
+namespace OeisA381658Corrected
+open OMA.S_oeis_a381658
 
-private theorem achievable_self (b : {b : ℕ → ℕ // Good b}) (n : ℕ) :
-    ∃ t, Achievable b.val n t :=
-  ⟨b.val n, b.val, b.property, fun _ _ => rfl, rfl⟩
+/-- The competitor: it copies `a` before position `n`, has the value `1` at `n`, and afterwards
+takes pairwise distinct values larger than every value before `n` (and larger than `1`). -/
+def p333_comp (a : ℕ → ℕ) (n : ℕ) : ℕ → ℕ := fun i =>
+  if i < n then a i else if i = n then 1 else Finset.sum (Finset.range n) a + i + 1
 
-open scoped Classical in
-private noncomputable def advance (b : {b : ℕ → ℕ // Good b}) (n : ℕ) :
-    {b : ℕ → ℕ // Good b} :=
-  let h := Nat.find_spec (achievable_self b n)
-  ⟨Classical.choose h, (Classical.choose_spec h).1⟩
+theorem p333_comp_lt (a : ℕ → ℕ) (n i : ℕ) (h : i < n) : p333_comp a n i = a i := by
+  unfold p333_comp
+  rw [if_pos h]
 
-open scoped Classical in
-private theorem advance_spec (b : {b : ℕ → ℕ // Good b}) (n : ℕ) :
-    (∀ i, i < n → (advance b n).val i = b.val i) ∧
-      ∀ t, Achievable b.val n t → (advance b n).val n ≤ t := by
-  have h := Classical.choose_spec (Nat.find_spec (achievable_self b n))
-  exact ⟨h.2.1, fun t ht => h.2.2.trans_le (Nat.find_min' (achievable_self b n) ht)⟩
+theorem p333_comp_eq (a : ℕ → ℕ) (n : ℕ) : p333_comp a n n = 1 := by
+  unfold p333_comp
+  rw [if_neg (Nat.lt_irrefl n), if_pos rfl]
 
--- Each stage minimizes one more coordinate among globally valid extensions.
-private noncomputable def stages : ℕ → {b : ℕ → ℕ // Good b}
-  | 0 => ⟨initial, initial_good⟩
-  | n + 1 => advance (stages n) (n + 1)
+theorem p333_comp_gt (a : ℕ → ℕ) (n i : ℕ) (h : n < i) :
+    p333_comp a n i = Finset.sum (Finset.range n) a + i + 1 := by
+  unfold p333_comp
+  rw [if_neg (by omega), if_neg (by omega)]
 
-private noncomputable def earliest (n : ℕ) : ℕ := (stages n).val n
+theorem p333_le_sum (a : ℕ → ℕ) (n i : ℕ) (h : i < n) :
+    a i ≤ Finset.sum (Finset.range n) a :=
+  Finset.single_le_sum (f := a) (fun j _ => Nat.zero_le (a j)) (Finset.mem_range.mpr h)
 
-private theorem stable (i n : ℕ) (h : i ≤ n) : (stages n).val i = earliest i := by
-  induction n with
-  | zero =>
-    obtain rfl : i = 0 := by omega
-    rfl
-  | succ n ih =>
-    rcases eq_or_lt_of_le h with rfl | hi
-    · rfl
-    · exact ((advance_spec (stages n) (n + 1)).1 i hi).trans (ih (by omega))
-
--- Every potential violation would already occur in a sufficiently long prefix.
-private theorem earliest_good : Good earliest := by
-  refine ⟨fun n hn => (stages n).property.1 n hn, ?_⟩
-  intro n m k l hn hm hk hl h₁ h₂ h₃ h₄ he
-  let N := n + 2 * k + (m + 2 * l)
-  have hs (i : ℕ) (hi : i ≤ N) := stable i N hi
-  exact (stages N).property.2 n m k l hn hm hk hl
-    (by rw [hs n (by dsimp [N]; omega), hs (n + k) (by dsimp [N]; omega)]; exact h₁)
-    (by rw [hs (n + k) (by dsimp [N]; omega), hs (n + 2*k) (by dsimp [N]; omega)]; exact h₂)
-    (by rw [hs m (by dsimp [N]; omega), hs (m + l) (by dsimp [N]; omega)]; exact h₃)
-    (by rw [hs (m + l) (by dsimp [N]; omega), hs (m + 2*l) (by dsimp [N]; omega)]; exact h₄)
-    (by rw [hs n (by dsimp [N]; omega), hs m (by dsimp [N]; omega)]; exact he)
-
-private theorem earliest_lex : LexEarliest earliest := by
-  refine ⟨earliest_good, ?_⟩
-  intro b hb n hn hp
-  obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 := ⟨n - 1, by omega⟩
-  let c (i : ℕ) := if i = 0 then (stages j).val 0 else b i
-  have hc (i : ℕ) (hi : 1 ≤ i) : c i = b i := if_neg (by omega)
-  have hgood : Good c := by
-    refine ⟨fun i hi => (hc i hi).symm ▸ hb.1 i hi, ?_⟩
-    intro x y k l hx hy hk hl h₁ h₂ h₃ h₄ he
-    rw [hc x hx, hc (x+k) (by omega)] at h₁
-    rw [hc (x+k) (by omega), hc (x+2*k) (by omega)] at h₂
-    rw [hc y hy, hc (y+l) (by omega)] at h₃
-    rw [hc (y+l) (by omega), hc (y+2*l) (by omega)] at h₄
-    rw [hc x hx, hc y hy] at he
-    exact hb.2 x y k l hx hy hk hl h₁ h₂ h₃ h₄ he
-  exact (advance_spec (stages j) (j + 1)).2 (b (j + 1))
-    ⟨c, hgood, fun i hi => by
-      by_cases h : i = 0
-      · simp [c, h]
-      · rw [hc i (by omega), hp i (by omega) hi, stable i j (by omega)],
-      hc _ (by omega)⟩
-
-private theorem earliest_first (n : ℕ) (hn : 1 ≤ n) (h4 : n ≤ 4) :
-    earliest n = 1 := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    have h := earliest_lex.2 initial initial_good n hn (fun i hi hin => by
-      have h := ih i hin hi (by omega)
-      simpa [initial, show i ≤ 4 by omega] using h.symm)
-    have hp := earliest_good.1 n hn
-    simp [initial, h4] at h
+/-- Every triple of equal terms of the competitor lies inside the positions `≤ n`. -/
+theorem p333_comp_triple (a : ℕ → ℕ) (n p k : ℕ) (hk : 0 < k)
+    (h2 : p333_comp a n (p + k) = p333_comp a n (p + 2 * k)) : p + 2 * k ≤ n := by
+  by_contra hcon
+  have hlast := p333_comp_gt a n (p + 2 * k) (by omega)
+  rw [hlast] at h2
+  rcases Nat.lt_trichotomy (p + k) n with h | h | h
+  · rw [p333_comp_lt a n (p + k) h] at h2
+    have := p333_le_sum a n (p + k) h
+    omega
+  · have e : p333_comp a n (p + k) = 1 := by
+      rw [h]
+      exact p333_comp_eq a n
+    rw [e] at h2
+    omega
+  · rw [p333_comp_gt a n (p + k) h] at h2
     omega
 
-private def greedyRule (n : ℕ) (prev : ∀ i, i < n → Prop) : Prop :=
-  1 ≤ n ∧ (n ≤ 3 ∨ ¬ ∃ (x y : ℕ) (hx : x < n) (hy : y < n),
-    prev x hx ∧ prev y hy ∧ x < y ∧ x + n = 2 * y)
+/-- A triple of the competitor ending before `n` is a triple of `a`; one ending at `n` gives
+two earlier positions with the value `1`. -/
+theorem p333_comp_back (a : ℕ → ℕ) (n p k : ℕ) (hk : 0 < k) (hle : p + 2 * k ≤ n)
+    (h1 : p333_comp a n p = p333_comp a n (p + k))
+    (h2 : p333_comp a n (p + k) = p333_comp a n (p + 2 * k)) :
+    (p + 2 * k < n ∧ a p = a (p + k) ∧ a (p + k) = a (p + 2 * k)) ∨
+      (p + 2 * k = n ∧ a p = 1 ∧ a (p + k) = 1) := by
+  rw [p333_comp_lt a n p (by omega), p333_comp_lt a n (p + k) (by omega)] at h1
+  rw [p333_comp_lt a n (p + k) (by omega)] at h2
+  rcases Nat.lt_or_ge (p + 2 * k) n with h | h
+  · left
+    rw [p333_comp_lt a n (p + 2 * k) h] at h2
+    exact ⟨h, h1, h2⟩
+  · right
+    have e : p + 2 * k = n := by omega
+    have e1 : p333_comp a n (p + 2 * k) = 1 := by
+      rw [e]
+      exact p333_comp_eq a n
+    rw [e1] at h2
+    exact ⟨e, h1.trans h2, h2⟩
 
-private def greedySet : Set ℕ := Nat.lt_wfRel.wf.fix greedyRule
+/-- Key lemma: if `n ≤ 3`, or no two earlier positions with the value `1` form a progression
+with `n`, then the lexicographically earliest sequence has the value `1` at `n`. -/
+theorem p333_one (a : ℕ → ℕ) (ha : OMA.S_oeis_a381658.Good a)
+    (hlex : ∀ b : ℕ → ℕ, OMA.S_oeis_a381658.Good b → ∀ n, 1 ≤ n →
+      (∀ i, 1 ≤ i → i < n → b i = a i) → a n ≤ b n)
+    (n : ℕ) (hn : 1 ≤ n)
+    (H : n ≤ 3 ∨ ∀ p k : ℕ, 1 ≤ p → 0 < k → p + 2 * k = n → a p = 1 → a (p + k) = 1 → False) :
+    a n = 1 := by
+  have hgood : OMA.S_oeis_a381658.Good (p333_comp a n) := by
+    refine ⟨?_, ?_⟩
+    · intro i hi
+      rcases Nat.lt_trichotomy i n with h | h | h
+      · rw [p333_comp_lt a n i h]
+        exact ha.1 i hi
+      · rw [h, p333_comp_eq a n]
+        exact Nat.one_pos
+      · rw [p333_comp_gt a n i h]
+        omega
+    · intro p q k k' hp hq hk hk' t1 t2 t3 t4 e
+      have l1 := p333_comp_triple a n p k hk t2
+      have l2 := p333_comp_triple a n q k' hk' t4
+      rcases H with h3 | H
+      · constructor <;> omega
+      · rcases p333_comp_back a n p k hk l1 t1 t2 with ⟨b1, b2, b3⟩ | ⟨b1, b2, b3⟩
+        · rcases p333_comp_back a n q k' hk' l2 t3 t4 with ⟨c1, c2, c3⟩ | ⟨c1, c2, c3⟩
+          · rw [p333_comp_lt a n p (by omega), p333_comp_lt a n q (by omega)] at e
+            exact ha.2 p q k k' hp hq hk hk' b2 b3 c2 c3 e
+          · exact (H q k' hq hk' c1 c2 c3).elim
+        · exact (H p k hp hk b1 b2 b3).elim
+  have hle := hlex (p333_comp a n) hgood n hn (fun i _ hi => p333_comp_lt a n i hi)
+  rw [p333_comp_eq a n] at hle
+  have hpos := ha.1 n hn
+  omega
 
-private theorem greedy_spec : IsA092482 greedySet := by
+end OeisA381658Corrected
+
+open OMA.S_oeis_a381658 OeisA381658Corrected in
+theorem OMA.solution : type_of% @OMA.S_oeis_a381658.main := by
+  intro a S hL hS
+  obtain ⟨ha, hlex⟩ := hL
+  have h1 : a 1 = 1 := p333_one a ha hlex 1 (Nat.le_refl 1) (Or.inl (by omega))
+  have h2 : a 2 = 1 := p333_one a ha hlex 2 (by omega) (Or.inl (by omega))
+  have h3 : a 3 = 1 := p333_one a ha hlex 3 (by omega) (Or.inl (by omega))
   intro n
-  change Nat.lt_wfRel.wf.fix greedyRule n ↔ _
-  rw [WellFounded.fix_eq]
-  change greedyRule n (fun i _ => i ∈ greedySet) ↔ _
-  unfold greedyRule
-  constructor
-  · rintro ⟨hn, hsmall | h⟩
-    · exact ⟨hn, Or.inl hsmall⟩
-    · exact ⟨hn, Or.inr (by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    intro hn
+    rw [hS n]
+    constructor
+    · intro han
+      refine ⟨hn, ?_⟩
+      by_cases h : n ≤ 3
+      · exact Or.inl h
+      · right
         rintro ⟨x, y, hx, hy, hxy, hyn, he⟩
-        exact h ⟨x, y, hxy.trans hyn, hyn, hx, hy, hxy, he⟩)⟩
-  · rintro ⟨hn, hsmall | h⟩
-    · exact ⟨hn, Or.inl hsmall⟩
-    · exact ⟨hn, Or.inr (by
-        rintro ⟨x, y, _, hyn, hx, hy, hxy, he⟩
-        exact h ⟨x, y, hx, hy, hxy, hyn, he⟩)⟩
-
-end OMA.S_oeis_a381658
-
-open OMA.S_oeis_a381658 in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a381658.main) := by
-  intro h
-  have hm := (h earliest greedySet earliest_lex greedy_spec 4 (by decide)).mp
-    (earliest_first 4 (by decide) (by decide))
-  have h₂ : 2 ∈ greedySet := (greedy_spec 2).mpr ⟨by decide, Or.inl (by decide)⟩
-  have h₃ : 3 ∈ greedySet := (greedy_spec 3).mpr ⟨by decide, Or.inl (by decide)⟩
-  rcases ((greedy_spec 4).mp hm).2 with hsmall | hno
-  · omega
-  · exact hno ⟨2, 3, h₂, h₃, by decide, by decide, by decide⟩
+        have hx1 : 1 ≤ x := ((hS x).1 hx).1
+        have ax : a x = 1 := (ih x (by omega) hx1).2 hx
+        have ay : a y = 1 := (ih y hyn (by omega)).2 hy
+        have e1 : x + (y - x) = y := by omega
+        have e2 : x + 2 * (y - x) = n := by omega
+        have key := ha.2 x 1 (y - x) 1 hx1 (Nat.le_refl 1) (by omega) Nat.one_pos
+          (by rw [e1, ax, ay]) (by rw [e1, e2, ay, han])
+          (by rw [h1, h2]) (by rw [h2, h3]) (by rw [ax, h1])
+        omega
+    · rintro ⟨-, h | h⟩
+      · exact p333_one a ha hlex n hn (Or.inl h)
+      · refine p333_one a ha hlex n hn (Or.inr ?_)
+        intro p k hp hk e ap apk
+        exact h ⟨p, p + k, (ih p (by omega) hp).1 ap, (ih (p + k) (by omega) (by omega)).1 apk,
+          by omega, by omega, by omega⟩
