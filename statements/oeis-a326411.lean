@@ -4,8 +4,13 @@ import Mathlib
 
 Witold Tatkiewicz's entry counts preserved neighboring pairs around a round
 table. Rotation and reflection identify equivalent arrangements.
-This file tests the polynomials with the variable n as printed in the entry.
+This file tests the polynomials on the diagonals T(n+4, n), T(n+5, n), T(n+6, n).
 Source: https://oeis.org/A326411
+
+Corrected statement, following issue 113490: the polynomials printed in the entry describe the diagonals
+T(n+4, n), T(n+5, n), T(n+6, n) (n = number of kept pairs), not T(n, n-4), T(n, n-5), T(n, n-6); `main` now
+uses `table (n+4) n`, `table (n+5) n`, `table (n+6) n`. The definitions and the hypotheses on n are unchanged.
+The corrected statement is true; see the proof file.
 -/
 
 namespace OMA.S_oeis_a326411
@@ -30,9 +35,9 @@ def fifth (n : ℚ) := 26/15*n^5+25/6*n^4-83/6*n^3+221/6*n^2-299/10*n+13
 def sixth (n : ℚ) := 707/240*n^6+2037/240*n^5-413/16*n^4+2233/16*n^3-
   2777/15*n^2+3739/20*n-57
 
-theorem main : (∀ n : Nat, 5<n → (table n (n-4):ℚ)=fourth n) ∧
-    (∀ n : Nat, 5<n → (table n (n-5):ℚ)=fifth n) ∧
-    (∀ n : Nat, 6<n → (table n (n-6):ℚ)=sixth n) := by
+theorem main : (∀ n : Nat, 5<n → (table (n+4) n:ℚ)=fourth n) ∧
+    (∀ n : Nat, 5<n → (table (n+5) n:ℚ)=fifth n) ∧
+    (∀ n : Nat, 6<n → (table (n+6) n:ℚ)=sixth n) := by
   sorry
 
 end OMA.S_oeis_a326411
