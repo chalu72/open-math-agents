@@ -2,7 +2,13 @@ import Mathlib
 /-! # Bijective proof for bialgebra identity of LR coefficients
 https://mathoverflow.net/questions/87328
 
-Each LR coefficient is represented by its set of LR tableaux, a sum by a disjoint union, and a product by a Cartesian product. Rows, columns, and entries are indexed starting at zero. -/
+Each LR coefficient is represented by its set of LR tableaux, a sum by a disjoint union, and a product by a Cartesian product. Rows, columns, and entries are indexed starting at zero.
+
+Corrected statement, following issue 186040: the right side of `main` uses the indices of the intended
+identity Σ_ρ c^ρ_{κλ} c^ρ_{μν} = Σ c^κ_{σ1σ2} c^λ_{σ3σ4} c^μ_{σ1σ3} c^ν_{σ2σ4} (the expansion of the bialgebra law
+Δ(s_κ s_λ) = Δ(s_κ)Δ(s_λ)) instead of the cyclic indices printed in the question. Everything else is unchanged.
+The corrected statement is true; see the proof file.
+-/
 namespace OMA.S_mo_87328
 abbrev Part := {p : ℕ → ℕ // Antitone p ∧ ∃ n, ∀ i ≥ n, p i = 0}
 def shape (p : Part) : Set (ℕ × ℕ) := {x | x.2 < p.val x.1}
@@ -15,5 +21,5 @@ structure LR (a b c : Part) where
   rows : ∀ x y, x.val.1 = y.val.1 → x.val.2 ≤ y.val.2 → entry x ≤ entry y
   cols : ∀ x y, x.val.2 = y.val.2 → x.val.1 < y.val.1 → entry x < entry y
   ballot : ∀ (y : cells a c) (k : ℕ), Nat.card {x : cells a c // before x.val y.val ∧ entry x = k+1} ≤ Nat.card {x : cells a c // before x.val y.val ∧ entry x = k}
-theorem main : ∀ k l m n : Part, Nonempty ((Σ r, LR k l r × LR m n r) ≃ (Σ s : Part × Part × Part × Part, LR s.1 s.2.1 k × LR s.2.1 s.2.2.1 l × LR s.2.2.1 s.2.2.2 m × LR s.2.2.2 s.1 n)) := by sorry
+theorem main : ∀ k l m n : Part, Nonempty ((Σ r, LR k l r × LR m n r) ≃ (Σ s : Part × Part × Part × Part, LR s.1 s.2.1 k × LR s.2.2.1 s.2.2.2 l × LR s.1 s.2.2.1 m × LR s.2.1 s.2.2.2 n)) := by sorry
 end OMA.S_mo_87328
