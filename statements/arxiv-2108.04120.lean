@@ -30,6 +30,11 @@ Conventions:
 * Pos(ρ): `Matrix.PosDef` (which includes being Hermitian, with the order on ℂ from
   `ComplexOrder`) together with `(ρ (-1))ᵀ * h * (ρ (-1)).map star = h`, where `map star` is the
   entrywise complex conjugate.
+
+Corrected statement, following issue 198896: `main` has the additional hypothesis that two diagonal entries of
+L which differ by an integer are equal (the branch constraint on the exponents named there). Everything else is
+unchanged. With `Pos` as in Definition 2.5 (only the condition at ρ(−I)) the statement is still false; see the
+proof file.
 -/
 
 open scoped ComplexOrder
@@ -56,6 +61,7 @@ theorem main : ∀ (d : ℕ)
     (ρ : Matrix.SpecialLinearGroup (Fin 2) ℤ →* Matrix.GeneralLinearGroup (Fin d) ℂ)
     (L : Matrix (Fin d) (Fin d) ℂ),
     L.IsHermitian → (∀ i j, (L i j).im = 0) → L.IsDiag →
+    (∀ i j, (∃ n : ℤ, L i i - L j j = (n : ℂ)) → L i i = L j j) →
     (ρ T : Matrix (Fin d) (Fin d) ℂ).IsDiag →
     (ρ T : Matrix (Fin d) (Fin d) ℂ) = e L →
     ∀ h ∈ Pos ρ, ∀ z : ℂ, e (-(z • L)) * h * e (z • L) = h := by
