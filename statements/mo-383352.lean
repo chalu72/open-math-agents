@@ -26,6 +26,9 @@ def TargetSet {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ)
 def IsAddSubgroupSet (S : Set ℤ) : Prop :=
   (0 : ℤ) ∈ S ∧ (∀ a ∈ S, ∀ b ∈ S, a + b ∈ S) ∧ (∀ a ∈ S, -a ∈ S)
 
+/-- Part (a) of the question alone, following issue 360745: the original `main` was the conjunction of part (a)
+(`G ≃* Multiplicative ℚ`) and part (b) (`G ≃* ℚˣ`), which have opposite answers; the second conjunct is removed.
+The definitions are unchanged. This statement is true; see the proof file. -/
 theorem main :
     (∀ (n : ℕ) (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ)
        (G : Subgroup (Matrix.GeneralLinearGroup (Fin (n + 1)) ℚ)),
@@ -33,13 +36,6 @@ theorem main :
        IsAlgebraicSubgroup G →
        (∀ g ∈ G, g.val.mulVec (Pi.single 0 1) = Pi.single 0 1) →
        Nonempty (G ≃* Multiplicative ℚ) →
-       IsAddSubgroupSet (TargetSet A G)) ∧
-    (∀ (n : ℕ) (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ)
-       (G : Subgroup (Matrix.GeneralLinearGroup (Fin (n + 1)) ℚ)),
-       IsNilpotent A → A ≠ 0 → A.mulVec (Pi.single 0 1) = 0 →
-       IsAlgebraicSubgroup G →
-       (∀ g ∈ G, g.val.mulVec (Pi.single 0 1) = Pi.single 0 1) →
-       Nonempty (G ≃* ℚˣ) →
        IsAddSubgroupSet (TargetSet A G)) := by
   sorry
 
