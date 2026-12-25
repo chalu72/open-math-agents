@@ -11,9 +11,13 @@ alpha(A) = sum over T_n of (a_{1 i_1} - a_{1 j_1}) ... (a_{m i_m} - a_{m j_m}), 
 sequences of transpositions t_{i_1 j_1}, ..., t_{i_m j_m} (with i_k < j_k) such that
 l(t_{i_1 j_1} ... t_{i_k j_k}) = k for k = 1, ..., m, where l is the number of inversions. It asserts:
 3. interchanging any pair of rows of A does not change alpha(A); 4. interchanging any pair of
-columns of A multiplies alpha(A) by -1. This states the case n = 3 (so m = 3) of properties 3 and 4.
+columns of A multiplies alpha(A) by -1. This states properties 3 and 4 for every n.
 Rows and columns are indexed from 0; products of transpositions are composed left to right as in
 the source (the list product t_1 * t_2 * ... * t_k of permutations).
+
+Corrected statement, following issue 198773: `main` is stated for every n, as in the source, instead of the
+single case n = 3 (the original case n = 3 is true and proved; it is an instance of this statement). The
+definitions are unchanged. The corrected statement is true; see the proof file.
 -/
 
 namespace OMA.S_mo_235052
@@ -38,9 +42,9 @@ def alpha (n : ℕ) (A : Matrix (Fin (n * (n - 1) / 2)) (Fin n) ℤ) : ℤ :=
   ∑ s ∈ Finset.univ.filter (fun s : Fin (n * (n - 1) / 2) → Fin n × Fin n => IsChain s),
     ∏ k, (A k (s k).1 - A k (s k).2)
 
-theorem main : ∀ A : Matrix (Fin (3 * (3 - 1) / 2)) (Fin 3) ℤ,
-    (∀ k l : Fin (3 * (3 - 1) / 2), alpha 3 (A.submatrix (Equiv.swap k l) id) = alpha 3 A) ∧
-    (∀ i j : Fin 3, i ≠ j → alpha 3 (A.submatrix id (Equiv.swap i j)) = - alpha 3 A) := by
+theorem main : ∀ (n : ℕ) (A : Matrix (Fin (n * (n - 1) / 2)) (Fin n) ℤ),
+    (∀ k l : Fin (n * (n - 1) / 2), alpha n (A.submatrix (Equiv.swap k l) id) = alpha n A) ∧
+    (∀ i j : Fin n, i ≠ j → alpha n (A.submatrix id (Equiv.swap i j)) = - alpha n A) := by
   sorry
 
 end OMA.S_mo_235052
