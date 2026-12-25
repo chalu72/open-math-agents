@@ -13,6 +13,11 @@ K-injectivity is a property of cochain complexes (equivalently, of
 objects of the homotopy category): a complex `L` is K-injective if
 every morphism from an acyclic complex into `L` is homotopic to zero.
 The functor on complexes is `F.mapHomologicalComplex (ComplexShape.up ℤ)`.
+
+Corrected statement, following issue 355211: the universes are tied as that issue proposes (`A B : Type (v+1)`
+with `Category.{v}` and `IsGrothendieckAbelian.{v}`). In the original statement the universe `w` was free, and at
+`w = v + 1` every object of `A` is zero, so the statement could be neither proved nor refuted. Everything else
+is unchanged. The corrected statement is false; see the proof file.
 -/
 
 open CategoryTheory CategoryTheory.Limits CochainComplex
@@ -25,8 +30,8 @@ universe w v u v' u'
 injective objects, does it send K-injective cochain complexes to
 K-injective ones? -/
 theorem main :
-    ∀ {A : Type u} [Category.{v} A] [Abelian A] [IsGrothendieckAbelian.{w} A]
-      {B : Type u'} [Category.{v'} B] [Abelian B] [IsGrothendieckAbelian.{w} B]
+    ∀ {A : Type (v+1)} [Category.{v} A] [Abelian A] [IsGrothendieckAbelian.{v} A]
+      {B : Type (v+1)} [Category.{v} B] [Abelian B] [IsGrothendieckAbelian.{v} B]
       (F : A ⥤ B) [PreservesFiniteLimits F] [PreservesFiniteColimits F],
       (∀ (X : A), Injective X → Injective (F.obj X)) →
         ∀ (L : CochainComplex A ℤ),
