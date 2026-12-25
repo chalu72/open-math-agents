@@ -1,86 +1,145 @@
 import OMAStatements.S_mo_116611
 
-open Set Filter MeasureTheory OMA.S_mo_116611
-open scoped Topology
+import Mathlib
 
-private lemma loss_on_period (s : ℝ → ℝ) :
-    loss Int.fract (fun _ => 1) s =
-      ∫ x in Ioo (0 : ℝ) 1, (s x - x)^2 + (deriv s x - 1)^2 := by
-  apply setIntegral_congr_fun measurableSet_Ioo
-  intro x hx
-  have hf : ⌊x⌋ = 0 := Int.floor_eq_iff.mpr ⟨by simpa using hx.1.le, by simpa using hx.2⟩
-  simp [Int.fract, hf]
+/-!
+# MathOverflow 116611 with minimizers that differ on the period: two C¹ minimizers agree on (0, 1)
 
-private lemma loss_nonneg (s : ℝ → ℝ) : 0 ≤ loss Int.fract (fun _ => 1) s :=
-  integral_nonneg (fun _ => add_nonneg (sq_nonneg _) (sq_nonneg _))
+Let s, t be minimizers of loss(u) = ∫_{(0,1)} (u − r₁)² + (u′ − r₂)² and m = (s + t)/2, which is C¹ with
+m′ = (s′ + t′)/2 (`p320_mid_contDiff`, `p320_mid_deriv`). Writing A(u) for the integrand of the loss, pointwise
+(s − t)² + (s′ − t′)² = 2·A(s) + 2·A(t) − 4·A(m). Each A(u) is integrable on (0, 1): u and u′ are continuous,
+hence square integrable there, and r₁, r₂ are square integrable by hypothesis (`p320_memLp_of_continuous`,
+`p320_integrable`). So the integrals split, and loss s ≤ loss m, loss t ≤ loss m give
+∫_{(0,1)} (s − t)² + (s′ − t′)² ≤ 0 (`p320_key`). The integrand is continuous and nonnegative, so s = t almost
+everywhere on (0, 1) and, by continuity, at every point of (0, 1) (`p320_eqOn`).
+Only the two L² hypotheses, the two minimizers and the point where they differ are used.
+-/
 
-private lemma zero_loss (s : ℝ → ℝ) (hs : ∀ x ∈ Ioo (0 : ℝ) 1, s x = x) :
-    loss Int.fract (fun _ => 1) s = 0 := by
-  rw [loss_on_period]
-  calc
-    _ = ∫ x in Ioo (0 : ℝ) 1, (0 : ℝ) := by
-      apply setIntegral_congr_fun measurableSet_Ioo
-      intro x hx
-      have he : s =ᶠ[𝓝 x] id := by
-        filter_upwards [Ioo_mem_nhds hx.1 hx.2] with y hy using hs y hy
-      have hder : deriv s x = 1 := he.deriv_eq.trans (deriv_id x)
-      simp [hs x hx, hder]
-    _ = 0 := by simp
+namespace Mo116611Corrected
+open OMA.S_mo_116611
 
-private lemma minimizing (s : ℝ → ℝ) (hs : ContDiff ℝ 1 s) (hz : ∀ x ∈ Ioo (0 : ℝ) 1, s x = x) :
-    IsMinimizer Int.fract (fun _ => 1) s := by
-  refine ⟨hs, fun u _ => ?_⟩
-  rw [zero_loss s hz]
-  exact loss_nonneg u
+/-- A continuous function is square integrable on the unit interval. -/
+theorem p320_memLp_of_continuous {f : ℝ → ℝ} (hf : Continuous f) :
+    MeasureTheory.MemLp f 2 (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)) := by
+  rw [MeasureTheory.memLp_two_iff_integrable_sq hf.aestronglyMeasurable]
+  have h : MeasureTheory.IntegrableOn (fun x => f x ^ 2) (Set.Icc (0 : ℝ) 1)
+      MeasureTheory.volume := (hf.pow 2).integrableOn_Icc
+  exact h.mono_set Set.Ioo_subset_Icc_self
 
-private lemma not_periodic_minimizer (u : ℝ → ℝ)
-    (hu : IsMinimizer Int.fract (fun _ => 1) u) : ¬ Function.Periodic u 1 := by
-  intro hp
-  have hzero : loss Int.fract (fun _ => 1) u = 0 := by
-    apply le_antisymm _ (loss_nonneg u)
-    simpa only [zero_loss id (fun _ _ => rfl)] using hu.2 id contDiff_id
-  let error : ℝ → ℝ := fun x => (u x - x)^2 + (deriv u x - 1)^2
-  have hc : Continuous error :=
-    ((hu.1.continuous.sub continuous_id).pow 2).add
-      ((hu.1.continuous_deriv_one.sub continuous_const).pow 2)
-  have hi : Integrable error (volume.restrict (Ioo (0 : ℝ) 1)) :=
-    hc.integrableOn_Icc.mono_set Ioo_subset_Icc_self
-  have hz : (∫ x in Ioo (0 : ℝ) 1, error x) = 0 := by
-    rw [← loss_on_period]
-    exact hzero
-  have hae : u =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] id := by
-    filter_upwards [(integral_eq_zero_iff_of_nonneg
-      (fun _ => add_nonneg (sq_nonneg _) (sq_nonneg _)) hi).mp hz] with x hx
-    have hs : (u x - x)^2 + (deriv u x - 1)^2 = 0 := hx
-    change u x = x
-    nlinarith [sq_nonneg (deriv u x - 1)]
-  rw [restrict_Ioo_eq_restrict_Icc] at hae
-  have he := Measure.eqOn_Icc_of_ae_eq volume (by norm_num : (0 : ℝ) ≠ 1)
-    hae hu.1.continuous.continuousOn continuous_id.continuousOn
-  have h0 : u 0 = 0 := he (by simp)
-  have h1 : u 1 = 1 := he (by simp)
-  have hperiod : u 1 = u 0 := by simpa using hp 0
+/-- The integrand of the loss of a `C¹` function is integrable on the unit interval
+(this is what allows the integrals to be split below). -/
+theorem p320_integrable {r₁ r₂ u : ℝ → ℝ} (hu : ContDiff ℝ 1 u)
+    (h1 : MeasureTheory.MemLp r₁ 2 (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)))
+    (h2 : MeasureTheory.MemLp r₂ 2 (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1))) :
+    MeasureTheory.Integrable (fun x => (u x - r₁ x) ^ 2 + (deriv u x - r₂ x) ^ 2)
+      (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)) := by
+  have a : MeasureTheory.Integrable (fun x => (u x - r₁ x) ^ 2)
+      (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)) :=
+    ((p320_memLp_of_continuous hu.continuous).sub h1).integrable_sq
+  have b : MeasureTheory.Integrable (fun x => (deriv u x - r₂ x) ^ 2)
+      (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)) :=
+    ((p320_memLp_of_continuous hu.continuous_deriv_one).sub h2).integrable_sq
+  exact a.add b
+
+/-- The midpoint of two `C¹` functions is `C¹`. -/
+theorem p320_mid_contDiff {s t : ℝ → ℝ} (hs : ContDiff ℝ 1 s) (ht : ContDiff ℝ 1 t) :
+    ContDiff ℝ 1 (fun x => (s x + t x) / 2) :=
+  (hs.add ht).div_const 2
+
+/-- The derivative of the midpoint is the midpoint of the derivatives. -/
+theorem p320_mid_deriv {s t : ℝ → ℝ} (hs : ContDiff ℝ 1 s) (ht : ContDiff ℝ 1 t) (x : ℝ) :
+    deriv (fun y => (s y + t y) / 2) x = (deriv s x + deriv t x) / 2 := by
+  have h1 : HasDerivAt s (deriv s x) x :=
+    ((hs.differentiable _root_.one_ne_zero) x).hasDerivAt
+  have h2 : HasDerivAt t (deriv t x) x :=
+    ((ht.differentiable _root_.one_ne_zero) x).hasDerivAt
+  exact ((h1.add h2).div_const 2).deriv
+
+/-- Parallelogram identity plus minimality: the squared distance of two minimizers
+has a nonpositive integral over the unit interval. -/
+theorem p320_key {r₁ r₂ s t : ℝ → ℝ}
+    (h1 : MeasureTheory.MemLp r₁ 2 (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)))
+    (h2 : MeasureTheory.MemLp r₂ 2 (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)))
+    (hs : OMA.S_mo_116611.IsMinimizer r₁ r₂ s) (ht : OMA.S_mo_116611.IsMinimizer r₁ r₂ t) :
+    ∫ x in Set.Ioo (0 : ℝ) 1, ((s x - t x) ^ 2 + (deriv s x - deriv t x) ^ 2) ≤ 0 := by
+  have hm : ContDiff ℝ 1 (fun x => (s x + t x) / 2) := p320_mid_contDiff hs.1 ht.1
+  have ls : ∫ x in Set.Ioo (0 : ℝ) 1, ((s x - r₁ x) ^ 2 + (deriv s x - r₂ x) ^ 2) ≤
+      ∫ x in Set.Ioo (0 : ℝ) 1,
+        (((s x + t x) / 2 - r₁ x) ^ 2 + ((deriv s x + deriv t x) / 2 - r₂ x) ^ 2) := by
+    have h := hs.2 _ hm
+    unfold OMA.S_mo_116611.loss at h
+    simpa only [p320_mid_deriv hs.1 ht.1] using h
+  have lt : ∫ x in Set.Ioo (0 : ℝ) 1, ((t x - r₁ x) ^ 2 + (deriv t x - r₂ x) ^ 2) ≤
+      ∫ x in Set.Ioo (0 : ℝ) 1,
+        (((s x + t x) / 2 - r₁ x) ^ 2 + ((deriv s x + deriv t x) / 2 - r₂ x) ^ 2) := by
+    have h := ht.2 _ hm
+    unfold OMA.S_mo_116611.loss at h
+    simpa only [p320_mid_deriv hs.1 ht.1] using h
+  have is : MeasureTheory.Integrable (fun x => (s x - r₁ x) ^ 2 + (deriv s x - r₂ x) ^ 2)
+      (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)) := p320_integrable hs.1 h1 h2
+  have it : MeasureTheory.Integrable (fun x => (t x - r₁ x) ^ 2 + (deriv t x - r₂ x) ^ 2)
+      (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)) := p320_integrable ht.1 h1 h2
+  have im : MeasureTheory.Integrable
+      (fun x => ((s x + t x) / 2 - r₁ x) ^ 2 + ((deriv s x + deriv t x) / 2 - r₂ x) ^ 2)
+      (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)) := by
+    have h := p320_integrable hm h1 h2
+    simpa only [p320_mid_deriv hs.1 ht.1] using h
+  have i2 : MeasureTheory.Integrable
+      (fun x => 2 * ((s x - r₁ x) ^ 2 + (deriv s x - r₂ x) ^ 2) +
+        2 * ((t x - r₁ x) ^ 2 + (deriv t x - r₂ x) ^ 2))
+      (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)) :=
+    (is.const_mul 2).add (it.const_mul 2)
+  have e : ∫ x in Set.Ioo (0 : ℝ) 1, ((s x - t x) ^ 2 + (deriv s x - deriv t x) ^ 2) =
+      2 * (∫ x in Set.Ioo (0 : ℝ) 1, ((s x - r₁ x) ^ 2 + (deriv s x - r₂ x) ^ 2)) +
+      2 * (∫ x in Set.Ioo (0 : ℝ) 1, ((t x - r₁ x) ^ 2 + (deriv t x - r₂ x) ^ 2)) -
+      4 * (∫ x in Set.Ioo (0 : ℝ) 1,
+        (((s x + t x) / 2 - r₁ x) ^ 2 + ((deriv s x + deriv t x) / 2 - r₂ x) ^ 2)) := by
+    rw [← MeasureTheory.integral_const_mul, ← MeasureTheory.integral_const_mul,
+      ← MeasureTheory.integral_const_mul,
+      ← MeasureTheory.integral_add (is.const_mul 2) (it.const_mul 2),
+      ← MeasureTheory.integral_sub i2 (im.const_mul 4)]
+    congr 1
+    funext x
+    ring
+  rw [e]
   linarith
 
-theorem OMA.solution : type_of% @OMA.S_mo_116611.main := by
-  let t : ℝ → ℝ := fun x => x + Real.smoothTransition (x - 1)
-  have ht : ContDiff ℝ 1 t :=
-    contDiff_id.add (Real.smoothTransition.contDiff.comp (contDiff_id.sub contDiff_const))
-  have hne : (id : ℝ → ℝ) ≠ t := by
-    intro h
-    have he := congrFun h 2
-    norm_num [t, Real.smoothTransition.one_of_one_le (show (1 : ℝ) ≤ 2 - 1 by norm_num)] at he
-  have hdata : MemLp (Int.fract : ℝ → ℝ) 2 (volume.restrict (Ioo (0 : ℝ) 1)) :=
-    MemLp.of_bound measurable_fract.aestronglyMeasurable 1
-      (Eventually.of_forall fun x => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (Int.fract_nonneg x)]
-        exact (Int.fract_lt_one x).le)
-  refine ⟨Int.fract, fun _ => 1, Int.fract_add_one, fun _ => rfl, hdata,
-    memLp_const 1, id, t, hne,
-    minimizing _ contDiff_id (fun _ _ => rfl), minimizing _ ht ?_, ?_, not_periodic_minimizer⟩
-  · intro x hx
-    simp [t, Real.smoothTransition.zero_of_nonpos (sub_nonpos.mpr hx.2.le)]
-  · intro T hT hp
-    have he := hp 0
-    simp at he
-    exact hT.ne' he
+/-- Two minimizers agree on the open unit interval. -/
+theorem p320_eqOn {r₁ r₂ s t : ℝ → ℝ}
+    (h1 : MeasureTheory.MemLp r₁ 2 (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)))
+    (h2 : MeasureTheory.MemLp r₂ 2 (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)))
+    (hs : OMA.S_mo_116611.IsMinimizer r₁ r₂ s) (ht : OMA.S_mo_116611.IsMinimizer r₁ r₂ t) :
+    Set.EqOn s t (Set.Ioo (0 : ℝ) 1) := by
+  have hD : Continuous (fun x => (s x - t x) ^ 2 + (deriv s x - deriv t x) ^ 2) :=
+    ((hs.1.continuous.sub ht.1.continuous).pow 2).add
+      ((hs.1.continuous_deriv_one.sub ht.1.continuous_deriv_one).pow 2)
+  have iD : MeasureTheory.Integrable
+      (fun x => (s x - t x) ^ 2 + (deriv s x - deriv t x) ^ 2)
+      (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)) := by
+    have h : MeasureTheory.IntegrableOn
+        (fun x => (s x - t x) ^ 2 + (deriv s x - deriv t x) ^ 2) (Set.Icc (0 : ℝ) 1)
+        MeasureTheory.volume := hD.integrableOn_Icc
+    exact h.mono_set Set.Ioo_subset_Icc_self
+  have nn : (0 : ℝ → ℝ) ≤ fun x => (s x - t x) ^ 2 + (deriv s x - deriv t x) ^ 2 :=
+    fun x => _root_.add_nonneg (_root_.sq_nonneg _) (_root_.sq_nonneg _)
+  have h0 : ∫ x in Set.Ioo (0 : ℝ) 1, ((s x - t x) ^ 2 + (deriv s x - deriv t x) ^ 2) = 0 :=
+    _root_.le_antisymm (p320_key h1 h2 hs ht) (MeasureTheory.integral_nonneg nn)
+  have hae : (fun x => (s x - t x) ^ 2 + (deriv s x - deriv t x) ^ 2)
+      =ᵐ[MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)] 0 :=
+    (MeasureTheory.integral_eq_zero_iff_of_nonneg nn iD).1 h0
+  have hst : s =ᵐ[MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) 1)] t := by
+    filter_upwards [hae] with x hx
+    have hx' : (s x - t x) ^ 2 + (deriv s x - deriv t x) ^ 2 = 0 := hx
+    have hsq : (s x - t x) ^ 2 = 0 :=
+      _root_.le_antisymm (by linarith [_root_.sq_nonneg (deriv s x - deriv t x)])
+        (_root_.sq_nonneg _)
+    exact _root_.sub_eq_zero.1 (_root_.pow_eq_zero_iff _root_.two_ne_zero |>.1 hsq)
+  exact MeasureTheory.Measure.eqOn_Ioo_of_ae_eq MeasureTheory.volume hst
+    hs.1.continuous.continuousOn ht.1.continuous.continuousOn
+
+end Mo116611Corrected
+
+open OMA.S_mo_116611 Mo116611Corrected in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_116611.main) := by
+  rintro ⟨r₁, r₂, -, -, h1, h2, s, t, ⟨x, hx, hne⟩, hs, ht, -, -⟩
+  exact hne (p320_eqOn h1 h2 hs ht hx)
