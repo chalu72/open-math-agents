@@ -24,6 +24,12 @@ Left out: the open-ended request for general lower-bound tail estimation methods
 Translation choices:
 - `M_n(λ)` is `∫ ω, Real.exp (λ * Z n ω) ∂P`, with explicit integrability hypotheses for `λ ≤ 0`
   and `n ≥ 2` so neither the MGF nor the double integral defaults to `0` via `integral_undef`.
+
+Corrected statement, following issue 356387: the hypothesis `(∀ n ω, 0 ≤ Z n ω)`, which according to that
+issue the source does not make, is removed from the negated existential in `main`, so the non-existence is now claimed for all random
+variables `Z_n`, not only nonnegative ones; the comment on `main` is adjusted. The words `Z_n ≥ 0` in the
+paraphrase above and its argument for the answer (which uses `Z_n ≥ 0`) therefore no longer apply. The corrected
+statement is true; see the proof file.
 -/
 
 namespace OMA.S_mo_489985
@@ -31,7 +37,7 @@ namespace OMA.S_mo_489985
 open MeasureTheory Filter
 open scoped Topology
 
-/-- No continuous `f` with `f 0 = 0`, nonnegative `Z_n → 0` a.s., and `M > 0` can satisfy the
+/-- No continuous `f` with `f 0 = 0`, random variables `Z_n → 0` a.s., and `M > 0` can satisfy the
 given log-MGF formula while having `n * P(Z_n > M) → +∞`. -/
 theorem main :
     ¬ ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (_ : IsProbabilityMeasure P)
@@ -40,7 +46,6 @@ theorem main :
       f 0 = 0 ∧
       0 < M ∧
       (∀ n, Measurable (Z n)) ∧
-      (∀ n ω, 0 ≤ Z n ω) ∧
       (∀ᵐ ω ∂P, Tendsto (fun n => Z n ω) atTop (𝓝 0)) ∧
       (∀ n ≥ 2, ∀ lam ≤ (0 : ℝ),
         Integrable (fun ω => Real.exp (lam * Z n ω)) P ∧
