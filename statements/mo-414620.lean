@@ -5,6 +5,11 @@ import Mathlib
 
 Source: https://mathoverflow.net/questions/414620
 Credit: @marcusbuffett
+
+Corrected statement, following issue 367318: the affine maps x ↦ A x + b are taken with A a linear
+equivalence (`≃ₗ[ℝ]`) instead of an arbitrary linear map, so that the singular maps (A = 0 gives Dirac masses)
+no longer decide the statement. Everything else is unchanged. The corrected statement is false: the Gaussian
+family is closed under invertible affine maps; see the proof file.
 -/
 
 namespace OMA.S_mo_414620
@@ -23,13 +28,13 @@ def InFamily {k n : ℕ} (μ : Measure (Fin k → ℝ))
     (ν : Measure (Fin k → ℝ)) : Prop :=
   IsProbabilityMeasure ν ∧ ∃ C > 0, ∃ x ∈ U, ν = exponentialTilt μ φ C x
 
-/-- If arbitrary affine maps are allowed, closure occurs exactly in dimension
-zero, independently of the sufficient statistics and the parameter set. -/
+/-- The claim of the original statement with invertible affine maps: closure would occur
+exactly in dimension zero. With invertible maps this is false; see the proof file. -/
 theorem main : ∀ (k n : ℕ) (μ : Measure (Fin k → ℝ)) [IsProbabilityMeasure μ]
     (φ : Fin n → (Fin k → ℝ) → ℝ) (hφ : ∀ i, Measurable (φ i))
     (U : Set (Fin n → ℝ)) (_hopen : IsOpen U) (_hconv : Convex ℝ U) (hU : 0 ∈ U),
     (∀ (ν : Measure (Fin k → ℝ)), InFamily μ φ U ν →
-      ∀ (A : (Fin k → ℝ) →ₗ[ℝ] (Fin k → ℝ)) (b : Fin k → ℝ),
+      ∀ (A : (Fin k → ℝ) ≃ₗ[ℝ] (Fin k → ℝ)) (b : Fin k → ℝ),
         InFamily μ φ U (ν.map (fun x => A x + b))) ↔ k = 0 := by
   sorry
 
