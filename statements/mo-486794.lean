@@ -1,7 +1,14 @@
 import Mathlib
 
 /-! # Q-equivalence of skew semistandard tableaux under jeu-de-taquin slides
-https://mathoverflow.net/questions/486794 -/
+https://mathoverflow.net/questions/486794
+
+Corrected statement, following issue 360531: the third conjunct of `main`, `near r s` (the two slide routes
+are equal or differ in one corner), is removed. According to that issue it is false for general Q-equivalent
+tableaux and both the question and the problem specification treat it as optional. Everything else, including
+the now unused definition `near`, is unchanged. The corrected statement is true (Fulton, Young Tableaux,
+Appendix A.3, Lemma 2); see the proof file.
+-/
 namespace OMA.S_mo_486794
 abbrev Cell := ℕ × ℕ
 abbrev Filling := Cell → ℕ
@@ -50,5 +57,5 @@ theorem main : ∀ (l m : List ℕ), l.Pairwise (· ≥ ·) → m.Pairwise (· �
   let s := route a h c (l.length+l.sum)
   let b := afterShape a c (r.getLastD c)
   let d := afterShape a c (s.getLastD c)
-  b = d ∧ recordFrom [] (word l b (shifted t r)) = recordFrom [] (word l d (shifted h s)) ∧ near r s := by sorry
+  b = d ∧ recordFrom [] (word l b (shifted t r)) = recordFrom [] (word l d (shifted h s)) := by sorry
 end OMA.S_mo_486794
