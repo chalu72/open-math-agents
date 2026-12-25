@@ -26,6 +26,11 @@ The existence (affirmative) form is stated. Conventions:
   backwards, and similarly for tails). So it is given by its vertices `v : Fin (m+1) → V` and
   by whether the first edge is traversed forwards; edge `i` is then the pair
   `(v i, v (i+1))` or `(v (i+1), v i)`.
+
+Corrected statement, following issue 361191: `main` additionally requires that the digraph has no digons
+(`∀ a b, D.Adj a b → ¬ D.Adj b a`). Without this the bidirected triangle on three vertices satisfies the
+statement, while the source remarks that every example must be infinite. The definitions are unchanged. The
+corrected statement is true (DeVos, Mohar and Šámal, arXiv:1110.2945); see the proof file.
 -/
 
 namespace OMA.S_opg_universal_highly_arc_transitive_digraphs
@@ -53,10 +58,10 @@ def IsUniversal {V : Type*} (D : Digraph V) : Prop :=
       (∃ i, altEdge v fwd i = (a, b)) ∧ ∃ j, altEdge v fwd j = (c, d)
 
 /-- **Universal highly arc transitive digraphs (Cameron, Praeger, Wormald).** There is a
-loopless, locally finite, highly arc transitive digraph with at least one edge which is
-universal. -/
+loopless, locally finite, highly arc transitive digraph without digons and with at least one
+edge which is universal. -/
 theorem main : ∃ (V : Type) (D : Digraph V),
-    (∀ v, ¬ D.Adj v v) ∧ (∃ a b, D.Adj a b) ∧
+    (∀ v, ¬ D.Adj v v) ∧ (∀ a b, D.Adj a b → ¬ D.Adj b a) ∧ (∃ a b, D.Adj a b) ∧
     (∀ v, {w | D.Adj v w}.Finite ∧ {w | D.Adj w v}.Finite) ∧
     IsHighlyArcTransitive D ∧ IsUniversal D := by
   sorry
