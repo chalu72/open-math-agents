@@ -23,16 +23,32 @@ Asks left out: whether the induced map H^3 -> alternating trihomomorphisms is su
 analogous questions for n-cocycles with n > 3; only the bijectivity part is settled (negatively).
 How it is settled: refuted by the explicit cocycle d(a,b,c) = (-1)^(abc) on Z/2, i.e. d = -1 exactly
 at (1,1,1); the proof file checks the three properties.
+
+Corrected statement, following issue 334702: the main question (surjectivity for n = 3) is added as a second
+conjunct of `main`: for every finitely generated abelian group A, every alternating trihomomorphism
+t : A x A x A -> C^x (multiplicative in each argument, t(a,a,b) = 1 = t(a,b,b)) is the skew of a 3-cocycle. The
+first conjunct is the original statement, unchanged. The sentence "Asks left out" above now applies only to
+n > 3 and to the precise kernel. The corrected statement is true; see the proof file.
 -/
 
 namespace OMA.S_mo_368023
 
-theorem main : ∃ d : ZMod 2 → ZMod 2 → ZMod 2 → ℂˣ,
+theorem main : (∃ d : ZMod 2 → ZMod 2 → ZMod 2 → ℂˣ,
     (∀ a b c x : ZMod 2,
       d b c x * (d (a + b) c x)⁻¹ * d a (b + c) x * (d a b (c + x))⁻¹ * d a b c = 1) ∧
     (∀ a b c : ZMod 2,
       d a b c * (d a c b)⁻¹ * d b c a * (d b a c)⁻¹ * d c a b * (d c b a)⁻¹ = 1) ∧
     ¬ ∃ e : ZMod 2 → ZMod 2 → ℂˣ, ∀ a b c : ZMod 2,
-      d a b c = e b c * (e (a + b) c)⁻¹ * e a (b + c) * (e a b)⁻¹ := by sorry
+      d a b c = e b c * (e (a + b) c)⁻¹ * e a (b + c) * (e a b)⁻¹) ∧
+    ∀ (A : Type) [AddCommGroup A] [AddGroup.FG A] (t : A → A → A → ℂˣ),
+      (∀ a a' b c, t (a + a') b c = t a b c * t a' b c) →
+      (∀ a b b' c, t a (b + b') c = t a b c * t a b' c) →
+      (∀ a b c c', t a b (c + c') = t a b c * t a b c') →
+      (∀ a b, t a a b = 1) → (∀ a b, t a b b = 1) →
+      ∃ d : A → A → A → ℂˣ,
+        (∀ a b c x : A,
+          d b c x * (d (a + b) c x)⁻¹ * d a (b + c) x * (d a b (c + x))⁻¹ * d a b c = 1) ∧
+        ∀ a b c : A,
+          d a b c * (d a c b)⁻¹ * d b c a * (d b a c)⁻¹ * d c a b * (d c b a)⁻¹ = t a b c := by sorry
 
 end OMA.S_mo_368023
