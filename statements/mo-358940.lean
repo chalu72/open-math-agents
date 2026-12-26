@@ -14,9 +14,13 @@ sections of maximal boundary measure, is a separate statement.
 
 Conventions:
 * `A` is a convex body: compact, convex, nonempty interior, in `ℝⁿ`, `n ≥ 2`. Hyperplanes are
-  `{x | ⟪u, x⟫ = t}` with `‖u‖ = 1`. The `(n-1)`-volume of a section is `μH[n-1]` (Mathlib's
-  Hausdorff measure, which agrees with Lebesgue measure on hyperplanes).
+  `{x | ⟪u, x⟫ = t}` with `‖u‖ = 1`. The `(n-1)`-volume of a section is `μHE[n-1]` (Mathlib's
+  normalised Euclidean Hausdorff measure, which agrees with Lebesgue measure on hyperplanes).
 * `er_m(v) = (v / ωₘ)^(1/m)` with `ωₘ` the volume of the unit ball of `ℝᵐ`.
+
+Corrected statement, following issue 200113: the section is measured by the normalised Euclidean Hausdorff
+measure `μHE[n - 1]`, which is the (n-1)-dimensional volume on hyperplanes, instead of the unnormalised `μH`.
+Nothing else is changed. With this measure the statement is false; see the proof file.
 -/
 
 namespace OMA.S_mo_358940
@@ -33,7 +37,7 @@ noncomputable def er (m : ℕ) (v : ℝ) : ℝ := (v / omega m) ^ ((1 : ℝ) / m
 /-- The `(n-1)`-volume of the section of `A` by `{⟪u, ·⟫ = t}`. -/
 noncomputable def sec {n : ℕ} (A : Set (EuclideanSpace ℝ (Fin n))) (u : EuclideanSpace ℝ (Fin n))
     (t : ℝ) : ℝ :=
-  (μH[(n : ℝ) - 1] (A ∩ {x | inner ℝ u x = t})).toReal
+  (μHE[n - 1] (A ∩ {x | inner ℝ u x = t})).toReal
 
 /-- Question (a): a maximal-volume hyperplane section has effective radius `≥ er(A)`. -/
 theorem main : ∀ (n : ℕ) (A : Set (EuclideanSpace ℝ (Fin n))), 2 ≤ n →
