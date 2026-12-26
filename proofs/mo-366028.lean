@@ -1,47 +1,88 @@
 import OMAStatements.S_mo_366028
+
 import Mathlib
 
-private def g : (n : ℕ) → Fin n → ℕ
-  | 0, i => i.elim0
-  | n + 1, i => Fin.cases (∏ k, g n k) (fun j => (∏ k, g n k) + g n j) i
+/-!
+# Horses on a circular track: a solution for every number n of horses
 
+Key lemma: for every n there are n distinct positive integers w_1, ..., w_n such that w_i - w_j divides w_i
+for all i ≠ j. Induction: from a family w with product L pass to the family L, w_1 + L, ..., w_n + L.
+Indeed (w_i + L) - (w_j + L) = w_i - w_j divides w_i and w_i divides L; (w_i + L) - L = w_i divides w_i + L;
+L - (w_i + L) = -w_i divides L; and w_i + L > L, so the new speeds are distinct.
+With the speeds v_i = w_i: if w_i = (w_i - w_j) c and (w_i - w_j) t = k is an integer, then w_i t = c k is an
+integer. The hypothesis 0 ≤ t is not needed.
+-/
+
+namespace Mo366028Corrected
+open OMA.S_mo_366028
+
+/-- For every `n` there are `n` pairwise distinct positive integers such that the difference of
+any two of them divides the first one.  Induction: from a family `w` with product `L` pass to
+`L` together with all `w i + L`. -/
+theorem p375_family (n : ℕ) :
+    ∃ w : Fin n → ℕ, Function.Injective w ∧ (∀ i, 0 < w i) ∧
+      ∀ i j, i ≠ j → ∃ c : ℤ, (w i : ℤ) = ((w i : ℤ) - (w j : ℤ)) * c := by
+  induction n with
+  | zero => exact ⟨fun i => i.elim0, fun i => i.elim0, fun i => i.elim0, fun i => i.elim0⟩
+  | succ n ih =>
+    obtain ⟨w, hinj, hpos, hdiv⟩ := ih
+    have hL : 0 < ∏ i, w i := Finset.prod_pos (fun i _ => hpos i)
+    have hdvd : ∀ i, ∃ d : ℤ, ((∏ i, w i : ℕ) : ℤ) = (w i : ℤ) * d := by
+      intro i
+      obtain ⟨d, hd⟩ := Finset.dvd_prod_of_mem w (Finset.mem_univ i)
+      exact ⟨(d : ℤ), by rw [hd, Nat.cast_mul]⟩
+    refine ⟨Fin.cons (∏ i, w i) (fun i => w i + ∏ i, w i), ?_, ?_, ?_⟩
+    · rw [Fin.cons_injective_iff]
+      refine ⟨?_, fun a b h => hinj (Nat.add_right_cancel h)⟩
+      rintro ⟨i, hi⟩
+      have hi' : w i + ∏ i, w i = ∏ i, w i := hi
+      have := hpos i
+      omega
+    · intro i
+      refine Fin.cases ?_ (fun i => ?_) i
+      · rw [Fin.cons_zero]
+        exact hL
+      · rw [Fin.cons_succ]
+        omega
+    · intro i j
+      refine Fin.cases ?_ (fun i => ?_) i <;> refine Fin.cases ?_ (fun j => ?_) j
+      · intro h
+        exact absurd rfl h
+      · intro _
+        obtain ⟨d, hd⟩ := hdvd j
+        refine ⟨-d, ?_⟩
+        rw [Fin.cons_zero, Fin.cons_succ, Nat.cast_add, hd]
+        ring
+      · intro _
+        obtain ⟨d, hd⟩ := hdvd i
+        refine ⟨1 + d, ?_⟩
+        rw [Fin.cons_zero, Fin.cons_succ, Nat.cast_add, hd]
+        ring
+      · intro h
+        have hij : i ≠ j := fun e => h (congrArg Fin.succ e)
+        obtain ⟨c, hc⟩ := hdiv i j hij
+        obtain ⟨d, hd⟩ := hdvd i
+        refine ⟨c * (1 + d), ?_⟩
+        rw [Fin.cons_succ, Fin.cons_succ, Nat.cast_add, Nat.cast_add, hd]
+        linear_combination (1 + d) * hc
+
+end Mo366028Corrected
+
+open OMA.S_mo_366028 Mo366028Corrected in
 theorem OMA.solution : type_of% @OMA.S_mo_366028.main := by
-  have hg (n : ℕ) : (∀ i, 0 < g n i) ∧ StrictMono (g n) ∧ ∀ i j, i < j → g n j - g n i ∣ g n i := by
-    induction n with
-    | zero => exact ⟨fun i => i.elim0, fun i => i.elim0, fun i => i.elim0⟩
-    | succ n ih =>
-      obtain ⟨hp, hsm, hdv⟩ := ih
-      let L := ∏ k, g n k
-      have hL : 0 < L := Finset.prod_pos fun k _ => hp k
-      refine ⟨Fin.cases hL fun j => Nat.add_pos_left hL _, fun i j hij => ?_, fun i j hij => ?_⟩
-      · refine Fin.cases (motive := fun i => ∀ j, i < j → g (n + 1) i < g (n + 1) j) (fun j hj => ?_) (fun a j hj => ?_) i j hij
-        · cases j using Fin.cases with
-          | zero => omega
-          | succ b => simp [g, hp b]
-        · cases j using Fin.cases with
-          | zero => exact (Nat.not_lt_zero _ hj).elim
-          | succ b => simp only [g]; exact Nat.add_lt_add_left (hsm (Fin.succ_lt_succ_iff.1 hj)) _
-      · refine Fin.cases (motive := fun i => ∀ j, i < j → g (n + 1) j - g (n + 1) i ∣ g (n + 1) i) (fun j hj => ?_) (fun a j hj => ?_) i j hij
-        · cases j using Fin.cases with
-          | zero => omega
-          | succ b => simpa [g] using Finset.dvd_prod_of_mem _ (Finset.mem_univ b)
-        · cases j using Fin.cases with
-          | zero => exact (Nat.not_lt_zero _ hj).elim
-          | succ b =>
-            have hd := hdv a b (Fin.succ_lt_succ_iff.1 hj)
-            simpa [g, Nat.add_sub_add_left] using dvd_add (hd.trans (Finset.dvd_prod_of_mem _ (Finset.mem_univ a))) hd
-  obtain ⟨hp, hsm, hdv⟩ := hg 9
-  refine ⟨fun i => g 9 i, fun i j h => hsm.injective (Nat.cast_injective h), fun i => Nat.cast_pos.2 (hp i), fun i j hij t _ ⟨k, hk⟩ => ?_⟩
-  have hd : ((g 9 i : ℤ) - g 9 j) ∣ g 9 i := by
-    rcases lt_trichotomy i j with h | rfl | h
-    · have h1 : ((g 9 j - g 9 i : ℕ) : ℤ) ∣ g 9 i := mod_cast hdv i j h
-      rwa [Nat.cast_sub (hsm h).le, ← neg_dvd, neg_sub] at h1
-    · exact (hij rfl).elim
-    · have h1 : ((g 9 i - g 9 j : ℕ) : ℤ) ∣ g 9 j := mod_cast hdv j i h
-      rw [Nat.cast_sub (hsm h).le] at h1
-      simpa using dvd_add dvd_rfl h1
-  obtain ⟨c, hcd⟩ := hd
+  intro n
+  obtain ⟨w, hinj, hpos, hdiv⟩ := p375_family n
+  refine ⟨fun i => (w i : ℝ), fun a b h => hinj (Nat.cast_injective h),
+    fun i => Nat.cast_pos.mpr (hpos i), ?_⟩
+  intro i j hij t _ hk
+  obtain ⟨k, hk⟩ := hk
+  obtain ⟨c, hc⟩ := hdiv i j hij
+  have hk' : (w i : ℝ) * t - (w j : ℝ) * t = (k : ℝ) := hk
+  have hc' : (w i : ℝ) = ((w i : ℝ) - (w j : ℝ)) * (c : ℝ) := by
+    have h := congrArg (Int.cast : ℤ → ℝ) hc
+    rw [Int.cast_mul, Int.cast_sub, Int.cast_natCast, Int.cast_natCast] at h
+    exact h
   refine ⟨c * k, ?_⟩
-  have hc' : (g 9 i : ℝ) = ((g 9 i : ℝ) - g 9 j) * c := by exact_mod_cast hcd
-  dsimp only at hk ⊢
-  rw [hc']; push_cast; linear_combination c * hk
+  show (w i : ℝ) * t = ((c * k : ℤ) : ℝ)
+  rw [Int.cast_mul]
+  linear_combination t * hc' + (c : ℝ) * hk'
