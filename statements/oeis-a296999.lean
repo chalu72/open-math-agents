@@ -6,9 +6,8 @@ import Mathlib
 Source: https://oeis.org/A296999
 Credit: @ivillar
 
-Status: open conjecture (Colin Barker, Jan 21 2018). Here the g.f. and the recurrence are derived
-from the closed form recorded in the entry (by the author of the sequence), which is used as the
-definition.
+Status: open conjecture (Colin Barker, Jan 21 2018). Here `a` is defined by the counting problem in the name of the entry, and the conjectured g.f. and
+recurrence are stated for that count.
 
 A296999 (offset 1, Heinrich Ludwig, Jan 21 2018): data 0, 1, 17, 226, 1550, 7221, 26120, 78484,
 206242, 486640, ...
@@ -26,25 +25,50 @@ x)^5*(1 - x + x^2)*(1 + x^2)^2*(1 + x + x^2)^2).
 6*a(n-9) - 10*a(n-10) + 8*a(n-11) - 8*a(n-13) + 10*a(n-14) - 6*a(n-15) + 5*a(n-16) - a(n-17) -
 5*a(n-18) + 4*a(n-19) - 4*a(n-20) + 4*a(n-21) + a(n-22) - 3*a(n-23) + a(n-24) for n>24.
 
-Formalization: a(n) is the first closed form of the entry, in ℚ, where (n == k (mod m)) is 1 or 0.
-It reproduces all 30 terms of the data (n = 1..30) and gives a(0) = 0, in agreement with the g.f.,
+Formalization: the grid is `Fin n × Fin n`; a placement is a set of 4 of its points; it is
+admissible if no chosen point is the midpoint of two other chosen points of its row, and none of
+two other chosen points of its column (the entry: no 3-term arithmetic progressions); two
+placements are equivalent if one of the eight symmetries of the square maps one to the other;
+a(n) is the number of classes of admissible placements, as a rational number. It agrees with the
+data of the entry for n = 1..9 (computed outside Lean) and a(0) = 0, in agreement with the g.f.,
 which starts at x^2. (1) is stated with the denominator cleared, as an identity of formal power
 series over ℚ (the denominator has constant coefficient 1). (2) is stated for n ≥ 25. `main` is
 the conjunction.
+
+Corrected statement, following issue 233693: `a` is no longer the closed form of the entry but the count that
+the name of the entry describes; the Lean form of the definition (`syms`, `Admissible`, `orbit`) is ours. `main`
+is unchanged. The corrected statement is true; see the proof file, which also proves the closed form of the entry
+for every n (`p386_bridge` with `p386_counts_of`, `p386_C0`, `p386_R2`).
 -/
 
 namespace OMA.S_oeis_a296999
 
 open PowerSeries
 
-/-- The closed form of the entry. -/
+/-- The eight symmetries of the `n × n` grid of points `(i, j)` with `i j : Fin n` (the dihedral
+group of order 8): the identity, the quarter turn `(i, j) ↦ (j, n - 1 - i)`, the half turn, the
+three-quarter turn, the transposition `(i, j) ↦ (j, i)` and its composites with the three turns.
+`Fin.rev i` is `n - 1 - i`. -/
+def syms (n : ℕ) : List (Fin n × Fin n → Fin n × Fin n) :=
+  [fun p => p, fun p => (p.2, p.1.rev), fun p => (p.1.rev, p.2.rev), fun p => (p.2.rev, p.1),
+   fun p => (p.2, p.1), fun p => (p.1.rev, p.2), fun p => (p.2.rev, p.1.rev),
+   fun p => (p.1, p.2.rev)]
+
+/-- A placement `s` is admissible if no chosen point `q` is equally distant from two other chosen
+points `p ≠ r` on its row, and none from two other chosen points on its column (i.e. `q` is the
+midpoint of `p` and `r`). -/
+abbrev Admissible {n : ℕ} (s : Finset (Fin n × Fin n)) : Prop :=
+  ∀ p ∈ s, ∀ q ∈ s, ∀ r ∈ s, p ≠ r →
+    ¬ (p.1 = q.1 ∧ r.1 = q.1 ∧ (p.2 : ℕ) + r.2 = 2 * q.2) ∧
+    ¬ (p.2 = q.2 ∧ r.2 = q.2 ∧ (p.1 : ℕ) + r.1 = 2 * q.1)
+
+/-- The class of a placement: the set of its images under the eight symmetries. -/
+def orbit {n : ℕ} (s : Finset (Fin n × Fin n)) : Finset (Finset (Fin n × Fin n)) :=
+  ((syms n).map fun f => s.image f).toFinset
+
+/-- The number of classes of admissible placements of 4 points on the `n × n` grid. -/
 def a (n : ℕ) : ℚ :=
-  ((n : ℚ) ^ 8 - 6 * (n : ℚ) ^ 6 - 12 * (n : ℚ) ^ 5 + 64 * (n : ℚ) ^ 4 + 8 * (n : ℚ) ^ 3 -
-      136 * (n : ℚ) ^ 2 +
-      (if n % 2 = 1 then 14 * (n : ℚ) ^ 4 - 96 * (n : ℚ) ^ 3 + 162 * (n : ℚ) ^ 2 - 92 * (n : ℚ) + 93
-        else 0)) / 192 +
-    (if n % 6 = 2 then (n : ℚ) / 6 else 0) + (if n % 4 = 2 then (n : ℚ) / 4 else 0) +
-    (if n % 6 = 5 then ((n : ℚ) + 1) / 6 else 0)
+  ((((Finset.univ : Finset (Fin n × Fin n)).powersetCard 4).filter Admissible).image orbit).card
 
 /-- Barker's g.f. and recurrence for A296999. -/
 theorem main :
