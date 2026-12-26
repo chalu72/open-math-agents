@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Small dimensions of Specht modules of S_n, finite range of n
+# Small dimensions of Specht modules of S_n, all n ≥ 9
 
 Source: https://mathoverflow.net/questions/123703
 Formalization: AI-generated with Claude Code (model claude-sonnet-5-5), submitted by @Genbox.
@@ -11,8 +11,11 @@ The dimension of the Specht module `S^α` is `f^α`, the number of standard Youn
 definition; a partition of `n` is a list of positive parts in decreasing order with sum `n`). The question asks whether the
 only partitions with `f^α = C(n-1,2) - 1` are `(n-2,2)` and `(2,2,1^(n-4))`, and whether the only
 ones with `f^α = C(n-1,2)` are `(n-2,1,1)` and `(3,1^(n-3))`.
-Formalized: both uniqueness statements (all partitions of `n`), for each
-`n` with `9 ≤ n ≤ 12`. NOT formalized: the statements for all `n`.
+Formalized: both uniqueness statements (all partitions of `n`), for every
+`n ≥ 9`.
+
+Corrected statement, following issue 126499: the range 9 ≤ n ≤ 12 is replaced by all n ≥ 9, as the question
+asks. Definitions are unchanged. The corrected statement is true; see the proof file.
 -/
 
 namespace OMA.S_mo_123703
@@ -33,7 +36,7 @@ def IsPart (n : ℕ) (l : List ℕ) : Prop :=
   (∀ x ∈ l, 0 < x) ∧ l.Pairwise (· ≥ ·) ∧ l.sum = n
 
 theorem main :
-    ∀ n ∈ Finset.Icc 9 12, ∀ l : List ℕ, IsPart n l →
+    ∀ n : ℕ, 9 ≤ n → ∀ l : List ℕ, IsPart n l →
       ((dim l = (n - 1).choose 2 - 1 ↔ (l = [n - 2, 2] ∨ l = [2, 2] ++ List.replicate (n - 4) 1)) ∧
        (dim l = (n - 1).choose 2 ↔ (l = [n - 2, 1, 1] ∨ l = [3] ++ List.replicate (n - 3) 1))) := by
   sorry
