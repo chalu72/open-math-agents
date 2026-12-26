@@ -25,6 +25,10 @@ Formalization notes
   for couplings, including for spaces without countability assumptions.
 * The strictness clause uses the unit circle with its inherited Euclidean
   distance. It includes the source's mutual absolute continuity hypothesis.
+
+Corrected statement, following issue 367546: in the strictness clause the reference measure γ is required to have
+no atoms (`NullSingletonClass γ`), as in the question, so that a gap caused only by splitting the mass of atoms
+does not count. Nothing else is changed. The corrected statement is true; see the proof file.
 -/
 
 namespace OMA.S_mo_495234
@@ -55,7 +59,7 @@ theorem main :
     (∀ (X : Type) [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
         (γ μ ν : Measure X), IsProbabilityMeasure γ → inOrbit γ μ → inOrbit γ ν →
         wassersteinInfinity μ ν ≤ homeomorphismDistance μ ν) ∧
-    (∃ γ μ ν : Measure UnitCircle, IsProbabilityMeasure γ ∧ inOrbit γ μ ∧ inOrbit γ ν ∧
+    (∃ γ μ ν : Measure UnitCircle, IsProbabilityMeasure γ ∧ NullSingletonClass γ ∧ inOrbit γ μ ∧ inOrbit γ ν ∧
       μ ≪ ν ∧ ν ≪ μ ∧ wassersteinInfinity μ ν < homeomorphismDistance μ ν) := by
   sorry
 
