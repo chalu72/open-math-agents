@@ -13,12 +13,15 @@ Reading note: checked with exact rational arithmetic for `d = 2, ..., 6`, the le
 written equals the displayed right-hand side divided by `d!` (e.g. `d = 2`: left side `h/(1-h^2)`,
 right side `2h/(1-h^2)`), i.e. the right side with the Catalan number `(2d-2)!/((d-1)! d!)`.
 This file formalizes that corrected identity (`hookSum d h * d! = ` the displayed right-hand side)
-only for the special cases `d = 2, 3, 4, 5`, for rational `h` with `d * |h| < 1` (so that no
-denominator vanishes). The general `d` is NOT formalized; `dim λ` is taken from the hook length formula.
+for every `d ≥ 1`, for rational `h` with `d * |h| < 1` (so that no
+denominator vanishes); `dim λ` is taken from the hook length formula.
 
 Source: https://mathoverflow.net/questions/278005
 
 Formalization: AI-generated with Claude Code (model claude-sonnet-5-5), submitted by @Genbox.
+
+Corrected statement, following issue 122055: the identity is stated for every d ≥ 1 (the question's d > 0)
+instead of d = 2, 3, 4, 5 only. Definitions are unchanged. The corrected statement is true; see the proof file.
 -/
 
 namespace OMA.S_mo_278005
@@ -38,7 +41,7 @@ noncomputable def rhs (d : ℕ) (h : ℚ) : ℚ :=
     ∏ i ∈ Finset.Icc 1 (d - 1), 1 / ((1 + (i : ℚ) * h) * (1 - (i : ℚ) * h))
 
 open Nat in
-theorem main : ∀ d ∈ ({2, 3, 4, 5} : Finset ℕ), ∀ h : ℚ, (d : ℚ) * |h| < 1 →
+theorem main : ∀ d : ℕ, 0 < d → ∀ h : ℚ, (d : ℚ) * |h| < 1 →
     hookSum d h * (d ! : ℚ) = rhs d h := by sorry
 
 end OMA.S_mo_278005
