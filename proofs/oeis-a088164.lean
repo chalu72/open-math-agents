@@ -1,286 +1,456 @@
 import OMAStatements.S_oeis_a088164
 
+import Mathlib
+
 /-!
-Write F(X) = (X - 1) ⋯ (X - (p - 1)). For p > 7, both sides of
-Meštrović's characterization are equivalent to p² dividing the coefficient
-of X² in F. On the binomial side, expand F(p) and F(2p) modulo p⁴.
-On the power-sum side, reflect the roots r ↦ p-r, then apply Newton's
-identities modulo p². The remaining primes are checked directly.
+# A088164: a composite n with n^3 dividing S_{n-2}(n)
+
+N = 409407431 = 59 · 1559 · 4451 is composite, and N³ divides Σ_{j=1}^{N−1} j^(N−2). So at n = N the right side
+of the equivalence holds and the left side (n is a Wolstenholme prime) fails.
+1. Expansion: (x + y)^(k+2) = x^(k+2) + x^(k+1)·(u·y) + x^k·(d·y²) + c·y³ with natural numbers u, d that
+   depend only on k and a natural number c.
+2. Block lemma: write A(i) = Σ_{a<p} a^i. If p³ | A(k+2), p² | A(k+1) and p | A(k), then
+   p³ | Σ_{j<p·M} j^(k+2) for every M (induction on M, step 1 with y = p·b).
+3. For p = 59, 1559, 4451 and k + 2 = N − 2 the nine divisibilities p³ | A(N−2), p² | A(N−3), p | A(N−4) are
+   evaluated by the kernel: modular powers by repeated squaring along the binary digits of the exponent and a
+   running sum, each with a proved specification, in chunks of at most 780 terms.
+4. N = p·(N/p) for each of the three primes, the three cubes are pairwise coprime and their product is N³;
+   the sum over 1 ≤ j < N equals the sum over j < N; and 59 divides N.
 -/
 
-open Finset Polynomial
+namespace OeisA088164Corrected
+open OMA.S_oeis_a088164
 
-private noncomputable def shiftedProduct (p : ℕ) : ℤ[X] :=
-  ∏ j ∈ range (p - 1), (X - C ((j : ℤ) + 1))
+/-- Value of a little-endian list of bits. -/
+def p365_val : List Bool → ℕ
+  | [] => 0
+  | b :: bs => cond b 1 0 + 2 * p365_val bs
 
-/-- All interior coefficients vanish modulo p. -/
-private lemma interior_coeff {p j : ℕ} (hp : p.Prime) (hj : 0 < j) (hj' : j < p - 1) :
-    (p : ℤ) ∣ (shiftedProduct p).coeff j := by
-  let _ : Fact p.Prime := ⟨hp⟩
-  let f := (shiftedProduct p).map (Int.castRingHom (ZMod p))
-  have cover : (∏ i ∈ range p, ((X : (ZMod p)[X]) - C (i : ZMod p))) =
-      ∏ a : ZMod p, (X - C a) := by
-    apply prod_bij (fun (i : ℕ) _ => (i : ZMod p))
-    · simp
-    · intro i hi j hj eq
-      simpa [ZMod.val_natCast_of_lt (mem_range.mp hi),
-        ZMod.val_natCast_of_lt (mem_range.mp hj)] using congrArg ZMod.val eq
-    · intro a _
-      exact ⟨a.val, mem_range.mpr a.val_lt, ZMod.natCast_zmod_val a⟩
-    · simp
-  have roots : (X ^ p - X : (ZMod p)[X]).roots = univ.val := by
-    simpa using FiniteField.roots_X_pow_card_sub_X (ZMod p)
-  have mon : (X ^ p - X : (ZMod p)[X]).Monic := by
-    apply monic_X_pow_sub
-    simpa using hp.one_lt
-  have deg : (X ^ p - X : (ZMod p)[X]).natDegree = p :=
-    FiniteField.X_pow_card_sub_X_natDegree_eq _ hp.one_lt
-  have factors := prod_multiset_X_sub_C_of_monic_of_roots_card_eq mon
-    (by rw [roots, deg]; simp)
-  rw [roots] at factors
-  have all_factors : f * X = X ^ p - X := by
-    calc
-      f * X = ∏ i ∈ range p, ((X : (ZMod p)[X]) - C (i : ZMod p)) := by
-        rw [← show range ((p - 1) + 1) = range p by congr 1; omega, prod_range_succ']
-        simp [f, shiftedProduct, Polynomial.map_prod]
-      _ = ∏ a : ZMod p, (X - C a) := cover
-      _ = _ := factors
-  have vanishes := congrArg (fun g : (ZMod p)[X] => g.coeff (j + 1)) all_factors
-  apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
-  simpa [f, coeff_mul_X, coeff_X_pow, coeff_X, show p ≠ j + 1 by omega, show j + 1 ≠ p by omega, show 1 ≠ j + 1 by omega, show j + 1 ≠ 1 by omega, hj.ne'] using vanishes
+/-- `a ^ (p365_val bs) % m` by repeated squaring along the bit list. -/
+def p365_pw (m : ℕ) : List Bool → ℕ → ℕ
+  | [], _ => 1 % m
+  | b :: bs, a => cond b (a * p365_pw m bs (a * a % m) % m) (p365_pw m bs (a * a % m))
 
-private lemma eval_positive (p t : ℕ) (ht : p - 1 ≤ t) :
-    (shiftedProduct p).eval ((t : ℤ) + 1) = (t.descFactorial (p - 1) : ℤ) := by
-  unfold shiftedProduct
-  rw [Polynomial.eval_prod, Nat.descFactorial_eq_prod_range, Nat.cast_prod]
-  apply prod_congr rfl
-  intro i hi
-  have hi' := mem_range.mp hi
-  simp [Nat.cast_sub (show i ≤ t by omega)]
+theorem p365_pw_spec (m : ℕ) :
+    ∀ (bs : List Bool) (a : ℕ), p365_pw m bs a = a ^ p365_val bs % m
+  | [], a => by
+    rw [p365_pw, p365_val, pow_zero]
+  | b :: bs, a => by
+    have ih := p365_pw_spec m bs (a * a % m)
+    cases b
+    · rw [p365_pw, p365_val, cond_false, cond_false, zero_add, ih, ← Nat.pow_mod, pow_mul,
+        pow_two]
+    · rw [p365_pw, p365_val, cond_true, cond_true, ih, ← Nat.pow_mod, Nat.mul_mod_mod, pow_add,
+        pow_one, pow_mul, pow_two]
 
-private lemma eval_origin {p : ℕ} (he : Even (p - 1)) :
-    (shiftedProduct p).eval 0 = ((p - 1).factorial : ℤ) := by
-  unfold shiftedProduct
-  rw [Polynomial.eval_prod]
-  simp only [eval_sub, eval_X, eval_C, zero_sub, Finset.prod_neg, card_range, he.neg_one_pow, one_mul]
-  norm_cast
-  exact Finset.prod_range_add_one_eq_factorial _
+/-- Running sum modulo `m` of `n` consecutive powers starting at `a`, added to `s`. -/
+def p365_acc (m : ℕ) (bs : List Bool) : ℕ → ℕ → ℕ → ℕ
+  | 0, _, s => s
+  | n + 1, a, s => p365_acc m bs n (a + 1) ((s + p365_pw m bs a) % m)
 
-private def node (p : ℕ) (i : Fin (p - 1)) : ℤ := (i.val : ℤ) + 1
+theorem p365_acc_spec (m : ℕ) (bs : List Bool) : ∀ (n a s : ℕ),
+    p365_acc m bs n a s ≡ s + (∑ i ∈ Finset.range n, (a + i) ^ p365_val bs) [MOD m]
+  | 0, a, s => by
+    rw [p365_acc, Finset.sum_range_zero, add_zero]
+  | n + 1, a, s => by
+    have ih := p365_acc_spec m bs n (a + 1) ((s + p365_pw m bs a) % m)
+    rw [p365_acc]
+    refine ih.trans ?_
+    rw [Finset.sum_range_succ', p365_pw_spec, add_zero]
+    have h1 : (s + a ^ p365_val bs % m) % m ≡ s + a ^ p365_val bs [MOD m] :=
+      (Nat.mod_modEq _ _).trans (Nat.ModEq.add_left s (Nat.mod_modEq _ _))
+    have h2 : (∑ i ∈ Finset.range n, (a + 1 + i) ^ p365_val bs) =
+        ∑ i ∈ Finset.range n, (a + (i + 1)) ^ p365_val bs :=
+      Finset.sum_congr rfl (fun i _ => by rw [add_assoc, add_comm 1 i])
+    rw [h2, add_comm (∑ i ∈ Finset.range n, (a + (i + 1)) ^ p365_val bs), ← add_assoc]
+    exact Nat.ModEq.add_right _ h1
 
-private def powers (p k : ℕ) : ℤ := ∑ i : Fin (p - 1), (node p i) ^ k
+/-- One more chunk: from the sum below `a` to the sum below `b = a + n`. -/
+theorem p365_chain (m : ℕ) (bs : List Bool) (n a s s' b : ℕ) (hb : a + n = b)
+    (h : (∑ j ∈ Finset.range a, j ^ p365_val bs) ≡ s [MOD m])
+    (hc : p365_acc m bs n a s = s') :
+    (∑ j ∈ Finset.range b, j ^ p365_val bs) ≡ s' [MOD m] := by
+  rw [← hb, Finset.sum_range_add, ← hc]
+  exact (Nat.ModEq.add_right _ h).trans (p365_acc_spec m bs n a s).symm
 
-private noncomputable def symCoeff (p k : ℕ) : ℤ :=
-  (-1) ^ k * (univ.val.map (node p)).esymm k
+theorem p365_start (m e : ℕ) : (∑ j ∈ Finset.range 0, j ^ e) ≡ 0 [MOD m] := by
+  rw [Finset.sum_range_zero]
 
-private lemma symCoeff_eq (p k : ℕ) (hk : k ≤ p - 1) :
-    symCoeff p k = (shiftedProduct p).coeff (p - 1 - k) := by
-  let s := univ.val.map (node p)
-  have card : s.card = p - 1 := by simp [s]
-  have factored : shiftedProduct p = (s.map fun a => X - C a).prod := by
-    have hfin := Fin.prod_univ_eq_prod_range (fun i : ℕ => (X - C ((i : ℤ) + 1) : ℤ[X])) (p-1)
-    simpa [shiftedProduct, s, node, Finset.prod_eq_multiset_prod, Multiset.map_map, Function.comp_def, node] using hfin.symm
-  rw [factored, Multiset.prod_X_sub_C_coeff s (by omega), card, show p - 1 - (p - 1 - k) = k by omega]
-  rfl
+/-- The first three terms of the binomial expansion, with unspecified coefficients. -/
+theorem p365_expand (k : ℕ) : ∃ u d : ℕ, ∀ x y : ℕ, ∃ c : ℕ,
+    (x + y) ^ (k + 2) = x ^ (k + 2) + x ^ (k + 1) * (u * y) + x ^ k * (d * y ^ 2) + c * y ^ 3 := by
+  induction k with
+  | zero => exact ⟨2, 1, fun x y => ⟨0, by ring⟩⟩
+  | succ k ih =>
+    obtain ⟨u, d, h⟩ := ih
+    refine ⟨u + 1, d + u, fun x y => ?_⟩
+    obtain ⟨c, hc⟩ := h x y
+    refine ⟨c * x + d * x ^ k + c * y, ?_⟩
+    have h1 : (x + y) ^ (k + 1 + 2) = (x + y) ^ (k + 2) * (x + y) := by ring
+    rw [h1, hc]
+    ring
 
-private lemma newton (p k : ℕ) (hk : 0 < k) :
-    powers p k = -(k : ℤ) * symCoeff p k -
-      ∑ a ∈ (antidiagonal k).filter (fun a : ℕ × ℕ => a.1 ∈ Set.Ioo 0 k),
-        symCoeff p a.1 * powers p a.2 := by
-  let f := MvPolynomial.aeval (R := ℤ) (node p)
-  have ps (j : ℕ) : f (MvPolynomial.psum (Fin (p-1)) ℤ j) = powers p j := by
-    simp [f, MvPolynomial.psum, powers]
-  have es (j : ℕ) : f (MvPolynomial.esymm (Fin (p-1)) ℤ j) = (univ.val.map (node p)).esymm j :=
-    MvPolynomial.aeval_esymm_eq_multiset_esymm (Fin (p-1)) ℤ j (node p)
-  have eq := congrArg f (MvPolynomial.psum_eq_mul_esymm_sub_sum (Fin (p - 1)) ℤ k hk)
-  simp only [ps, map_sub, map_mul, map_pow, map_sum, map_neg, map_one, map_natCast, es] at eq
-  rw [eq]
-  unfold symCoeff
-  rw [pow_succ]
-  ring
+/-- Block lemma: three divisibilities of the power sums below `p` give `p ^ 3 ∣` the power sum
+below any multiple of `p`. -/
+theorem p365_block (p k : ℕ)
+    (h3 : p ^ 3 ∣ ∑ a ∈ Finset.range p, a ^ (k + 2))
+    (h2 : p ^ 2 ∣ ∑ a ∈ Finset.range p, a ^ (k + 1))
+    (h1 : p ∣ ∑ a ∈ Finset.range p, a ^ k) (M : ℕ) :
+    p ^ 3 ∣ ∑ j ∈ Finset.range (p * M), j ^ (k + 2) := by
+  obtain ⟨u, d, hud⟩ := p365_expand k
+  induction M with
+  | zero => rw [Nat.mul_zero, Finset.sum_range_zero]; exact dvd_zero _
+  | succ M ih =>
+    rw [Nat.mul_succ, Finset.sum_range_add]
+    refine dvd_add ih ?_
+    choose c hc using fun a => hud a (p * M)
+    have hs : (∑ a ∈ Finset.range p, (p * M + a) ^ (k + 2)) =
+        (∑ a ∈ Finset.range p, a ^ (k + 2))
+        + (∑ a ∈ Finset.range p, a ^ (k + 1)) * (u * (p * M))
+        + (∑ a ∈ Finset.range p, a ^ k) * (d * (p * M) ^ 2)
+        + (∑ a ∈ Finset.range p, c a) * (p * M) ^ 3 := by
+      rw [Finset.sum_mul, Finset.sum_mul, Finset.sum_mul, ← Finset.sum_add_distrib,
+        ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl (fun a _ => by rw [add_comm (p * M) a, hc a])
+    rw [hs]
+    refine dvd_add (dvd_add (dvd_add h3 ?_) ?_) ?_
+    · rw [pow_succ p 2]
+      exact mul_dvd_mul h2 (dvd_mul_of_dvd_right (dvd_mul_right p M) u)
+    · rw [pow_succ' p 2]
+      exact mul_dvd_mul h1 (dvd_mul_of_dvd_right (pow_dvd_pow_of_dvd (dvd_mul_right p M) 2) d)
+    · exact dvd_mul_of_dvd_right (pow_dvd_pow_of_dvd (dvd_mul_right p M) 3) _
 
-/-- Newton's identities modulo p². Each mixed term contains a coefficient and
-a lower power sum, both divisible by p. -/
-private lemma newton_mod_sq {p : ℕ} (hp : p.Prime) (k : ℕ) (hk : 0 < k) (hlt : k < p - 1) :
-    (powers p k ≡ -(k : ℤ) * symCoeff p k [ZMOD (p : ℤ)^2]) ∧
-    (p : ℤ) ∣ powers p k := by
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    have coeff_dvd {i : ℕ} (hi : 0 < i) (hi' : i < p - 1) : (p : ℤ) ∣ symCoeff p i := by
-      rw [symCoeff_eq _ _ (by omega)]
-      exact interior_coeff hp (by omega) (by omega)
-    have mixed : (p : ℤ)^2 ∣
-        ∑ a ∈ (antidiagonal k).filter (fun a : ℕ × ℕ => a.1 ∈ Set.Ioo 0 k),
-          symCoeff p a.1 * powers p a.2 := by
-      apply Finset.dvd_sum
-      rintro ⟨i,j⟩ hij
-      obtain ⟨hs, hpos, hlt'⟩ := mem_filter.mp hij
-      change 0 < i at hpos
-      change i < k at hlt'
-      have hs' : i + j = k := mem_antidiagonal.mp hs
-      rw [pow_two]
-      exact mul_dvd_mul (coeff_dvd hpos (by omega)) (ih j (by omega) (by omega) (by omega)).2
-    obtain ⟨b, hb⟩ := mixed
-    have formula := newton p k hk
-    rw [hb] at formula
-    constructor
-    · apply Int.modEq_iff_dvd.mpr
-      exact ⟨b, by linear_combination -formula⟩
-    · rw [formula]
-      exact dvd_sub (dvd_mul_of_dvd_right (coeff_dvd hk hlt) _) (dvd_mul_of_dvd_left (dvd_pow_self _ (by decide : 2 ≠ 0)) _)
+theorem p365_block' (p k M N E1 E : ℕ) (hN : p * M = N) (hE1 : k + 1 = E1) (hE : k + 2 = E)
+    (h3 : p ^ 3 ∣ ∑ a ∈ Finset.range p, a ^ E)
+    (h2 : p ^ 2 ∣ ∑ a ∈ Finset.range p, a ^ E1)
+    (h1 : p ∣ ∑ a ∈ Finset.range p, a ^ k) :
+    p ^ 3 ∣ ∑ j ∈ Finset.range N, j ^ E := by
+  subst hN hE1 hE
+  exact p365_block p k h3 h2 h1 M
 
-private lemma expand_three (f : ℤ[X]) (x : ℤ) :
-    f.eval x = f.coeff 0 + x * f.coeff 1 + x ^ 2 * f.coeff 2 +
-      x ^ 3 * f.divX.divX.divX.eval x := by
-  have step (g : ℤ[X]) : g.eval x = g.coeff 0 + x * g.divX.eval x := by
-    simpa [add_comm] using (congrArg (eval x) (X_mul_divX_add g)).symm
-  rw [step f, step f.divX, step f.divX.divX]
-  simp only [coeff_divX]
-  ring
+/-- Passage from a chain result to a divisibility with the exponent and the modulus as numerals. -/
+theorem p365_fin1 (m e p : ℕ) (bs : List Bool) (he : p365_val bs = e)
+    (h : (∑ j ∈ Finset.range p, j ^ p365_val bs) ≡ 0 [MOD m]) :
+    m ∣ ∑ j ∈ Finset.range p, j ^ e := by
+  rw [← he]
+  exact (Nat.modEq_zero_iff_dvd).mp h
 
-/-- Pair the summands r and p-r by evaluating a single polynomial. -/
-private lemma reflect_powers {p : ℕ} (hp : p.Prime) (h : 7 < p) :
-    2 * powers p (p-2) ≡ (p : ℤ) * ((p-2 : ℕ) : ℤ) * powers p (p-3) [ZMOD (p : ℤ)^3] := by
-  let k := p - 2
-  let g : ℤ[X] := ∑ i : Fin (p-1), (X + C (-node p i)) ^ k
-  have reflected : g.eval (p : ℤ) = powers p k := by
-    simp only [g, Polynomial.eval_finsetSum, eval_pow, eval_add, eval_C, eval_X]
-    calc
-      _ = ∑ i : Fin (p-1), (node p (Fin.revPerm i)) ^ k := by
-        apply sum_congr rfl
-        intro i _
-        congr 1
-        simp [node, Fin.revPerm_apply, Fin.val_rev]
-        omega
-      _ = _ := Equiv.sum_comp Fin.revPerm (fun i : Fin (p-1) => (node p i)^k)
-  have coefficient (j : ℕ) : g.coeff j =
-      ((-1 : ℤ) ^ (k-j) * powers p (k-j)) * k.choose j := by
-    simp only [g, finsetSum_coeff, coeff_X_add_C_pow]
-    unfold powers
-    rw [mul_sum, sum_mul]
-    apply sum_congr rfl
-    intro i _
-    rw [neg_eq_neg_one_mul (node p i), mul_pow]
-  have hk : Odd k := by
-    obtain ⟨t, ht⟩ := hp.odd_of_ne_two (by omega)
-    exact ⟨t-1, by dsimp [k]; omega⟩
-  have even' : Even (p-3) := by
-    obtain ⟨t, ht⟩ := hp.odd_of_ne_two (by omega)
-    exact ⟨t-1, by omega⟩
-  have c0 : g.coeff 0 = -powers p k := by simp [coefficient, hk.neg_one_pow]
-  have c1 : g.coeff 1 = (k : ℤ) * powers p (p-3) := by
-    rw [coefficient, show k-1 = p-3 by omega, even'.neg_one_pow]
-    simp [mul_comm]
-  obtain ⟨b, hb⟩ : (p : ℤ) ∣ g.coeff 2 := by
-    rw [coefficient, show k-2 = p-4 by omega]
-    exact dvd_mul_of_dvd_left
-      (dvd_mul_of_dvd_right (newton_mod_sq hp (p-4) (by omega) (by omega)).2 _) _
-  have e := expand_three g p
-  rw [reflected, c0, c1, hb] at e
-  apply Int.modEq_iff_dvd.mpr
-  refine ⟨-b - g.divX.divX.divX.eval (p : ℤ), ?_⟩
-  change (p : ℤ) * (k : ℤ) * powers p (p-3) - 2 * powers p k = _
-  linear_combination -e
+theorem p365_fin (m q i e p : ℕ) (bs : List Bool) (hm : q ^ i = m) (he : p365_val bs = e)
+    (h : (∑ j ∈ Finset.range p, j ^ p365_val bs) ≡ 0 [MOD m]) :
+    q ^ i ∣ ∑ j ∈ Finset.range p, j ^ e := by
+  rw [hm]
+  exact p365_fin1 m e p bs he h
 
-private lemma eval_four (f : ℤ[X]) (x : ℤ) :
-    f.eval x = f.coeff 0 + x * f.coeff 1 + x^2 * f.coeff 2 + x^3 * f.coeff 3 +
-      x^4 * f.divX.divX.divX.divX.eval x := by
-  rw [expand_three f x]
-  have step := congrArg (eval x) (X_mul_divX_add f.divX.divX.divX)
-  simp only [eval_add, eval_mul, eval_X, eval_C, coeff_divX] at step
-  rw [← step]
-  ring
+/-- The bits of `409407429`, least significant first. -/
+def p365_b3 : List Bool :=
+  [true, false, true, false, false, false, true, true, true, true,
+   true, true, false, false, false, false, true, true, true, false,
+   false, true, true, false, false, false, false, true, true]
 
-private lemma eval_twice {p : ℕ} (hp : p.Prime) (h : 7 < p) :
-    (shiftedProduct p).eval (2 * p : ℤ) - (shiftedProduct p).eval 0 ≡
-      (p : ℤ)^2 * (2 * (shiftedProduct p).coeff 2) [ZMOD (p : ℤ)^4] := by
-  let f := shiftedProduct p
-  obtain ⟨b, hb⟩ : (p : ℤ) ∣ f.coeff 3 := interior_coeff hp (by omega) (by omega)
-  have even' : Even (p-1) := by
-    obtain ⟨t, ht⟩ := hp.odd_of_ne_two (by omega)
-    exact ⟨t, by omega⟩
-  have atp := eval_positive p (p - 1) le_rfl
-  rw [← Nat.cast_add_one, show p - 1 + 1 = p by omega, Nat.descFactorial_self] at atp
-  have hs : f.eval (p : ℤ) = f.eval 0 := atp.trans (eval_origin even').symm
-  have small := eval_four f p
-  have large := eval_four f (2*p)
-  rw [hs, ← coeff_zero_eq_eval_zero, hb] at small
-  rw [hb] at large
-  apply Int.modEq_iff_dvd.mpr
-  refine ⟨-6*b + 2 * f.divX.divX.divX.divX.eval (p : ℤ) - 16 * f.divX.divX.divX.divX.eval (2*(p:ℤ)), ?_⟩
-  change (p : ℤ)^2 * (2 * f.coeff 2) - (f.eval (2*(p:ℤ)) - f.eval 0) = _
-  rw [← coeff_zero_eq_eval_zero]
-  linear_combination 2 * small - large
+theorem p365_val3 : p365_val p365_b3 = 409407429 := by decide
 
-private lemma cancel_dvd_powers (p : ℤ) (hp : p ≠ 0) (z : ℤ) (i j : ℕ) :
-    p ^ (i + j) ∣ p ^ i * z ↔ p ^ j ∣ z := by
-  rw [pow_add]
-  constructor
-  · rintro ⟨a, ha⟩
-    refine ⟨a, mul_left_cancel₀ (pow_ne_zero i hp) ?_⟩
-    rwa [← mul_assoc]
-  · exact mul_dvd_mul_left _
+/-- The bits of `409407428`, least significant first. -/
+def p365_b2 : List Bool :=
+  [false, false, true, false, false, false, true, true, true, true,
+   true, true, false, false, false, false, true, true, true, false,
+   false, true, true, false, false, false, false, true, true]
 
-private lemma coprime_cancel {p : ℕ} (hp : p.Prime) (u : ℕ) (hu : 0 < u) (hlt : u < p)
-    (a : ℤ) (m : ℕ) : (p : ℤ)^m ∣ (u : ℤ)*a ↔ (p : ℤ)^m ∣ a := by
-  have co : IsCoprime ((p : ℤ)^m) (u : ℤ) :=
-    ((hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt hu hlt)).isCoprime).pow_left
-  exact ⟨co.dvd_of_dvd_mul_left, fun h => dvd_mul_of_dvd_right h _⟩
+theorem p365_val2 : p365_val p365_b2 = 409407428 := by decide
 
-private lemma residues_criterion {p : ℕ} (hp : p.Prime) (h : 7 < p) :
-    (p : ℤ)^3 ∣ powers p (p-2) ↔ (p : ℤ)^2 ∣ (shiftedProduct p).coeff 2 := by
-  have nonzero : (p : ℤ) ≠ 0 := by exact_mod_cast hp.ne_zero
-  have hn := (newton_mod_sq hp (p-3) (by omega) (by omega)).1.dvd_iff
-  rw [symCoeff_eq _ _ (by omega), show p - 1 - (p - 3) = 2 by omega, neg_mul, Int.dvd_neg] at hn
-  calc
-    _ ↔ (p : ℤ)^3 ∣ 2 * powers p (p-2) := (coprime_cancel hp 2 (by decide) (by omega) _ 3).symm
-    _ ↔ (p : ℤ)^3 ∣ (p : ℤ) * (((p-2 : ℕ) : ℤ) * powers p (p-3)) := by
-      simpa only [mul_assoc] using (reflect_powers hp h).dvd_iff
-    _ ↔ (p : ℤ)^2 ∣ ((p-2 : ℕ) : ℤ) * powers p (p-3) := by
-      simpa only [pow_one] using cancel_dvd_powers p nonzero _ 1 2
-    _ ↔ (p : ℤ)^2 ∣ powers p (p-3) := coprime_cancel hp _ (by omega) (by omega) _ _
-    _ ↔ (p : ℤ)^2 ∣ ((p-3 : ℕ) : ℤ) * (shiftedProduct p).coeff 2 := hn
-    _ ↔ _ := coprime_cancel hp _ (by omega) (by omega) _ _
+/-- The bits of `409407427`, least significant first. -/
+def p365_b1 : List Bool :=
+  [true, true, false, false, false, false, true, true, true, true,
+   true, true, false, false, false, false, true, true, true, false,
+   false, true, true, false, false, false, false, true, true]
 
-private lemma binomial_criterion {p : ℕ} (hp : p.Prime) (h : 7 < p) :
-    ((2*p-1).choose (p-1) ≡ 1 [MOD p^4]) ↔ (p : ℤ)^2 ∣ (shiftedProduct p).coeff 2 := by
-  let f := shiftedProduct p
-  have nonzero : (p : ℤ) ≠ 0 := by exact_mod_cast hp.ne_zero
-  have even' : Even (p-1) := by
-    obtain ⟨t, ht⟩ := hp.odd_of_ne_two (by omega)
-    exact ⟨t, by omega⟩
-  have at2p := eval_positive p (2*p-1) (by omega)
-  rw [← Nat.cast_add_one, show 2*p-1+1 = 2*p by omega, Nat.cast_mul, Nat.cast_ofNat,
-    Nat.descFactorial_eq_factorial_mul_choose] at at2p
-  have special : ((2*p-1).choose (p-1) ≡ 1 [MOD p^4]) ↔
-      f.eval (2*(p : ℤ)) ≡ f.eval 0 [ZMOD (p : ℤ)^4] := by
-    change _ ↔ (shiftedProduct p).eval _ ≡ (shiftedProduct p).eval 0 [ZMOD _]
-    rw [at2p, eval_origin even', ← Nat.cast_pow, Int.natCast_modEq_iff]
-    constructor
-    · intro hc
-      simpa using hc.mul_left (p-1).factorial
-    · intro hc
-      exact Nat.ModEq.cancel_left_of_coprime ((hp.coprime_factorial_of_lt (by omega : p-1 < p)).pow_left 4)
-        (by simpa using hc)
-  calc
-    _ ↔ (p : ℤ)^4 ∣ f.eval (2*(p : ℤ)) - f.eval 0 := by
-      exact special.trans (Int.modEq_comm.trans Int.modEq_iff_dvd)
-    _ ↔ (p : ℤ)^4 ∣ (p : ℤ)^2 * (2 * f.coeff 2) := (eval_twice hp h).dvd_iff
-    _ ↔ (p : ℤ)^2 ∣ 2*f.coeff 2 := cancel_dvd_powers p nonzero _ 2 2
-    _ ↔ _ := coprime_cancel hp 2 (by decide) (by omega) _ _
+theorem p365_val1 : p365_val p365_b1 = 409407427 := by decide
 
-private lemma powers_eq (p k : ℕ) :
-    powers p k = ((∑ j ∈ Ico 1 p, j^k : ℕ) : ℤ) := by
-  rw [Nat.cast_sum, sum_Ico_eq_sum_range]
-  simpa [powers, node, add_comm] using
-    Fin.sum_univ_eq_sum_range (fun j : ℕ => ((j : ℤ) + 1)^k) (p-1)
+theorem p365_c59_3_0 : p365_acc 205379 p365_b3 59 0 0 = 0 := by
+  decide +kernel
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a088164.main := by
-  intro p hp
-  by_cases h : 7 < p
-  · rw [binomial_criterion hp h, ← residues_criterion hp h, powers_eq, Nat.modEq_zero_iff_dvd]
-    exact_mod_cast Iff.rfl
-  · have small : ∀ i : Fin 8, i.val.Prime →
-        ((2 * i.val - 1).choose (i.val - 1) ≡ 1 [MOD i.val ^ 4] ↔
-          (∑ j ∈ Ico 1 i.val, j ^ (i.val - 2)) ≡ 0 [MOD i.val ^ 3]) := by decide +kernel
-    exact small ⟨p, by omega⟩ hp
+theorem p365_s59_3_0 :
+    (∑ j ∈ Finset.range 59, j ^ p365_val p365_b3) ≡ 0 [MOD 205379] :=
+  p365_chain 205379 p365_b3 59 0 0 0 59 (by norm_num)
+    (p365_start 205379 (p365_val p365_b3)) p365_c59_3_0
+
+theorem p365_d59_3 : 59 ^ 3 ∣ ∑ j ∈ Finset.range 59, j ^ 409407429 :=
+  p365_fin 205379 59 3 409407429 59 p365_b3 (by norm_num) p365_val3 p365_s59_3_0
+
+theorem p365_c59_2_0 : p365_acc 3481 p365_b2 59 0 0 = 0 := by
+  decide +kernel
+
+theorem p365_s59_2_0 :
+    (∑ j ∈ Finset.range 59, j ^ p365_val p365_b2) ≡ 0 [MOD 3481] :=
+  p365_chain 3481 p365_b2 59 0 0 0 59 (by norm_num)
+    (p365_start 3481 (p365_val p365_b2)) p365_c59_2_0
+
+theorem p365_d59_2 : 59 ^ 2 ∣ ∑ j ∈ Finset.range 59, j ^ 409407428 :=
+  p365_fin 3481 59 2 409407428 59 p365_b2 (by norm_num) p365_val2 p365_s59_2_0
+
+theorem p365_c59_1_0 : p365_acc 59 p365_b1 59 0 0 = 0 := by
+  decide +kernel
+
+theorem p365_s59_1_0 :
+    (∑ j ∈ Finset.range 59, j ^ p365_val p365_b1) ≡ 0 [MOD 59] :=
+  p365_chain 59 p365_b1 59 0 0 0 59 (by norm_num)
+    (p365_start 59 (p365_val p365_b1)) p365_c59_1_0
+
+theorem p365_d59_1 : 59 ∣ ∑ j ∈ Finset.range 59, j ^ 409407427 :=
+  p365_fin1 59 409407427 59 p365_b1 p365_val1 p365_s59_1_0
+
+theorem p365_d59 : 59 ^ 3 ∣ ∑ j ∈ Finset.range 409407431, j ^ 409407429 :=
+  p365_block' 59 409407427 6939109 409407431 409407428 409407429
+    (by norm_num) (by norm_num) (by norm_num) p365_d59_3 p365_d59_2 p365_d59_1
+
+theorem p365_c1559_3_0 : p365_acc 3789119879 p365_b3 779 0 0 = 1461455839 := by
+  decide +kernel
+
+theorem p365_s1559_3_0 :
+    (∑ j ∈ Finset.range 779, j ^ p365_val p365_b3) ≡ 1461455839 [MOD 3789119879] :=
+  p365_chain 3789119879 p365_b3 779 0 0 1461455839 779 (by norm_num)
+    (p365_start 3789119879 (p365_val p365_b3)) p365_c1559_3_0
+
+theorem p365_c1559_3_1 : p365_acc 3789119879 p365_b3 780 779 1461455839 = 0 := by
+  decide +kernel
+
+theorem p365_s1559_3_1 :
+    (∑ j ∈ Finset.range 1559, j ^ p365_val p365_b3) ≡ 0 [MOD 3789119879] :=
+  p365_chain 3789119879 p365_b3 780 779 1461455839 0 1559 (by norm_num)
+    (p365_s1559_3_0) p365_c1559_3_1
+
+theorem p365_d1559_3 : 1559 ^ 3 ∣ ∑ j ∈ Finset.range 1559, j ^ 409407429 :=
+  p365_fin 3789119879 1559 3 409407429 1559 p365_b3 (by norm_num) p365_val3 p365_s1559_3_1
+
+theorem p365_c1559_2_0 : p365_acc 2430481 p365_b2 779 0 0 = 452898 := by
+  decide +kernel
+
+theorem p365_s1559_2_0 :
+    (∑ j ∈ Finset.range 779, j ^ p365_val p365_b2) ≡ 452898 [MOD 2430481] :=
+  p365_chain 2430481 p365_b2 779 0 0 452898 779 (by norm_num)
+    (p365_start 2430481 (p365_val p365_b2)) p365_c1559_2_0
+
+theorem p365_c1559_2_1 : p365_acc 2430481 p365_b2 780 779 452898 = 0 := by
+  decide +kernel
+
+theorem p365_s1559_2_1 :
+    (∑ j ∈ Finset.range 1559, j ^ p365_val p365_b2) ≡ 0 [MOD 2430481] :=
+  p365_chain 2430481 p365_b2 780 779 452898 0 1559 (by norm_num)
+    (p365_s1559_2_0) p365_c1559_2_1
+
+theorem p365_d1559_2 : 1559 ^ 2 ∣ ∑ j ∈ Finset.range 1559, j ^ 409407428 :=
+  p365_fin 2430481 1559 2 409407428 1559 p365_b2 (by norm_num) p365_val2 p365_s1559_2_1
+
+theorem p365_c1559_1_0 : p365_acc 1559 p365_b1 779 0 0 = 1542 := by
+  decide +kernel
+
+theorem p365_s1559_1_0 :
+    (∑ j ∈ Finset.range 779, j ^ p365_val p365_b1) ≡ 1542 [MOD 1559] :=
+  p365_chain 1559 p365_b1 779 0 0 1542 779 (by norm_num)
+    (p365_start 1559 (p365_val p365_b1)) p365_c1559_1_0
+
+theorem p365_c1559_1_1 : p365_acc 1559 p365_b1 780 779 1542 = 0 := by
+  decide +kernel
+
+theorem p365_s1559_1_1 :
+    (∑ j ∈ Finset.range 1559, j ^ p365_val p365_b1) ≡ 0 [MOD 1559] :=
+  p365_chain 1559 p365_b1 780 779 1542 0 1559 (by norm_num)
+    (p365_s1559_1_0) p365_c1559_1_1
+
+theorem p365_d1559_1 : 1559 ∣ ∑ j ∈ Finset.range 1559, j ^ 409407427 :=
+  p365_fin1 1559 409407427 1559 p365_b1 p365_val1 p365_s1559_1_1
+
+theorem p365_d1559 : 1559 ^ 3 ∣ ∑ j ∈ Finset.range 409407431, j ^ 409407429 :=
+  p365_block' 1559 409407427 262609 409407431 409407428 409407429
+    (by norm_num) (by norm_num) (by norm_num) p365_d1559_3 p365_d1559_2 p365_d1559_1
+
+theorem p365_c4451_3_0 : p365_acc 88180545851 p365_b3 741 0 0 = 18668289629 := by
+  decide +kernel
+
+theorem p365_s4451_3_0 :
+    (∑ j ∈ Finset.range 741, j ^ p365_val p365_b3) ≡ 18668289629 [MOD 88180545851] :=
+  p365_chain 88180545851 p365_b3 741 0 0 18668289629 741 (by norm_num)
+    (p365_start 88180545851 (p365_val p365_b3)) p365_c4451_3_0
+
+theorem p365_c4451_3_1 : p365_acc 88180545851 p365_b3 742 741 18668289629 = 19777743728 := by
+  decide +kernel
+
+theorem p365_s4451_3_1 :
+    (∑ j ∈ Finset.range 1483, j ^ p365_val p365_b3) ≡ 19777743728 [MOD 88180545851] :=
+  p365_chain 88180545851 p365_b3 742 741 18668289629 19777743728 1483 (by norm_num)
+    (p365_s4451_3_0) p365_c4451_3_1
+
+theorem p365_c4451_3_2 : p365_acc 88180545851 p365_b3 742 1483 19777743728 = 55710098689 := by
+  decide +kernel
+
+theorem p365_s4451_3_2 :
+    (∑ j ∈ Finset.range 2225, j ^ p365_val p365_b3) ≡ 55710098689 [MOD 88180545851] :=
+  p365_chain 88180545851 p365_b3 742 1483 19777743728 55710098689 2225 (by norm_num)
+    (p365_s4451_3_1) p365_c4451_3_2
+
+theorem p365_c4451_3_3 : p365_acc 88180545851 p365_b3 742 2225 55710098689 = 78739712551 := by
+  decide +kernel
+
+theorem p365_s4451_3_3 :
+    (∑ j ∈ Finset.range 2967, j ^ p365_val p365_b3) ≡ 78739712551 [MOD 88180545851] :=
+  p365_chain 88180545851 p365_b3 742 2225 55710098689 78739712551 2967 (by norm_num)
+    (p365_s4451_3_2) p365_c4451_3_3
+
+theorem p365_c4451_3_4 : p365_acc 88180545851 p365_b3 742 2967 78739712551 = 22547307328 := by
+  decide +kernel
+
+theorem p365_s4451_3_4 :
+    (∑ j ∈ Finset.range 3709, j ^ p365_val p365_b3) ≡ 22547307328 [MOD 88180545851] :=
+  p365_chain 88180545851 p365_b3 742 2967 78739712551 22547307328 3709 (by norm_num)
+    (p365_s4451_3_3) p365_c4451_3_4
+
+theorem p365_c4451_3_5 : p365_acc 88180545851 p365_b3 742 3709 22547307328 = 0 := by
+  decide +kernel
+
+theorem p365_s4451_3_5 :
+    (∑ j ∈ Finset.range 4451, j ^ p365_val p365_b3) ≡ 0 [MOD 88180545851] :=
+  p365_chain 88180545851 p365_b3 742 3709 22547307328 0 4451 (by norm_num)
+    (p365_s4451_3_4) p365_c4451_3_5
+
+theorem p365_d4451_3 : 4451 ^ 3 ∣ ∑ j ∈ Finset.range 4451, j ^ 409407429 :=
+  p365_fin 88180545851 4451 3 409407429 4451 p365_b3 (by norm_num) p365_val3 p365_s4451_3_5
+
+theorem p365_c4451_2_0 : p365_acc 19811401 p365_b2 741 0 0 = 4618277 := by
+  decide +kernel
+
+theorem p365_s4451_2_0 :
+    (∑ j ∈ Finset.range 741, j ^ p365_val p365_b2) ≡ 4618277 [MOD 19811401] :=
+  p365_chain 19811401 p365_b2 741 0 0 4618277 741 (by norm_num)
+    (p365_start 19811401 (p365_val p365_b2)) p365_c4451_2_0
+
+theorem p365_c4451_2_1 : p365_acc 19811401 p365_b2 742 741 4618277 = 15094108 := by
+  decide +kernel
+
+theorem p365_s4451_2_1 :
+    (∑ j ∈ Finset.range 1483, j ^ p365_val p365_b2) ≡ 15094108 [MOD 19811401] :=
+  p365_chain 19811401 p365_b2 742 741 4618277 15094108 1483 (by norm_num)
+    (p365_s4451_2_0) p365_c4451_2_1
+
+theorem p365_c4451_2_2 : p365_acc 19811401 p365_b2 742 1483 15094108 = 9488205 := by
+  decide +kernel
+
+theorem p365_s4451_2_2 :
+    (∑ j ∈ Finset.range 2225, j ^ p365_val p365_b2) ≡ 9488205 [MOD 19811401] :=
+  p365_chain 19811401 p365_b2 742 1483 15094108 9488205 2225 (by norm_num)
+    (p365_s4451_2_1) p365_c4451_2_2
+
+theorem p365_c4451_2_3 : p365_acc 19811401 p365_b2 742 2225 9488205 = 6698608 := by
+  decide +kernel
+
+theorem p365_s4451_2_3 :
+    (∑ j ∈ Finset.range 2967, j ^ p365_val p365_b2) ≡ 6698608 [MOD 19811401] :=
+  p365_chain 19811401 p365_b2 742 2225 9488205 6698608 2967 (by norm_num)
+    (p365_s4451_2_2) p365_c4451_2_3
+
+theorem p365_c4451_2_4 : p365_acc 19811401 p365_b2 742 2967 6698608 = 8463652 := by
+  decide +kernel
+
+theorem p365_s4451_2_4 :
+    (∑ j ∈ Finset.range 3709, j ^ p365_val p365_b2) ≡ 8463652 [MOD 19811401] :=
+  p365_chain 19811401 p365_b2 742 2967 6698608 8463652 3709 (by norm_num)
+    (p365_s4451_2_3) p365_c4451_2_4
+
+theorem p365_c4451_2_5 : p365_acc 19811401 p365_b2 742 3709 8463652 = 0 := by
+  decide +kernel
+
+theorem p365_s4451_2_5 :
+    (∑ j ∈ Finset.range 4451, j ^ p365_val p365_b2) ≡ 0 [MOD 19811401] :=
+  p365_chain 19811401 p365_b2 742 3709 8463652 0 4451 (by norm_num)
+    (p365_s4451_2_4) p365_c4451_2_5
+
+theorem p365_d4451_2 : 4451 ^ 2 ∣ ∑ j ∈ Finset.range 4451, j ^ 409407428 :=
+  p365_fin 19811401 4451 2 409407428 4451 p365_b2 (by norm_num) p365_val2 p365_s4451_2_5
+
+theorem p365_c4451_1_0 : p365_acc 4451 p365_b1 741 0 0 = 2426 := by
+  decide +kernel
+
+theorem p365_s4451_1_0 :
+    (∑ j ∈ Finset.range 741, j ^ p365_val p365_b1) ≡ 2426 [MOD 4451] :=
+  p365_chain 4451 p365_b1 741 0 0 2426 741 (by norm_num)
+    (p365_start 4451 (p365_val p365_b1)) p365_c4451_1_0
+
+theorem p365_c4451_1_1 : p365_acc 4451 p365_b1 742 741 2426 = 3237 := by
+  decide +kernel
+
+theorem p365_s4451_1_1 :
+    (∑ j ∈ Finset.range 1483, j ^ p365_val p365_b1) ≡ 3237 [MOD 4451] :=
+  p365_chain 4451 p365_b1 742 741 2426 3237 1483 (by norm_num)
+    (p365_s4451_1_0) p365_c4451_1_1
+
+theorem p365_c4451_1_2 : p365_acc 4451 p365_b1 742 1483 3237 = 2654 := by
+  decide +kernel
+
+theorem p365_s4451_1_2 :
+    (∑ j ∈ Finset.range 2225, j ^ p365_val p365_b1) ≡ 2654 [MOD 4451] :=
+  p365_chain 4451 p365_b1 742 1483 3237 2654 2225 (by norm_num)
+    (p365_s4451_1_1) p365_c4451_1_2
+
+theorem p365_c4451_1_3 : p365_acc 4451 p365_b1 742 2225 2654 = 568 := by
+  decide +kernel
+
+theorem p365_s4451_1_3 :
+    (∑ j ∈ Finset.range 2967, j ^ p365_val p365_b1) ≡ 568 [MOD 4451] :=
+  p365_chain 4451 p365_b1 742 2225 2654 568 2967 (by norm_num)
+    (p365_s4451_1_2) p365_c4451_1_3
+
+theorem p365_c4451_1_4 : p365_acc 4451 p365_b1 742 2967 568 = 3034 := by
+  decide +kernel
+
+theorem p365_s4451_1_4 :
+    (∑ j ∈ Finset.range 3709, j ^ p365_val p365_b1) ≡ 3034 [MOD 4451] :=
+  p365_chain 4451 p365_b1 742 2967 568 3034 3709 (by norm_num)
+    (p365_s4451_1_3) p365_c4451_1_4
+
+theorem p365_c4451_1_5 : p365_acc 4451 p365_b1 742 3709 3034 = 0 := by
+  decide +kernel
+
+theorem p365_s4451_1_5 :
+    (∑ j ∈ Finset.range 4451, j ^ p365_val p365_b1) ≡ 0 [MOD 4451] :=
+  p365_chain 4451 p365_b1 742 3709 3034 0 4451 (by norm_num)
+    (p365_s4451_1_4) p365_c4451_1_5
+
+theorem p365_d4451_1 : 4451 ∣ ∑ j ∈ Finset.range 4451, j ^ 409407427 :=
+  p365_fin1 4451 409407427 4451 p365_b1 p365_val1 p365_s4451_1_5
+
+theorem p365_d4451 : 4451 ^ 3 ∣ ∑ j ∈ Finset.range 409407431, j ^ 409407429 :=
+  p365_block' 4451 409407427 91981 409407431 409407428 409407429
+    (by norm_num) (by norm_num) (by norm_num) p365_d4451_3 p365_d4451_2 p365_d4451_1
+
+theorem p365_cop1 : Nat.Coprime (59 ^ 3) (1559 ^ 3) := by norm_num
+
+theorem p365_cop2 : Nat.Coprime (59 ^ 3 * 1559 ^ 3) (4451 ^ 3) := by norm_num
+
+theorem p365_cube : (409407431 : ℕ) ^ 3 = 59 ^ 3 * 1559 ^ 3 * 4451 ^ 3 := by norm_num
+
+/-- `N ^ 3` divides the power sum below `N = 409407431` with exponent `N - 2`. -/
+theorem p365_key : 409407431 ^ 3 ∣ ∑ j ∈ Finset.range 409407431, j ^ 409407429 := by
+  rw [p365_cube]
+  exact Nat.Coprime.mul_dvd_of_dvd_of_dvd p365_cop2
+    (Nat.Coprime.mul_dvd_of_dvd_of_dvd p365_cop1 p365_d59 p365_d1559) p365_d4451
+
+theorem p365_ico (N e : ℕ) (hN : 0 < N) (he : e ≠ 0) :
+    (∑ j ∈ Finset.Ico 1 N, j ^ e) = ∑ j ∈ Finset.range N, j ^ e := by
+  rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot hN, zero_pow he, zero_add, zero_add]
+
+/-- The right side of the equivalence at `n = 409407431`. -/
+theorem p365_rhs :
+    (∑ j ∈ Finset.Ico 1 409407431, j ^ (409407431 - 2)) ≡ 0 [MOD 409407431 ^ 3] := by
+  have e : (409407431 - 2 : ℕ) = 409407429 := by norm_num
+  rw [e, p365_ico 409407431 409407429 (by norm_num) (by norm_num)]
+  exact (Nat.modEq_zero_iff_dvd).mpr p365_key
+
+theorem p365_not_prime : ¬ Nat.Prime 409407431 := by
+  intro hp
+  have h := Nat.Prime.eq_one_or_self_of_dvd hp 59 ⟨6939109, by norm_num⟩
+  omega
+
+end OeisA088164Corrected
+
+open OMA.S_oeis_a088164 OeisA088164Corrected in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a088164.main) := by
+  intro h
+  exact p365_not_prime ((h 409407431 (by norm_num)).mpr p365_rhs).1
