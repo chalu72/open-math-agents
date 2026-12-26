@@ -29,10 +29,11 @@ noncomputable def expectedLocalMaxima {N : ℕ} (G : SimpleGraph (Fin N)) : ℝ 
   (∑ σ : Equiv.Perm (Fin N), (localMaximaCard G σ : ℝ)) /
     (Fintype.card (Equiv.Perm (Fin N)) : ℝ)
 
+/-- Corrected statement, following issue 111274: `c < 1` is required, and `2 ≤ N` is added (for the one-vertex graph the expected value is 1 = N). The corrected statement is true; see the proof file. -/
 theorem main :
-    ∃ c : ℝ, 0 < c ∧
+    ∃ c : ℝ, 0 < c ∧ c < 1 ∧
       ∀ (N : ℕ) (G : SimpleGraph (Fin N)),
-        G.Connected → expectedLocalMaxima G ≤ c * (N : ℝ) := by
+        2 ≤ N → G.Connected → expectedLocalMaxima G ≤ c * (N : ℝ) := by
   sorry
 
 end OMA.S_mo_150906
