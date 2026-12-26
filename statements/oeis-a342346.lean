@@ -9,10 +9,15 @@ Credit: @max-otc
 Claim (Max Alekseyev's conjecture): for all n ≥ 5, a(n) = 7568 * R_(2^(n-3)),
 where R_k = (10^k - 1)/9 is the k-th repunit (A002275).
 Conventions: offset 1, a(1) = 4. 'Nontrivial multiple' is read as a multiple different from
-a(n-1) itself. 'Containing all decimal digits' means that the set of digits of a(n-1) is a
-subset of the set of digits of a(n).
+a(n-1) itself. 'Containing all decimal digits' means that every digit occurs in a(n) at least as
+often as in a(n-1) (digits counted with multiplicity).
 Not stated here: the remark a(9) ≤ 7568 * R_64 (a consequence of the conjecture) and the remark
 about A370052 and A370053.
+
+Corrected statement, following issue 111955: `step` compares the digits as multisets (with multiplicity, as
+in the entry's data and example), in the form that issue proposes; the original compared the sets of digits,
+and under that reading the sequence leaves the data at a(5). Everything else is unchanged. The corrected
+statement is false (the formula cannot hold at both n = 8 and n = 9); see the proof file.
 -/
 
 namespace OMA.S_oeis_a342346
@@ -23,7 +28,7 @@ def IsPal (m : ℕ) : Prop := (Nat.digits 10 m).reverse = Nat.digits 10 m
 /-- Next term: smallest positive palindromic multiple of x other than x, containing all digits of x. -/
 noncomputable def step (x : ℕ) : ℕ :=
   sInf {m : ℕ | 0 < m ∧ m ≠ x ∧ x ∣ m ∧ IsPal m ∧
-    (Nat.digits 10 x).toFinset ⊆ (Nat.digits 10 m).toFinset}
+    ((Nat.digits 10 x : List ℕ) : Multiset ℕ) ≤ ((Nat.digits 10 m : List ℕ) : Multiset ℕ)}
 
 /-- A342346 with offset 1: a 1 = 4. -/
 noncomputable def a (n : ℕ) : ℕ := step^[n - 1] 4
