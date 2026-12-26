@@ -12,10 +12,14 @@ dividing `a(n-1)`. It is conjectured (in the OEIS entry) that the sequence is a 
 integers `≥ 2`.
 
 Conventions: `terms k` is the list `[a(k+1), a(k), ..., a(1)]` (newest first); the next term is
-`sInf {m | m ∉ l ∧ 1 < gcd m (sopf (head of l))}`, the set being nonempty since all terms are `≥ 2`
+`sInf {m | 0 < m ∧ m ∉ l ∧ 1 < gcd m (sopf (head of l))}`, the set being nonempty since all terms are `≥ 2`
 and hence `sopf` of the previous term is `≥ 2` (its multiples are never all used). A common factor
 means `gcd > 1`. `a n` for `n ≥ 1` is the head of `terms (n - 1)`; the value at `0` is junk and the
 conjecture only concerns `n ≥ 1`, stated as `Set.BijOn a {n | 1 ≤ n} {m | 2 ≤ m}`.
+
+Corrected statement, following issue 111612: `next` takes the smallest positive unused number, as the entry
+says (`0 < m` added); in the original 0 qualified, so a(2) = 0 instead of 4. Everything else is unchanged.
+The corrected statement is true; see the proof file.
 -/
 
 namespace OMA.S_oeis_a365060
@@ -25,7 +29,7 @@ def sopf (n : ℕ) : ℕ := ∑ p ∈ n.primeFactors, p
 
 /-- The next term after the list `l` of previous terms (newest first). -/
 noncomputable def next (l : List ℕ) : ℕ :=
-  sInf {m : ℕ | m ∉ l ∧ 1 < Nat.gcd m (sopf (l.headD 0))}
+  sInf {m : ℕ | 0 < m ∧ m ∉ l ∧ 1 < Nat.gcd m (sopf (l.headD 0))}
 
 /-- `terms k = [a(k+1), a(k), ..., a(1)]`. -/
 noncomputable def terms : ℕ → List ℕ
