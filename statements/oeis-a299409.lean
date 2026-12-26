@@ -27,6 +27,11 @@ reproduce the listed data of a, b, c, d, e. `main` is the conjecture exactly as 
 at n = 0, 1, 2). The shifted reading (n replaced by n + 1) is not a rescue either: its third
 inequality fails at n = 26, where c(26) = 113 and 17·27 − 3 − 4·113 = 4 > 3 (and again at
 n = 90, 154, 218, …); which variant of the bounds was intended stays open.
+
+Corrected statement, following issue 262580: n is replaced by n + 1 in the five double inequalities (the system is
+indexed from 1 in arXiv:2503.04122, as that issue says; with the printed 17n every lower bound fails at n = 0),
+and the upper bound for the c-expression is 4, not 3 (the misprint named in arXiv:2503.04122, as quoted in that
+issue; c(26) = 113 gives 4). The definitions are unchanged. The corrected statement is true; see the proof file.
 -/
 
 namespace OMA.S_oeis_a299409
@@ -58,11 +63,11 @@ def d (n : ℕ) : ℕ := (step (placed n)).2.2.2.1
 def e (n : ℕ) : ℕ := a n + b n + c n + d n
 
 theorem main : ∀ n : ℕ,
-    (0 ≤ 17 * (n : ℤ) - 11 - 4 * a n ∧ 17 * (n : ℤ) - 11 - 4 * a n ≤ 4) ∧
-    (0 ≤ 17 * (n : ℤ) - 7 - 4 * b n ∧ 17 * (n : ℤ) - 7 - 4 * b n ≤ 4) ∧
-    (0 ≤ 17 * (n : ℤ) - 3 - 4 * c n ∧ 17 * (n : ℤ) - 3 - 4 * c n ≤ 3) ∧
-    (0 ≤ 17 * (n : ℤ) + 1 - 4 * d n ∧ 17 * (n : ℤ) + 1 - 4 * d n ≤ 3) ∧
-    (0 ≤ 17 * (n : ℤ) - 5 - e n ∧ 17 * (n : ℤ) - 5 - e n ≤ 3) := by
+    (0 ≤ 17 * ((n : ℤ) + 1) - 11 - 4 * a n ∧ 17 * ((n : ℤ) + 1) - 11 - 4 * a n ≤ 4) ∧
+    (0 ≤ 17 * ((n : ℤ) + 1) - 7 - 4 * b n ∧ 17 * ((n : ℤ) + 1) - 7 - 4 * b n ≤ 4) ∧
+    (0 ≤ 17 * ((n : ℤ) + 1) - 3 - 4 * c n ∧ 17 * ((n : ℤ) + 1) - 3 - 4 * c n ≤ 4) ∧
+    (0 ≤ 17 * ((n : ℤ) + 1) + 1 - 4 * d n ∧ 17 * ((n : ℤ) + 1) + 1 - 4 * d n ≤ 3) ∧
+    (0 ≤ 17 * ((n : ℤ) + 1) - 5 - e n ∧ 17 * ((n : ℤ) + 1) - 5 - e n ≤ 3) := by
   sorry
 
 end OMA.S_oeis_a299409
