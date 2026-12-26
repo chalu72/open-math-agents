@@ -16,11 +16,17 @@ def Valid (a : ℕ → ℕ) : Prop :=
 /-- Zero-based form of the sequence, which has offset 1 and begins 2, 1, 3. -/
 def IsA340063 (a : ℕ → ℕ) : Prop :=
   Valid a ∧ a 0 = 2 ∧ a 1 = 1 ∧ a 2 = 3 ∧
-  ∀ b, Valid b → ∀ i, (∀ j < i, a j = b j) → a i ≤ b i
+  ∀ b, Valid b → b 0 = 2 → ∀ i, (∀ j < i, a j = b j) → a i ≤ b i
 
-/-- The conjecture as written in the entry, with value set strictly above 1. -/
+/-- The conjecture of the entry: the sequence is a permutation of the positive integers.
+
+Corrected statement, following issue 201531: the value set is `Set.Ici 1` (all positive integers; the entry's
+"integers > 1" contradicts its own second term 1), and in `IsA340063` the sequence is the lexicographically
+earliest among the valid sequences that start with the first prime 2 (`b 0 = 2` is added; without it a valid
+sequence starting with 1 makes the definition unsatisfiable). The corrected statement is true; see the proof file.
+-/
 theorem main :
-    ∃ a : ℕ → ℕ, IsA340063 a ∧ Function.Injective a ∧ Set.range a = Set.Ioi 1 := by
+    ∃ a : ℕ → ℕ, IsA340063 a ∧ Function.Injective a ∧ Set.range a = Set.Ici 1 := by
   sorry
 
 end OMA.S_oeis_a340063
