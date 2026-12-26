@@ -5,6 +5,11 @@ import Mathlib
 
 Source: https://mathoverflow.net/questions/354302
 Credit: @marcusbuffett
+
+Corrected statement, following issue 367220: the polynomial is required not to be divisible by any X i - c, so
+that its zero set is not a coordinate line (the witness f = X 0 of the original statement is such a line). Nothing
+else is changed. With this condition the statement is false: the three counts force f = ±(X 0 - c). See the proof
+file.
 -/
 
 namespace OMA.S_mo_354302
@@ -24,6 +29,7 @@ field. In contrast, for each finite point set the product of the counts
 of its coordinate projections bounds its cardinality. -/
 theorem main :
     (∃ f : MvPolynomial (Fin 2) ℤ,
+      (∀ (i : Fin 2) (c : ℤ), ¬ (MvPolynomial.X i - MvPolynomial.C c ∣ f)) ∧
       (∀ (K : Type) [Field K],
         (Ideal.span {MvPolynomial.map (Int.castRingHom K) f}).IsPrime) ∧
       ∀ p : ℕ, p.Prime →
