@@ -1,446 +1,558 @@
 import OMAStatements.S_mo_296557
 
-open Finset MeasureTheory Set
-open scoped Interval BigOperators Polynomial
+import Mathlib
 
-open OMA.S_mo_296557
+/-!
+# Lower and upper bounds for the half-L¹ score
 
-namespace SparseTrig
+Both bounds are from a comment by ckpxgfnksd-max in issue 237569.
+Orthogonality: for injective positive frequencies, ∫ wave² = π Σ (a² + b²).
+Lower bound: wave² ≤ N Σ (a² + b²) pointwise (Cauchy-Schwarz), so 1 = ∫ wave² ≤ sqrt(N/π) ∫ |wave|.
+Upper bound: frequencies 2i+1 with coefficients proportional to 2N-2i-1. With V the sum of
+(2N-2i-1) cos((2i+1)x) and W = N + 2 Σ (N-1-k) cos((2k+2)x) one has V sin² x = cos x sin²(Nx) and
+W sin² x = sin²(Nx), hence |V| ≤ W almost everywhere, and ∫ W = 2πN.
+Truncation (first conjunct): by Weierstrass, |y| is uniformly close to a polynomial P on the range of wave;
+∫ P(wave) depends on the frequencies only through the set of vanishing signed sums of bounded length, a
+finite set of patterns, and one representative per pattern is chosen.
+The two-frequency example is the upper bound at N = 2.
+-/
 
-abbrev Mode (N : ℕ) := Fin N × Bool
+namespace Mo296557Corrected
+open OMA.S_mo_296557 MeasureTheory
 
-def frequency {N : ℕ} (n : Fin N → ℕ) (z : Mode N) : ℤ :=
-  if z.2 then n z.1 else -(n z.1 : ℤ)
+-- MODULE 1: complex form, orthogonality, sup bound, lower bound (conjunct 3)
+def p445_fr {N : ℕ} (n : Fin N → ℕ) (j : Fin N × Bool) : ℤ := if j.2 then (n j.1 : ℤ) else -(n j.1 : ℤ)
 
-noncomputable def coefficient {N : ℕ} (a b : Fin N → ℝ) (z : Mode N) : ℂ :=
-  if z.2 then ((a z.1 : ℂ) - (b z.1 : ℂ)*Complex.I)/2
-  else ((a z.1 : ℂ) + (b z.1 : ℂ)*Complex.I)/2
+noncomputable def p445_co {N : ℕ} (a b : Fin N → ℝ) (j : Fin N × Bool) : ℂ :=
+  if j.2 then ((a j.1 : ℂ) - (b j.1 : ℂ) * Complex.I) / 2 else ((a j.1 : ℂ) + (b j.1 : ℂ) * Complex.I) / 2
 
-noncomputable def character (j : ℤ) (x : ℝ) : ℂ :=
-  Complex.exp ((j:ℂ)*Complex.I*(x:ℂ))
+theorem p445_term (k : ℕ) (a b x : ℝ) :
+    ((a * Real.cos (k * x) + b * Real.sin (k * x) : ℝ) : ℂ) =
+      ((a : ℂ) - (b : ℂ) * Complex.I) / 2 * Complex.exp (Complex.I * (((k : ℤ) : ℂ)) * (x : ℂ)) +
+      ((a : ℂ) + (b : ℂ) * Complex.I) / 2 * Complex.exp (Complex.I * (((-(k : ℤ) : ℤ)) : ℂ) * (x : ℂ)) := by
+  have h1 : Complex.I * (((k : ℤ) : ℂ)) * (x : ℂ) = ((k : ℂ) * (x : ℂ)) * Complex.I := by push_cast; ring
+  have h2 : Complex.I * (((-(k : ℤ) : ℤ)) : ℂ) * (x : ℂ) = -((k : ℂ) * (x : ℂ)) * Complex.I := by push_cast; ring
+  rw [h1, h2]
+  push_cast
+  rw [Complex.cos, Complex.sin]
+  ring
 
-private theorem continuous_wave {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) :
-    Continuous (wave n a b) := by unfold wave; fun_prop
+theorem p445_wave_eq {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) (x : ℝ) :
+    ((wave n a b x : ℝ) : ℂ) =
+      ∑ j : Fin N × Bool, p445_co a b j * Complex.exp (Complex.I * ((p445_fr n j : ℤ) : ℂ) * (x : ℂ)) := by
+  rw [Fintype.sum_prod_type]
+  unfold wave
+  rw [Complex.ofReal_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Fintype.sum_bool, p445_term]
+  simp only [p445_co, p445_fr, ↓reduceIte, Bool.false_eq_true]
 
-private theorem continuous_character (j : ℤ) : Continuous (character j) := by
-  unfold character
+theorem p445_int_exp (m : ℤ) :
+    (∫ x in (0:ℝ)..2*Real.pi, Complex.exp (Complex.I * (m : ℂ) * (x : ℂ))) =
+      if m = 0 then ((2 * Real.pi : ℝ) : ℂ) else 0 := by
+  by_cases hm : m = 0
+  · rw [if_pos hm, hm]
+    simp only [Int.cast_zero, mul_zero, zero_mul, Complex.exp_zero, intervalIntegral.integral_const, sub_zero]
+    rw [Complex.real_smul, mul_one]
+  · rw [if_neg hm]
+    have hc : Complex.I * (m : ℂ) ≠ 0 := mul_ne_zero Complex.I_ne_zero (Int.cast_ne_zero.mpr hm)
+    rw [integral_exp_mul_complex hc]
+    have h1 : Complex.I * (m : ℂ) * ((2 * Real.pi : ℝ) : ℂ) = (m : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) := by
+      push_cast; ring
+    rw [h1, Complex.exp_int_mul_two_pi_mul_I]
+    simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero, sub_self, zero_div]
+
+theorem p445_sq_int {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) :
+    (((∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^2 : ℝ)) : ℂ) =
+      ∑ j : Fin N × Bool, ∑ j' : Fin N × Bool, p445_co a b j * p445_co a b j' *
+        (if p445_fr n j + p445_fr n j' = 0 then ((2 * Real.pi : ℝ) : ℂ) else 0) := by
+  rw [← intervalIntegral.integral_ofReal]
+  have h : ∀ x : ℝ, (((wave n a b x)^2 : ℝ) : ℂ) = ∑ j : Fin N × Bool, ∑ j' : Fin N × Bool,
+      p445_co a b j * p445_co a b j' *
+        Complex.exp (Complex.I * ((p445_fr n j + p445_fr n j' : ℤ) : ℂ) * (x : ℂ)) := by
+    intro x
+    rw [Complex.ofReal_pow, p445_wave_eq, sq, Finset.sum_mul_sum]
+    refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun j' _ => ?_
+    rw [mul_mul_mul_comm, ← Complex.exp_add]
+    congr 2
+    push_cast
+    ring
+  simp only [h]
+  rw [intervalIntegral.integral_finsetSum (fun j _ => Continuous.intervalIntegrable (by fun_prop) _ _)]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [intervalIntegral.integral_finsetSum (fun j _ => Continuous.intervalIntegrable (by fun_prop) _ _)]
+  refine Finset.sum_congr rfl fun j' _ => ?_
+  rw [intervalIntegral.integral_const_mul, p445_int_exp]
+
+theorem p445_fr_flip {N : ℕ} (n : Fin N → ℕ) (hn : valid n) (j j' : Fin N × Bool) :
+    p445_fr n j + p445_fr n j' = 0 ↔ j' = (j.1, !j.2) := by
+  obtain ⟨i, s⟩ := j
+  obtain ⟨i', s'⟩ := j'
+  have hp := hn.2 i
+  have hp' := hn.2 i'
+  have hinj : n i = n i' ↔ i = i' := hn.1.eq_iff
+  rcases s with _ | _ <;> rcases s' with _ | _
+  · simp only [p445_fr, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq, Bool.not_false, and_false, iff_false]
+    omega
+  · simp only [p445_fr, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq, Bool.not_false, and_true]
+    rw [eq_comm (a := i'), ← hinj]
+    omega
+  · simp only [p445_fr, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq, Bool.not_true, and_true]
+    rw [eq_comm (a := i'), ← hinj]
+    omega
+  · simp only [p445_fr, ↓reduceIte, Prod.mk.injEq, Bool.not_true, Bool.true_eq_false, and_false, iff_false]
+    omega
+
+theorem p445_orth {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) (hn : valid n) :
+    (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^2) = Real.pi * ∑ i, (a i ^ 2 + b i ^ 2) := by
+  apply Complex.ofReal_injective
+  rw [p445_sq_int]
+  have h : ∀ j : Fin N × Bool, (∑ j' : Fin N × Bool, p445_co a b j * p445_co a b j' *
+      (if p445_fr n j + p445_fr n j' = 0 then ((2 * Real.pi : ℝ) : ℂ) else 0)) =
+      p445_co a b j * p445_co a b (j.1, !j.2) * ((2 * Real.pi : ℝ) : ℂ) := by
+    intro j
+    simp only [p445_fr_flip n hn j]
+    rw [Finset.sum_eq_single (j.1, !j.2)]
+    · rw [if_pos rfl]
+    · intro c _ hc
+      rw [if_neg hc, mul_zero]
+    · intro hc
+      exact absurd (Finset.mem_univ _) hc
+  rw [Finset.sum_congr rfl (fun j _ => h j), Fintype.sum_prod_type]
+  simp only [Fintype.sum_bool, p445_co, ↓reduceIte, Bool.not_true, Bool.not_false, Bool.false_eq_true]
+  push_cast
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  linear_combination (-(b i : ℂ)^2 * (Real.pi : ℂ)) * Complex.I_sq
+
+theorem p445_sq_le {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) (x : ℝ) :
+    (wave n a b x)^2 ≤ N * ∑ i, (a i ^ 2 + b i ^ 2) := by
+  unfold wave
+  have h1 := sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (Fin N)))
+    (f := fun i => a i * Real.cos (n i * x) + b i * Real.sin (n i * x))
+  rw [Finset.card_univ, Fintype.card_fin] at h1
+  refine h1.trans (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => ?_) (Nat.cast_nonneg N))
+  have h2 : (a i ^ 2 + b i ^ 2) * (Real.sin (n i * x) ^ 2 + Real.cos (n i * x) ^ 2) = a i ^ 2 + b i ^ 2 := by
+    rw [Real.sin_sq_add_cos_sq, mul_one]
+  nlinarith [sq_nonneg (a i * Real.sin (n i * x) - b i * Real.cos (n i * x)), h2]
+
+theorem p445_cont {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) : Continuous (wave n a b) := by
+  have h : wave n a b = fun x => ∑ i, (a i * Real.cos (n i*x) + b i * Real.sin (n i*x)) := by
+    funext x
+    rfl
+  rw [h]
   fun_prop
 
-private theorem character_add (i j : ℤ) (x : ℝ) :
-    character (i+j) x = character i x * character j x := by
-  unfold character
-  rw [Int.cast_add, add_mul, add_mul, Complex.exp_add]
+theorem p445_lower (N : ℕ) (n : Fin N → ℕ) (a b : Fin N → ℝ) (hn : valid n)
+    (h1 : (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^2) = 1) :
+    Real.sqrt Real.pi / (2 * Real.sqrt N) ≤ score n a b := by
+  have hpi := Real.pi_pos
+  have hsp : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr hpi
+  have hS : ∑ i, (a i ^ 2 + b i ^ 2) = 1 / Real.pi := by
+    rw [p445_orth n a b hn] at h1
+    rw [eq_div_iff hpi.ne']
+    linarith
+  obtain ⟨R, hR⟩ : ∃ R : ℝ, R = Real.sqrt N / Real.sqrt Real.pi := ⟨_, rfl⟩
+  have hR0 : 0 ≤ R := by
+    rw [hR]
+    positivity
+  have hw : ∀ x, |wave n a b x| ≤ R := by
+    intro x
+    refine abs_le_of_sq_le_sq ?_ hR0
+    have h2 := p445_sq_le n a b x
+    rw [hS] at h2
+    rw [hR, div_pow, Real.sq_sqrt (Nat.cast_nonneg N), Real.sq_sqrt hpi.le]
+    calc (wave n a b x)^2 ≤ (N : ℝ) * (1 / Real.pi) := h2
+      _ = (N : ℝ) / Real.pi := by ring
+  have hcont := p445_cont n a b
+  have hint : (1:ℝ) ≤ R * ∫ x in (0:ℝ)..2*Real.pi, |wave n a b x| := by
+    rw [← h1, ← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_mono_on (by positivity) ((hcont.pow 2).intervalIntegrable _ _)
+      ((continuous_const.mul hcont.abs).intervalIntegrable _ _) ?_
+    intro x _
+    calc (wave n a b x)^2 = |wave n a b x| * |wave n a b x| := by rw [abs_mul_abs_self, sq]
+      _ ≤ R * |wave n a b x| := mul_le_mul_of_nonneg_right (hw x) (abs_nonneg _)
+  have hI : score n a b = (∫ x in (0:ℝ)..2*Real.pi, |wave n a b x|)/2 := rfl
+  have hN : 0 < Real.sqrt N := by
+    by_contra hc
+    have h0 : Real.sqrt N = 0 := le_antisymm (not_lt.mp hc) (Real.sqrt_nonneg _)
+    rw [hR, h0, zero_div, zero_mul] at hint
+    linarith
+  rw [hI, div_le_div_iff₀ (by positivity) (by norm_num)]
+  rw [hR, div_mul_eq_mul_div, le_div_iff₀ hsp, one_mul] at hint
+  linarith
 
-private theorem integral_character (j : ℤ) :
-    (∫ x in (0:ℝ)..2*Real.pi, character j x) =
-      if j = 0 then (2:ℂ)*Real.pi else 0 := by
-  by_cases h : j=0
-  · subst j
-    simp [character]
-  · have hn : (j:ℂ)*Complex.I ≠ 0 := mul_ne_zero (Int.cast_ne_zero.mpr h) Complex.I_ne_zero
-    unfold character
-    rw [integral_exp_mul_complex hn, if_neg h]
-    have he : Complex.exp ((j:ℂ)*Complex.I*(↑(2*Real.pi):ℂ)) = 1 := by
-      push_cast
-      rw [show (j:ℂ)*Complex.I*(2*(↑Real.pi:ℂ)) = j*(2*(↑Real.pi:ℂ)*Complex.I) by ring]
-      exact Complex.exp_int_mul_two_pi_mul_I j
-    rw [he]
-    simp
-
-private theorem complex_wave {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) (x : ℝ) :
-    (wave n a b x:ℂ) = ∑ z : Mode N, coefficient a b z * character (frequency n z) x := by
-  rw [Fintype.sum_prod_type]
-  simp only [wave, Complex.ofReal_sum]
-  apply Finset.sum_congr rfl
-  intro i hi
-  rw [Fintype.sum_bool]
-  simp only [coefficient, frequency, Bool.false_eq_true, if_false, if_true,
-    Complex.ofReal_add, Complex.ofReal_mul]
-  have he (m : ℝ) : Complex.exp ((m:ℂ)*Complex.I*(x:ℂ)) =
-      (Real.cos (m*x):ℂ) + (Real.sin (m*x):ℂ)*Complex.I := by
-    rw [show (m:ℂ)*Complex.I*(x:ℂ) = ((m*x:ℝ):ℂ)*Complex.I by push_cast; ring,
-      Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin]
-  unfold character
-  have ep := he (n i : ℝ)
-  have en := he (-(n i : ℝ))
-  push_cast at ep en ⊢
-  rw [ep,en]
-  simp only [neg_mul, Complex.cos_neg, Complex.sin_neg]
-  linear_combination ((b i:ℂ) * Complex.sin ((n i:ℂ)*(x:ℂ))) * Complex.I_sq
-
-abbrev Word (N d : ℕ) := Fin d → Mode N
-
-def wordFrequency {N d : ℕ} (n : Fin N → ℕ) (w : Word N d) : ℤ :=
-  ∑ j, frequency n (w j)
-
-noncomputable def wordCoefficient {N d : ℕ} (a b : Fin N → ℝ) (w : Word N d) : ℂ :=
-  ∏ j, coefficient a b (w j)
-
-private theorem character_sum {ι : Type*} (s : Finset ι) (f : ι → ℤ) (x : ℝ) :
-    character (∑ j ∈ s, f j) x = ∏ j ∈ s, character (f j) x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [character]
-  | @insert i s hi ih => rw [Finset.sum_insert hi, Finset.prod_insert hi, character_add, ih]
-
-private theorem wave_power_expansion {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) (d : ℕ) (x : ℝ) :
-    (wave n a b x:ℂ)^d =
-      ∑ w : Word N d, wordCoefficient a b w * character (wordFrequency n w) x := by
-  rw [complex_wave]
-  have h := Finset.prod_univ_sum (ι := Fin d) (fun _ => (univ : Finset (Mode N)))
-    (fun _ z => coefficient a b z * character (frequency n z) x)
-  simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-    Fintype.piFinset_univ] at h
-  rw [h]
-  apply Finset.sum_congr rfl
-  intro w hw
-  rw [Finset.prod_mul_distrib]
-  unfold wordCoefficient wordFrequency
-  rw [character_sum]
-
-private theorem moment_formula {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) (d : ℕ) :
-    ((∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^d : ℝ):ℂ) =
-      ∑ w : Word N d, (wordCoefficient a b w * (if wordFrequency n w = 0 then (2:ℂ)*Real.pi else 0)) := by
+-- MODULE 2: integrals of powers depend only on the vanishing relations; frequency truncation (conjunct 1)
+theorem p445_pow_int {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) (k : ℕ) :
+    (((∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^k : ℝ)) : ℂ) =
+      ∑ t : Fin k → Fin N × Bool, (∏ l, p445_co a b (t l)) *
+        (if ∑ l, p445_fr n (t l) = 0 then ((2 * Real.pi : ℝ) : ℂ) else 0) := by
   rw [← intervalIntegral.integral_ofReal]
-  simp only [Complex.ofReal_pow, wave_power_expansion]
-  rw [intervalIntegral.integral_finsetSum]
-  · simp only [intervalIntegral.integral_const_mul, integral_character]
-  · intro w hw
-    exact ((continuous_character _).const_mul _).intervalIntegrable _ _
+  have h : ∀ x : ℝ, (((wave n a b x)^k : ℝ) : ℂ) = ∑ t : Fin k → Fin N × Bool,
+      (∏ l, p445_co a b (t l)) * Complex.exp (Complex.I * ((∑ l, p445_fr n (t l) : ℤ) : ℂ) * (x : ℂ)) := by
+    intro x
+    have hp := Finset.prod_univ_sum (fun _ : Fin k => (Finset.univ : Finset (Fin N × Bool)))
+      (fun (_ : Fin k) (j : Fin N × Bool) =>
+        p445_co a b j * Complex.exp (Complex.I * ((p445_fr n j : ℤ) : ℂ) * (x : ℂ)))
+    rw [Fintype.piFinset_univ, Fin.prod_const] at hp
+    rw [Complex.ofReal_pow, p445_wave_eq, hp]
+    refine Finset.sum_congr rfl fun t _ => ?_
+    rw [Finset.prod_mul_distrib, ← Complex.exp_sum]
+    congr 2
+    rw [Int.cast_sum, Finset.mul_sum, Finset.sum_mul]
+  simp only [h]
+  rw [intervalIntegral.integral_finsetSum (fun j _ => Continuous.intervalIntegrable (by fun_prop) _ _)]
+  refine Finset.sum_congr rfl fun t _ => ?_
+  rw [intervalIntegral.integral_const_mul, p445_int_exp]
 
-private theorem moment_eq {N : ℕ} (n m : Fin N → ℕ) (a b : Fin N → ℝ) (d : ℕ)
-    (h : ∀ w : Word N d, wordFrequency n w = 0 ↔ wordFrequency m w = 0) :
-    (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^d) = ∫ x in (0:ℝ)..2*Real.pi, (wave m a b x)^d := by
+theorem p445_pow_inv {N : ℕ} (n m : Fin N → ℕ) (a b : Fin N → ℝ) (k : ℕ)
+    (h : ∀ t : Fin k → Fin N × Bool, (∑ l, p445_fr n (t l) = 0 ↔ ∑ l, p445_fr m (t l) = 0)) :
+    (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^k) = ∫ x in (0:ℝ)..2*Real.pi, (wave m a b x)^k := by
   apply Complex.ofReal_injective
-  rw [moment_formula, moment_formula]
-  apply Finset.sum_congr rfl
-  intro w hw
-  simp only [h w]
+  rw [p445_pow_int, p445_pow_int]
+  refine Finset.sum_congr rfl fun t _ => ?_
+  rw [if_congr (h t) rfl rfl]
 
-end SparseTrig
+theorem p445_poly_inv {N : ℕ} (n m : Fin N → ℕ) (a b : Fin N → ℝ) (P : Polynomial ℝ)
+    (h : ∀ k, k < P.natDegree + 1 → ∀ t : Fin k → Fin N × Bool,
+      (∑ l, p445_fr n (t l) = 0 ↔ ∑ l, p445_fr m (t l) = 0)) :
+    (∫ x in (0:ℝ)..2*Real.pi, Polynomial.eval (wave n a b x) P) =
+      ∫ x in (0:ℝ)..2*Real.pi, Polynomial.eval (wave m a b x) P := by
+  simp only [Polynomial.eval_eq_sum_range]
+  rw [intervalIntegral.integral_finsetSum (f := fun k x => P.coeff k * wave n a b x ^ k)
+      (fun k _ => (continuous_const.mul ((p445_cont n a b).pow k)).intervalIntegrable _ _),
+    intervalIntegral.integral_finsetSum (f := fun k x => P.coeff k * wave m a b x ^ k)
+      (fun k _ => (continuous_const.mul ((p445_cont m a b).pow k)).intervalIntegrable _ _)]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+    p445_pow_inv n m a b k (h k (Finset.mem_range.mp hk))]
 
-namespace SparseTrig
+theorem p445_approx {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) (P : Polynomial ℝ) (R δ : ℝ)
+    (hw : ∀ x, |wave n a b x| ≤ R) (hP : ∀ y ∈ Set.Icc (-R) R, |Polynomial.eval y P - (|y|)| < δ) :
+    |(∫ x in (0:ℝ)..2*Real.pi, Polynomial.eval (wave n a b x) P) - (∫ x in (0:ℝ)..2*Real.pi, |wave n a b x|)|
+      ≤ δ * (2 * Real.pi) := by
+  have hc := p445_cont n a b
+  have hPc : Continuous fun x => Polynomial.eval (wave n a b x) P := (Polynomial.continuous P).comp hc
+  rw [← intervalIntegral.integral_sub (hPc.intervalIntegrable _ _) (hc.abs.intervalIntegrable _ _)]
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := 2*Real.pi) (C := δ)
+    (f := fun x => Polynomial.eval (wave n a b x) P - |wave n a b x|)
+    (fun x _ => by rw [Real.norm_eq_abs]; exact (hP _ (abs_le.mp (hw x))).le)
+  rw [Real.norm_eq_abs, sub_zero, abs_of_pos (show (0:ℝ) < 2 * Real.pi by positivity)] at h
+  exact h
 
-private def opposite {N : ℕ} (z : Mode N) : Mode N := (z.1,!z.2)
+theorem p445_sup {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) (hn : valid n)
+    (h1 : (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^2) = 1) (x : ℝ) : |wave n a b x| ≤ (N : ℝ) + 1 := by
+  have hpi := Real.pi_pos
+  have hN : (0:ℝ) ≤ N := Nat.cast_nonneg N
+  have hS : ∑ i, (a i ^ 2 + b i ^ 2) = 1 / Real.pi := by
+    rw [p445_orth n a b hn] at h1
+    rw [eq_div_iff hpi.ne']
+    linarith
+  refine abs_le_of_sq_le_sq ?_ (by positivity)
+  have h2 := p445_sq_le n a b x
+  rw [hS] at h2
+  have h3 : 1 / Real.pi ≤ 1 := by
+    rw [div_le_one hpi]
+    linarith [Real.pi_gt_three]
+  have h4 : (N : ℝ) * (1 / Real.pi) ≤ N := mul_le_of_le_one_right hN h3
+  nlinarith
 
-private theorem pair_zero_iff {N : ℕ} {n : Fin N → ℕ} (hn : valid n) (z w : Mode N) :
-    frequency n z + frequency n w = 0 ↔ w = opposite z := by
-  rcases z with ⟨i,u⟩
-  rcases w with ⟨j,v⟩
-  have hi : (0:ℤ) < n i := by exact_mod_cast hn.2 i
-  have hj : (0:ℤ) < n j := by exact_mod_cast hn.2 j
-  have hh : (n i:ℤ) = n j ↔ i = j := by simpa using hn.1.eq_iff (a := i) (b := j)
-  cases u <;> cases v
-  · simp [frequency,opposite,show ¬ (-(n i:ℤ)+(-(n j:ℤ))=0) by omega]
-  · simp only [frequency,opposite,Bool.false_eq_true,if_false,if_true,
-      Bool.not_false,Prod.mk.injEq,and_true]
-    exact ((show -(n i:ℤ)+(n j:ℤ)=0 ↔ (n i:ℤ)=n j by omega).trans hh).trans eq_comm
-  · simp only [frequency,opposite,Bool.false_eq_true,if_false,if_true,
-      Bool.not_true,Prod.mk.injEq,and_true]
-    exact ((show (n i:ℤ)+(-(n j:ℤ))=0 ↔ (n i:ℤ)=n j by omega).trans hh).trans eq_comm
-  · simp [frequency,opposite,show ¬ ((n i:ℤ)+(n j:ℤ)=0) by omega]
-
-private def pairWord (N : ℕ) : Mode N × Mode N ≃ Word N 2 where
-  toFun p := ![p.1,p.2]
-  invFun w := (w 0, w 1)
-  left_inv := by rintro ⟨u,v⟩; rfl
-  right_inv := by intro w; funext j; fin_cases j <;> rfl
-
-private theorem parseval {N : ℕ} {n : Fin N → ℕ} (hn : valid n) (a b : Fin N → ℝ) :
-    (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^2) = Real.pi * ∑ i, ((a i)^2+(b i)^2) := by
-  apply Complex.ofReal_injective
-  rw [moment_formula]
-  push_cast
-  let A : Word N 2 → ℂ := fun w =>
-    wordCoefficient a b w * (if wordFrequency n w = 0 then (2:ℂ)*Real.pi else 0)
-  change (∑ w, A w) = _
-  rw [← (pairWord N).sum_comp A, Fintype.sum_prod_type]
-  have hsum (z : Mode N) : ∑ y, A (pairWord N (z,y)) =
-      coefficient a b z * coefficient a b (opposite z) * ((2:ℂ)*Real.pi) := by
-    simp only [A, pairWord, wordCoefficient, wordFrequency, Equiv.coe_fn_mk, Fin.prod_univ_two, Fin.sum_univ_two,
-      Matrix.cons_val_zero, Matrix.cons_val_one, pair_zero_iff hn, mul_ite, mul_zero]
-    rw [Finset.sum_eq_single (opposite z)]
-    · simp
-    · intro y _ hne
-      exact if_neg hne
-    · intro h
-      exact (h (mem_univ _)).elim
-  simp_rw [hsum]
-  rw [Fintype.sum_prod_type, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro i hi
-  rw [Fintype.sum_bool]
-  simp only [coefficient,opposite,Bool.not_false,Bool.not_true,
-    Bool.false_eq_true,if_false,if_true]
-  linear_combination (-((Real.pi:ℂ) * (b i:ℂ)^2)) * Complex.I_sq
-
-end SparseTrig
-
-namespace SparseTrig
-
-abbrev Probe (N D : ℕ) := Σ d : Fin (D+1), Word N d.val
-
-def pattern {N : ℕ} (D : ℕ) (n : Fin N → ℕ) : Probe N D → Bool :=
-  fun p => decide (wordFrequency n p.2 = 0)
-
-private theorem representative_bound (N D : ℕ) :
-    ∃ B : ℕ, ∀ n : Fin N → ℕ, valid n →
-      ∃ m : Fin N → ℕ, valid m ∧ (∀ i, m i ≤ B) ∧
-        ∀ d ≤ D, ∀ w : Word N d, wordFrequency n w = 0 ↔ wordFrequency m w = 0 := by
-  classical
-  let rep : (Probe N D → Bool) → (Fin N → ℕ) := fun p =>
-    if h : ∃ n : Fin N → ℕ, valid n ∧ pattern D n = p then Classical.choose h else 0
-  let size : (Probe N D → Bool) → ℕ := fun p => (univ : Finset (Fin N)).sup (rep p)
-  refine ⟨(univ : Finset (Probe N D → Bool)).sup size, ?_⟩
-  intro n hn
-  let p := pattern D n
-  have hex : ∃ k : Fin N → ℕ, valid k ∧ pattern D k = p := ⟨n,hn,rfl⟩
-  have he : rep p = Classical.choose hex := dif_pos hex
-  have hs : valid (rep p) ∧ pattern D (rep p) = p := by
-    rw [he]
-    exact Classical.choose_spec hex
-  refine ⟨rep p,hs.1,?_,?_⟩
-  · intro i
-    exact (Finset.le_sup (f := rep p) (mem_univ i)).trans
-      (Finset.le_sup (f := size) (mem_univ p))
-  · intro d hd w
-    have H := congrFun hs.2 (⟨⟨d,Nat.lt_succ_of_le hd⟩,w⟩ : Probe N D)
-    simp only [p, pattern] at H
-    exact (decide_eq_decide.mp H).symm
-
-private theorem wave_uniform_bound {N : ℕ} {n : Fin N → ℕ} (hn : valid n)
-    (a b : Fin N → ℝ) (h : (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^2)=1) (x : ℝ) :
-    |wave n a b x| ≤ (N:ℝ)*(2*(1+Real.pi⁻¹)) := by
-  have hπ := Real.pi_pos
-  have hs := parseval hn a b
-  rw [h] at hs
-  have hsum : ∑ i, ((a i)^2+(b i)^2) = Real.pi⁻¹ := by
-    rw [← one_div]
-    refine (eq_div_iff hπ.ne').mpr ?_
-    rw [mul_comm, ← hs]
-  have hsingle (i : Fin N) : (a i)^2+(b i)^2 ≤ Real.pi⁻¹ := by
-    rw [← hsum]
-    exact Finset.single_le_sum (f := fun j => (a j)^2+(b j)^2) (fun j _ => by positivity) (mem_univ i)
-  have hab (y : ℝ) : |y| ≤ 1+y^2 := by
-    rw [← sq_abs]
-    nlinarith only [sq_nonneg (|y|-1/2)]
-  unfold wave
-  calc
-    _ ≤ ∑ i, |a i * Real.cos (n i*x) + b i * Real.sin (n i*x)| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _ : Fin N, (2*(1+Real.pi⁻¹)) := by
-      apply Finset.sum_le_sum
-      intro i _
-      have hc : |a i * Real.cos (n i*x)| ≤ |a i| := by
-        rw [abs_mul]
-        simpa using mul_le_mul_of_nonneg_left (Real.abs_cos_le_one _) (abs_nonneg (a i))
-      have hd : |b i * Real.sin (n i*x)| ≤ |b i| := by
-        rw [abs_mul]
-        simpa using mul_le_mul_of_nonneg_left (Real.abs_sin_le_one _) (abs_nonneg (b i))
-      have htri := abs_add_le (a i * Real.cos (n i*x)) (b i * Real.sin (n i*x))
-      linarith only [hc,hd,htri,hab (a i),hab (b i),hsingle i,inv_nonneg.mpr hπ.le]
-    _ = _ := by simp
-
-private theorem polynomial_integral {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) (P : ℝ[X]) :
-    (∫ x in (0:ℝ)..2*Real.pi, P.eval (wave n a b x)) =
-      ∑ j ∈ range (P.natDegree+1), P.coeff j * (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^j) := by
-  simp_rw [Polynomial.eval_eq_sum_range]
-  rw [intervalIntegral.integral_finsetSum]
-  · simp only [intervalIntegral.integral_const_mul]
-  · intro j _
-    exact (((continuous_wave n a b).pow j).const_mul _).intervalIntegrable _ _
-
-private theorem approximate_integral {N : ℕ} (n : Fin N → ℕ) (a b : Fin N → ℝ) (P : ℝ[X]) (δ : ℝ)
-    (h : ∀ x : ℝ, abs (P.eval (wave n a b x) - abs (wave n a b x)) ≤ δ) :
-    |(∫ x in (0:ℝ)..2*Real.pi, |wave n a b x|)-(∫ x in (0:ℝ)..2*Real.pi, P.eval (wave n a b x))| ≤
-      (2*Real.pi)*δ := by
-  have hc := (continuous_wave n a b).abs
-  have hp : Continuous (fun x : ℝ => P.eval (wave n a b x)) := P.continuous.comp (continuous_wave n a b)
-  have hπ : (0:ℝ) ≤ 2*Real.pi := by positivity
-  rw [← intervalIntegral.integral_sub (hc.intervalIntegrable _ _) (hp.intervalIntegrable _ _)]
-  refine (intervalIntegral.abs_integral_le_integral_abs hπ).trans ?_
-  calc
-    _ ≤ ∫ x in (0:ℝ)..2*Real.pi, δ := by
-      apply intervalIntegral.integral_mono_on hπ ((hc.sub hp).abs.intervalIntegrable _ _)
-        (continuous_const.intervalIntegrable _ _)
-      intro x _
-      exact (abs_sub_comm _ _).trans_le (h x)
-    _ = _ := by simp [mul_comm]
-
-private theorem finite_approximation (N : ℕ) (ε : ℝ) (hε : 0 < ε) :
-    ∃ B : ℕ, ∀ (n : Fin N → ℕ) (a b : Fin N → ℝ), valid n →
+theorem p445_trunc (N : ℕ) (ε : ℝ) (hε : 0 < ε) : ∃ B : ℕ,
+    ∀ (n : Fin N → ℕ) (a b : Fin N → ℝ), valid n →
       (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^2)=1 →
       ∃ m : Fin N → ℕ, valid m ∧ (∀ i, m i ≤ B) ∧
         (∫ x in (0:ℝ)..2*Real.pi, (wave m a b x)^2)=1 ∧ |score n a b-score m a b| < ε := by
-  let M := (N:ℝ)*(2*(1+Real.pi⁻¹))
-  let δ := ε/(4*Real.pi)
-  have hδ : 0 < δ := div_pos hε (by positivity)
-  obtain ⟨Q,hQ⟩ := exists_polynomial_near_of_continuousOn (-M) M abs continuous_abs.continuousOn δ hδ
-  obtain ⟨B,hB⟩ := representative_bound N (max Q.natDegree 2)
-  refine ⟨B,?_⟩
-  intro n a b hn he
-  obtain ⟨m,hm,hmB,hmMom⟩ := hB n hn
-  have hme := (moment_eq n m a b 2 (hmMom 2 (le_max_right _ _))).symm.trans he
-  refine ⟨m,hm,hmB,hme,?_⟩
-  have hpoly : (∫ x in (0:ℝ)..2*Real.pi, Q.eval (wave n a b x)) =
-      ∫ x in (0:ℝ)..2*Real.pi, Q.eval (wave m a b x) := by
-    rw [polynomial_integral,polynomial_integral]
-    apply Finset.sum_congr rfl
-    intro j hj
-    have hjd : j ≤ Q.natDegree := Nat.lt_succ_iff.mp (mem_range.mp hj)
-    rw [moment_eq n m a b j (hmMom j (hjd.trans (le_max_left _ _)))]
-  have H (k : Fin N → ℕ) (hk : valid k) (hk' : (∫ x in (0:ℝ)..2*Real.pi, (wave k a b x)^2)=1) :
-      |(∫ x in (0:ℝ)..2*Real.pi, |wave k a b x|)-(∫ x in (0:ℝ)..2*Real.pi, Q.eval (wave k a b x))| ≤
-        (2*Real.pi)*δ := by
-    apply approximate_integral
-    intro x
-    exact (hQ _ (abs_le.mp (wave_uniform_bound hk a b hk' x))).le
-  have Hn := H n hn he
-  have Hm := H m hm hme
-  rw [hpoly] at Hn
-  let u := ∫ x in (0:ℝ)..2*Real.pi, |wave n a b x|
-  let v := ∫ x in (0:ℝ)..2*Real.pi, |wave m a b x|
-  let w := ∫ x in (0:ℝ)..2*Real.pi, Q.eval (wave m a b x)
-  change |u-w| ≤ _ at Hn
-  change |v-w| ≤ _ at Hm
-  have hdist : |u-v| ≤ 2*((2*Real.pi)*δ) := by
-    calc
-      _ ≤ |u-w|+|w-v| := abs_sub_le _ _ _
-      _ = |u-w|+|v-w| := by rw [abs_sub_comm w v]
-      _ ≤ _ := by linarith only [Hn,Hm]
-  have hsize : (2*Real.pi)*δ = ε/2 := by
-    dsimp [δ]
-    field_simp [Real.pi_ne_zero]; norm_num
-  change |u/2-v/2| < ε
-  rw [← sub_div,abs_div,abs_of_pos (by norm_num : (0:ℝ)<2)]
-  rw [hsize] at hdist
-  linarith only [hdist,hε]
-
-end SparseTrig
-
-namespace SparseTrig
-
-noncomputable def pairWave (x : ℝ) : ℝ := Real.cos x+Real.cos (2*x)
-
-private theorem continuous_pairWave : Continuous pairWave := by unfold pairWave; fun_prop
-
-private theorem pairWave_sign_factor (x : ℝ) :
-    pairWave x = (2*Real.cos x-1)*(Real.cos x+1) := by
-  unfold pairWave
-  rw [Real.cos_two_mul]
-  ring
-
-private theorem pairWave_nonneg {x : ℝ} (hx : x ∈ Icc (0:ℝ) (Real.pi/3)) : 0 ≤ pairWave x := by
-  have hπ := Real.pi_pos
-  have hc := Real.strictAntiOn_cos.antitoneOn (show x ∈ Icc (0:ℝ) Real.pi from ⟨hx.1,by linarith [hx.2]⟩)
-    (show Real.pi/3 ∈ Icc (0:ℝ) Real.pi from ⟨by linarith, by linarith⟩) hx.2
-  rw [Real.cos_pi_div_three] at hc
-  rw [pairWave_sign_factor]
-  exact mul_nonneg (by linarith) (by linarith [Real.neg_one_le_cos x])
-
-private theorem pairWave_nonpos {x : ℝ} (hx : x ∈ Icc (Real.pi/3) Real.pi) : pairWave x ≤ 0 := by
-  have hπ := Real.pi_pos
-  have hc := Real.strictAntiOn_cos.antitoneOn
-    (show Real.pi/3 ∈ Icc (0:ℝ) Real.pi from ⟨by linarith, by linarith⟩)
-    (show x ∈ Icc (0:ℝ) Real.pi from ⟨by linarith [hx.1],hx.2⟩) hx.1
-  rw [Real.cos_pi_div_three] at hc
-  rw [pairWave_sign_factor]
-  exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith [Real.neg_one_le_cos x])
-
-private theorem pairWave_interval (a b : ℝ) :
-    (∫ x in a..b, pairWave x) =
-      Real.sin b-Real.sin a+(Real.sin (2*b)-Real.sin (2*a))/2 := by
-  unfold pairWave
-  have hc : Continuous (fun x : ℝ => Real.cos x) := Real.continuous_cos
-  have hd : Continuous (fun x : ℝ => Real.cos (2*x)) := by fun_prop
-  rw [intervalIntegral.integral_add (hc.intervalIntegrable _ _) (hd.intervalIntegrable _ _),integral_cos]
-  have he := intervalIntegral.integral_comp_mul_left (f := Real.cos) (a := a) (b := b) (c := (2:ℝ)) (by norm_num)
-  rw [he,integral_cos]
-  ring
-
-private theorem pairWave_abs_integral :
-    (∫ x in (0:ℝ)..2*Real.pi, |pairWave x|) = 3*Real.sqrt 3 := by
-  have hπ := Real.pi_pos
-  have hsplit : 0 ≤ Real.pi/3 := by linarith
-  have hπ3 : Real.pi/3 ≤ Real.pi := by linarith
-  have hsym (x : ℝ) : pairWave (2*Real.pi-x) = pairWave x := by
-    unfold pairWave
-    have H (k : ℤ) (y : ℝ) : Real.cos (k*(2*Real.pi)-y) = Real.cos y := by
-      exact Real.cos_int_mul_two_pi_sub y k
-    have H₁ : Real.cos (2*Real.pi-x) = Real.cos x := by
-      simpa only [Int.cast_one,one_mul] using H 1 x
-    rw [H₁,show (2:ℝ)*(2*Real.pi-x) = (2:ℤ)*(2*Real.pi)-(2*x) by push_cast; ring, H 2 (2*x)]
-  have hhalf : (∫ x in Real.pi..2*Real.pi, |pairWave x|) = ∫ x in (0:ℝ)..Real.pi, |pairWave x| := by
-    have H := intervalIntegral.integral_comp_sub_left (f := fun x => |pairWave x|)
-      (a := (0:ℝ)) (b := Real.pi) (2*Real.pi)
-    rw [show (2:ℝ)*Real.pi-Real.pi=Real.pi by ring,sub_zero] at H
-    simpa only [hsym] using H.symm
-  have hc := continuous_pairWave.abs
-  rw [← intervalIntegral.integral_add_adjacent_intervals
-    (hc.intervalIntegrable (0:ℝ) Real.pi) (hc.intervalIntegrable Real.pi (2*Real.pi)), hhalf,
-    ← intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable (0:ℝ) (Real.pi/3))
-      (hc.intervalIntegrable (Real.pi/3) Real.pi)]
-  have hu : (∫ x in (0:ℝ)..Real.pi/3, |pairWave x|) = ∫ x in (0:ℝ)..Real.pi/3, pairWave x := by
-    apply intervalIntegral.integral_congr
-    intro x hx
-    rw [uIcc_of_le hsplit] at hx
-    exact abs_of_nonneg (pairWave_nonneg hx)
-  have hv : (∫ x in Real.pi/3..Real.pi, |pairWave x|) = -(∫ x in Real.pi/3..Real.pi, pairWave x) := by
-    rw [← intervalIntegral.integral_neg]
-    apply intervalIntegral.integral_congr
-    intro x hx
-    rw [uIcc_of_le hπ3] at hx
-    exact abs_of_nonpos (pairWave_nonpos hx)
-  rw [hu,hv,pairWave_interval,pairWave_interval]
-  have hs : Real.sin (2*(Real.pi/3)) = Real.sin (Real.pi/3) := by
-    rw [show 2*(Real.pi/3) = Real.pi-(Real.pi/3) by ring,Real.sin_pi_sub]
-  rw [hs,Real.sin_pi_div_three,Real.sin_pi,Real.sin_two_pi]
-  simp
-  ring
-
-private theorem two_frequency_counterexample :
-    ∃ (n : Fin 2 → ℕ) (a b : Fin 2 → ℝ), valid n ∧ (∀ i, a i ≠ 0 ∨ b i ≠ 0) ∧
-      (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^2)=1 ∧ score n a b < 2/Real.sqrt Real.pi := by
-  let n : Fin 2 → ℕ := ![1,2]
-  let k := (Real.sqrt (2*Real.pi))⁻¹
-  let a : Fin 2 → ℝ := fun _ => k
-  let b : Fin 2 → ℝ := fun _ => 0
-  have hπ := Real.pi_pos
-  have h₂π : 0 < 2*Real.pi := by positivity
-  have hk : 0 < k := inv_pos.mpr (Real.sqrt_pos.mpr h₂π)
-  have hn : valid n := by
-    constructor
-    · intro i j
-      fin_cases i <;> fin_cases j <;> simp [n]
-    · intro i
-      fin_cases i <;> norm_num [n]
-  refine ⟨n,a,b,hn,fun _ => Or.inl hk.ne',?_,?_⟩
-  · rw [parseval hn a b]
-    simp only [Fin.sum_univ_two,a,b,zero_pow (by decide : (2:ℕ)≠0),add_zero,k,inv_pow,Real.sq_sqrt h₂π.le]
-    field_simp [Real.pi_ne_zero]; norm_num
-  · have hw (x : ℝ) : wave n a b x = k*pairWave x := by
-      simp [wave,n,a,b,pairWave,Fin.sum_univ_two]
-      ring
+  classical
+  have hpi := Real.pi_pos
+  obtain ⟨P, hP⟩ := exists_polynomial_near_of_continuousOn (-((N:ℝ)+1)) ((N:ℝ)+1) (fun y => |y|)
+    continuous_abs.continuousOn (ε / (4 * Real.pi)) (by positivity)
+  let pat : (Fin N → ℕ) → Set (Σ k : Fin (P.natDegree + 1), (Fin k → Fin N × Bool)) :=
+    fun n => {s | ∑ l, p445_fr n (s.2 l) = 0}
+  let rep : Set (Σ k : Fin (P.natDegree + 1), (Fin k → Fin N × Bool)) → (Fin N → ℕ) :=
+    fun c => if h : ∃ n, valid n ∧ pat n = c then Classical.choose h else fun _ => 0
+  obtain ⟨B, hB⟩ := Finite.exists_le
+    (fun q : Set (Σ k : Fin (P.natDegree + 1), (Fin k → Fin N × Bool)) × Fin N => rep q.1 q.2)
+  refine ⟨B, fun n a b hn h1 => ?_⟩
+  have hex : ∃ n', valid n' ∧ pat n' = pat n := ⟨n, hn, rfl⟩
+  have hrep : rep (pat n) = Classical.choose hex := dif_pos hex
+  obtain ⟨hm, hpm⟩ := Classical.choose_spec hex
+  rw [← hrep] at hm hpm
+  have hm1 : (∫ x in (0:ℝ)..2*Real.pi, (wave (rep (pat n)) a b x)^2) = 1 := by
+    rw [p445_orth _ a b hm, ← p445_orth n a b hn]
+    exact h1
+  refine ⟨rep (pat n), hm, fun i => hB (pat n, i), hm1, ?_⟩
+  have hpat : ∀ k, k < P.natDegree + 1 → ∀ t : Fin k → Fin N × Bool,
+      (∑ l, p445_fr n (t l) = 0 ↔ ∑ l, p445_fr (rep (pat n)) (t l) = 0) := by
+    intro k hk t
+    have h : (⟨⟨k, hk⟩, t⟩ : Σ k : Fin (P.natDegree + 1), (Fin k → Fin N × Bool)) ∈ pat n ↔
+        (⟨⟨k, hk⟩, t⟩ : Σ k : Fin (P.natDegree + 1), (Fin k → Fin N × Bool)) ∈ pat (rep (pat n)) := by
+      rw [hpm]
+    exact h
+  have hinv := p445_poly_inv n (rep (pat n)) a b P hpat
+  have h2 := p445_approx n a b P ((N:ℝ)+1) (ε / (4 * Real.pi)) (p445_sup n a b hn h1) hP
+  have h3 := p445_approx (rep (pat n)) a b P ((N:ℝ)+1) (ε / (4 * Real.pi)) (p445_sup _ a b hm hm1) hP
+  rw [← hinv] at h3
+  have h4 : ε / (4 * Real.pi) * (2 * Real.pi) = ε / 2 := by
+    field_simp
+    ring
+  rw [h4, abs_le] at h2 h3
+  have hs : score n a b - score (rep (pat n)) a b = ((∫ x in (0:ℝ)..2*Real.pi, |wave n a b x|) -
+      ∫ x in (0:ℝ)..2*Real.pi, |wave (rep (pat n)) a b x|) / 2 := by
     unfold score
-    simp_rw [hw,abs_mul,abs_of_pos hk]
-    rw [intervalIntegral.integral_const_mul, pairWave_abs_integral]
-    have hp : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr hπ
-    have h2 : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-    have h3 : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
-    have hlt : 3*Real.sqrt 3 < 4*Real.sqrt 2 := by
-      by_contra! H
-      have hh := mul_nonneg (sub_nonneg.mpr H) (show (0:ℝ) ≤ 3*Real.sqrt 3+4*Real.sqrt 2 by positivity)
-      nlinarith only [Real.sq_sqrt (by norm_num : (0:ℝ)≤2),Real.sq_sqrt (by norm_num : (0:ℝ)≤3),hh]
-    dsimp [k]
-    rw [Real.sqrt_mul (by norm_num : (0:ℝ)≤2)]
-    calc
-      _ = (3*Real.sqrt 3)/(2*(Real.sqrt 2*Real.sqrt Real.pi)) := by
-        rw [← div_div,div_eq_mul_inv]
-        ring
-      _ < _ := (div_lt_div_iff₀ (by positivity) hp).mpr
-        (by nlinarith only [mul_lt_mul_of_pos_right hlt hp])
+    ring
+  rw [hs, abs_lt]
+  constructor <;> linarith
 
-end SparseTrig
+-- MODULE 3: the witness (difference of two Fejer kernels), upper bound (conjunct 4) and the two-frequency example
+noncomputable def p445_V (N : ℕ) (x : ℝ) : ℝ :=
+  ∑ i ∈ Finset.range N, (2 * (N:ℝ) - 2 * (i:ℝ) - 1) * Real.cos ((2 * (i:ℝ) + 1) * x)
 
+noncomputable def p445_E (N : ℕ) (x : ℝ) : ℝ := ∑ i ∈ Finset.range N, Real.cos ((2 * (i:ℝ) + 1) * x)
 
+noncomputable def p445_W (M : ℕ) (x : ℝ) : ℝ :=
+  ((M:ℝ) + 1) + ∑ k ∈ Finset.range M, ((M:ℝ) - (k:ℝ)) * (2 * Real.cos ((2 * (k:ℝ) + 2) * x))
+
+noncomputable def p445_C (M : ℕ) (x : ℝ) : ℝ := ∑ k ∈ Finset.range M, 2 * Real.cos ((2 * (k:ℝ) + 2) * x)
+
+theorem p445_T1 (A x : ℝ) : Real.cos (A + x) * Real.sin x = (Real.sin (A + 2 * x) - Real.sin A) / 2 := by
+  rw [Real.cos_add, Real.sin_add, Real.sin_two_mul, Real.cos_two_mul]
+  linear_combination (-Real.sin A) * Real.sin_sq_add_cos_sq x
+
+theorem p445_T2 (B x : ℝ) : Real.cos x * Real.sin B ^ 2 + Real.sin x * Real.sin (2 * B) +
+    Real.cos (2 * B + x) * Real.sin x ^ 2 = Real.cos x * Real.sin (B + x) ^ 2 := by
+  rw [Real.cos_add, Real.sin_add, Real.sin_two_mul, Real.cos_two_mul]
+  linear_combination (Real.cos x * Real.sin x ^ 2) * Real.sin_sq_add_cos_sq B -
+    (Real.cos x * Real.sin B ^ 2 + 2 * Real.sin x * Real.sin B * Real.cos B) * Real.sin_sq_add_cos_sq x
+
+theorem p445_T4 (B x : ℝ) : Real.sin (2 * B + x) * Real.sin x = Real.sin (B + x) ^ 2 - Real.sin B ^ 2 := by
+  rw [Real.sin_add, Real.sin_add, Real.sin_two_mul, Real.cos_two_mul]
+  linear_combination (Real.sin x ^ 2) * Real.sin_sq_add_cos_sq B - (Real.sin B ^ 2) * Real.sin_sq_add_cos_sq x
+
+theorem p445_E_sin (N : ℕ) (x : ℝ) : p445_E N x * Real.sin x = Real.sin (2 * ((N:ℝ) * x)) / 2 := by
+  induction N with
+  | zero =>
+    unfold p445_E
+    rw [Finset.sum_range_zero, Nat.cast_zero, zero_mul, zero_mul, mul_zero, Real.sin_zero, zero_div]
+  | succ N ih =>
+    have hs : p445_E (N + 1) x = p445_E N x + Real.cos ((2 * (N:ℝ) + 1) * x) := by
+      unfold p445_E
+      rw [Finset.sum_range_succ]
+    have e1 : (2 * (N:ℝ) + 1) * x = 2 * ((N:ℝ) * x) + x := by ring
+    have e2 : 2 * (((N + 1 : ℕ) : ℝ) * x) = 2 * ((N:ℝ) * x) + 2 * x := by push_cast; ring
+    rw [hs, e1, e2]
+    linear_combination ih + p445_T1 (2 * ((N:ℝ) * x)) x
+
+theorem p445_V_succ (N : ℕ) (x : ℝ) :
+    p445_V (N + 1) x = p445_V N x + 2 * p445_E N x + Real.cos ((2 * (N:ℝ) + 1) * x) := by
+  unfold p445_V p445_E
+  rw [Finset.sum_range_succ, Finset.mul_sum, ← Finset.sum_add_distrib]
+  push_cast
+  congr 1
+  · exact Finset.sum_congr rfl fun i _ => by ring
+  · ring
+
+theorem p445_V_sin (N : ℕ) (x : ℝ) : p445_V N x * Real.sin x ^ 2 = Real.cos x * Real.sin ((N:ℝ) * x) ^ 2 := by
+  induction N with
+  | zero =>
+    unfold p445_V
+    rw [Finset.sum_range_zero, Nat.cast_zero, zero_mul, zero_mul, Real.sin_zero]
+    ring
+  | succ N ih =>
+    have e1 : (2 * (N:ℝ) + 1) * x = 2 * ((N:ℝ) * x) + x := by ring
+    have e2 : ((N + 1 : ℕ) : ℝ) * x = (N:ℝ) * x + x := by push_cast; ring
+    rw [p445_V_succ, e1, e2]
+    linear_combination ih + p445_T2 ((N:ℝ) * x) x + 2 * Real.sin x * p445_E_sin N x
+
+theorem p445_C_sin (M : ℕ) (x : ℝ) : (1 + p445_C M x) * Real.sin x = Real.sin ((2 * (M:ℝ) + 1) * x) := by
+  induction M with
+  | zero =>
+    unfold p445_C
+    rw [Finset.sum_range_zero, Nat.cast_zero, mul_zero, zero_add, add_zero, one_mul, one_mul]
+  | succ M ih =>
+    have hs : p445_C (M + 1) x = p445_C M x + 2 * Real.cos ((2 * (M:ℝ) + 2) * x) := by
+      unfold p445_C
+      rw [Finset.sum_range_succ]
+    have e1 : (2 * (M:ℝ) + 2) * x = (2 * (M:ℝ) + 1) * x + x := by ring
+    have e2 : (2 * ((M + 1 : ℕ) : ℝ) + 1) * x = (2 * (M:ℝ) + 1) * x + 2 * x := by push_cast; ring
+    rw [hs, e1, e2]
+    linear_combination ih + 2 * p445_T1 ((2 * (M:ℝ) + 1) * x) x
+
+theorem p445_W_succ (M : ℕ) (x : ℝ) : p445_W (M + 1) x = p445_W M x + 1 + p445_C (M + 1) x := by
+  unfold p445_W p445_C
+  have h : ∀ k ∈ Finset.range (M + 1),
+      (((M + 1 : ℕ) : ℝ) - (k:ℝ)) * (2 * Real.cos ((2 * (k:ℝ) + 2) * x)) =
+      ((M:ℝ) - (k:ℝ)) * (2 * Real.cos ((2 * (k:ℝ) + 2) * x)) + 2 * Real.cos ((2 * (k:ℝ) + 2) * x) := by
+    intro k _
+    push_cast
+    ring
+  rw [Finset.sum_congr rfl h, Finset.sum_add_distrib,
+    Finset.sum_range_succ (fun k : ℕ => ((M:ℝ) - (k:ℝ)) * (2 * Real.cos ((2 * (k:ℝ) + 2) * x)))]
+  push_cast
+  ring
+
+theorem p445_W_sin (M : ℕ) (x : ℝ) : p445_W M x * Real.sin x ^ 2 = Real.sin (((M:ℝ) + 1) * x) ^ 2 := by
+  induction M with
+  | zero =>
+    unfold p445_W
+    rw [Finset.sum_range_zero, Nat.cast_zero, zero_add, add_zero, one_mul, one_mul]
+  | succ M ih =>
+    have h4 := p445_C_sin (M + 1) x
+    have e1 : (2 * ((M + 1 : ℕ) : ℝ) + 1) * x = 2 * (((M:ℝ) + 1) * x) + x := by push_cast; ring
+    have e2 : (((M + 1 : ℕ) : ℝ) + 1) * x = ((M:ℝ) + 1) * x + x := by push_cast; ring
+    rw [e1] at h4
+    rw [p445_W_succ, e2]
+    linear_combination ih + Real.sin x * h4 + p445_T4 (((M:ℝ) + 1) * x) x
+
+theorem p445_V_le (M : ℕ) (x : ℝ) (hx : Real.sin x ≠ 0) : |p445_V (M + 1) x| ≤ p445_W M x := by
+  have h1 := p445_V_sin (M + 1) x
+  have h2 := p445_W_sin M x
+  rw [Nat.cast_add, Nat.cast_one] at h1
+  have hs : 0 < Real.sin x ^ 2 := by positivity
+  have h0 : |p445_V (M + 1) x| * Real.sin x ^ 2 = |p445_V (M + 1) x * Real.sin x ^ 2| := by
+    rw [abs_mul, abs_of_pos hs]
+  have h3 : |p445_V (M + 1) x| * Real.sin x ^ 2 ≤ p445_W M x * Real.sin x ^ 2 := by
+    rw [h0, h1, h2, abs_mul, abs_of_nonneg (sq_nonneg (Real.sin (((M:ℝ) + 1) * x)))]
+    exact mul_le_of_le_one_left (sq_nonneg _) (Real.abs_cos_le_one x)
+  exact le_of_mul_le_mul_right h3 hs
+
+theorem p445_ae_sin : ∀ᵐ x : ℝ, Real.sin x ≠ 0 := by
+  have hcount : Set.Countable {x : ℝ | Real.sin x = 0} := by
+    have h : {x : ℝ | Real.sin x = 0} = Set.range (fun k : ℤ => (k:ℝ) * Real.pi) := by
+      ext x
+      exact Real.sin_eq_zero_iff.trans Set.mem_range.symm
+    rw [h]
+    exact Set.countable_range _
+  exact MeasureTheory.measure_eq_zero_iff_ae_notMem.mp (hcount.measure_zero MeasureTheory.volume)
+
+theorem p445_int_cos (k : ℕ) : ∫ x in (0:ℝ)..2*Real.pi, Real.cos ((2 * (k:ℝ) + 2) * x) = 0 := by
+  have hc : (2 * (k:ℝ) + 2) ≠ 0 := by positivity
+  have h : (2 * (k:ℝ) + 2) * (2 * Real.pi) = ((2 * (2 * k + 2) : ℕ) : ℝ) * Real.pi := by push_cast; ring
+  rw [intervalIntegral.integral_comp_mul_left (fun y => Real.cos y) hc, integral_cos, mul_zero, Real.sin_zero, h,
+    Real.sin_nat_mul_pi, sub_zero, smul_zero]
+
+theorem p445_int_W (M : ℕ) : ∫ x in (0:ℝ)..2*Real.pi, p445_W M x = 2 * Real.pi * ((M:ℝ) + 1) := by
+  unfold p445_W
+  rw [intervalIntegral.integral_add (continuous_const.intervalIntegrable _ _)
+      (Continuous.intervalIntegrable (by fun_prop) _ _),
+    intervalIntegral.integral_const,
+    intervalIntegral.integral_finsetSum (fun k _ => Continuous.intervalIntegrable (by fun_prop) _ _),
+    Finset.sum_eq_zero, add_zero, smul_eq_mul, sub_zero]
+  intro k _
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, p445_int_cos, mul_zero, mul_zero]
+
+theorem p445_sumsq (K : ℕ) (m : ℝ) : ∑ i ∈ Finset.range K, (2 * m - 2 * (i:ℝ) - 1) ^ 2 =
+    K * (2 * m - 1) ^ 2 - 2 * (2 * m - 1) * K * (K - 1) + (2 / 3) * (K - 1) * K * (2 * K - 1) := by
+  induction K with
+  | zero =>
+    rw [Finset.sum_range_zero]
+    push_cast
+    ring
+  | succ K ih =>
+    rw [Finset.sum_range_succ, ih]
+    push_cast
+    ring
+
+def p445_wn (N : ℕ) : Fin N → ℕ := fun i => 2 * (i : ℕ) + 1
+
+noncomputable def p445_wa (N : ℕ) (c : ℝ) : Fin N → ℝ := fun i => c * (2 * (N:ℝ) - 2 * ((i : ℕ) : ℝ) - 1)
+
+theorem p445_wave_w (N : ℕ) (c x : ℝ) : wave (p445_wn N) (p445_wa N c) (fun _ => 0) x = c * p445_V N x := by
+  unfold wave p445_V p445_wn p445_wa
+  rw [Finset.mul_sum, ← Fin.sum_univ_eq_sum_range
+    (fun i => c * ((2 * (N:ℝ) - 2 * (i:ℝ) - 1) * Real.cos ((2 * (i:ℝ) + 1) * x)))]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  push_cast
+  ring
+
+theorem p445_wn_valid (N : ℕ) : valid (p445_wn N) := by
+  refine ⟨fun i j h => Fin.ext ?_, fun i => ?_⟩
+  · have h' : 2 * (i : ℕ) + 1 = 2 * (j : ℕ) + 1 := h
+    omega
+  · show 0 < 2 * (i : ℕ) + 1
+    omega
+
+theorem p445_upper (N : ℕ) (hN : 0 < N) : ∃ (n : Fin N → ℕ) (a b : Fin N → ℝ), valid n ∧
+    (∀ i, a i ≠ 0 ∨ b i ≠ 0) ∧ (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^2) = 1 ∧
+    score n a b ≤ Real.sqrt (6 * Real.pi * N / (8 * (N:ℝ)^2 - 2)) := by
+  obtain ⟨M, rfl⟩ : ∃ M, N = M + 1 := ⟨N - 1, by omega⟩
+  have hpi := Real.pi_pos
+  have hM : (0:ℝ) ≤ M := Nat.cast_nonneg M
+  obtain ⟨S, hS⟩ : ∃ S : ℝ, S = ((M:ℝ) + 1) * (4 * ((M:ℝ) + 1) ^ 2 - 1) / 3 := ⟨_, rfl⟩
+  have hS0 : 0 < S := by
+    rw [hS]
+    refine div_pos (mul_pos (by positivity) ?_) (by norm_num)
+    nlinarith
+  obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / Real.sqrt (Real.pi * S) := ⟨_, rfl⟩
+  have hc0 : 0 < c := by
+    rw [hc]
+    exact one_div_pos.mpr (Real.sqrt_pos.mpr (mul_pos hpi hS0))
+  have hc2 : c ^ 2 * (Real.pi * S) = 1 := by
+    rw [hc, div_pow, one_pow, Real.sq_sqrt (mul_pos hpi hS0).le]
+    exact one_div_mul_cancel (mul_pos hpi hS0).ne'
+  have hsum : ∑ i : Fin (M + 1), ((p445_wa (M + 1) c i) ^ 2 + (0:ℝ) ^ 2) = c ^ 2 * S := by
+    have h := Fin.sum_univ_eq_sum_range (fun i : ℕ => (2 * (((M + 1 : ℕ)) : ℝ) - 2 * (i:ℝ) - 1) ^ 2) (M + 1)
+    rw [p445_sumsq] at h
+    have h' : ∀ i : Fin (M + 1), (p445_wa (M + 1) c i) ^ 2 + (0:ℝ) ^ 2 =
+        c ^ 2 * (2 * (((M + 1 : ℕ)) : ℝ) - 2 * ((i : ℕ) : ℝ) - 1) ^ 2 := by
+      intro i
+      unfold p445_wa
+      ring
+    rw [Finset.sum_congr rfl (fun i _ => h' i), ← Finset.mul_sum, h, hS]
+    push_cast
+    ring
+  have hval := p445_wn_valid (M + 1)
+  have h1 : (∫ x in (0:ℝ)..2*Real.pi, (wave (p445_wn (M + 1)) (p445_wa (M + 1) c) (fun _ => 0) x)^2) = 1 := by
+    have ho := p445_orth (p445_wn (M + 1)) (p445_wa (M + 1) c) (fun _ => 0) hval
+    have hsum' : ∑ i : Fin (M + 1), ((p445_wa (M + 1) c i) ^ 2 + ((fun _ => (0:ℝ)) i) ^ 2) = c ^ 2 * S := hsum
+    rw [ho, hsum']
+    linear_combination hc2
+  refine ⟨p445_wn (M + 1), p445_wa (M + 1) c, fun _ => 0, hval, fun i => Or.inl ?_, h1, ?_⟩
+  · have hi : ((i : ℕ) : ℝ) ≤ M := by exact_mod_cast Nat.lt_succ_iff.mp i.2
+    have hpos : 0 < 2 * (((M + 1 : ℕ)) : ℝ) - 2 * ((i : ℕ) : ℝ) - 1 := by
+      push_cast
+      linarith
+    exact (mul_pos hc0 hpos).ne'
+  · have hVc : Continuous (p445_V (M + 1)) := by
+      delta p445_V
+      fun_prop
+    have hWc : Continuous (p445_W M) := by
+      delta p445_W
+      fun_prop
+    have hle : (∫ x in (0:ℝ)..2*Real.pi, |c * p445_V (M + 1) x|) ≤ ∫ x in (0:ℝ)..2*Real.pi, c * p445_W M x := by
+      refine intervalIntegral.integral_mono_ae (by positivity) ((continuous_const.mul hVc).abs.intervalIntegrable _ _)
+        ((continuous_const.mul hWc).intervalIntegrable _ _) ?_
+      filter_upwards [p445_ae_sin] with x hx
+      rw [abs_mul, abs_of_pos hc0]
+      exact mul_le_mul_of_nonneg_left (p445_V_le M x hx) hc0.le
+    rw [intervalIntegral.integral_const_mul, p445_int_W] at hle
+    have hsc : score (p445_wn (M + 1)) (p445_wa (M + 1) c) (fun _ => 0) ≤ c * Real.pi * ((M:ℝ) + 1) := by
+      have h0 : score (p445_wn (M + 1)) (p445_wa (M + 1) c) (fun _ => 0) =
+          (∫ x in (0:ℝ)..2*Real.pi, |wave (p445_wn (M + 1)) (p445_wa (M + 1) c) (fun _ => 0) x|) / 2 := rfl
+      rw [h0]
+      simp only [p445_wave_w]
+      linarith
+    refine hsc.trans ?_
+    have hD : (0:ℝ) < 8 * ((M:ℝ) + 1) ^ 2 - 2 := by nlinarith
+    rw [Real.le_sqrt' (by positivity)]
+    push_cast
+    refine le_of_eq ?_
+    rw [eq_div_iff hD.ne']
+    rw [hS] at hc2
+    linear_combination (6 * Real.pi * ((M:ℝ) + 1)) * hc2
+
+theorem p445_two : ∃ (n : Fin 2 → ℕ) (a b : Fin 2 → ℝ), valid n ∧ (∀ i, a i ≠ 0 ∨ b i ≠ 0) ∧
+    (∫ x in (0:ℝ)..2*Real.pi, (wave n a b x)^2)=1 ∧ score n a b < 2/Real.sqrt Real.pi := by
+  obtain ⟨n, a, b, hn, hab, h1, hs⟩ := p445_upper 2 (by norm_num)
+  refine ⟨n, a, b, hn, hab, h1, lt_of_le_of_lt hs ?_⟩
+  have hpi := Real.pi_pos
+  have h315 := Real.pi_lt_d2
+  rw [Real.sqrt_lt' (by positivity), div_pow, Real.sq_sqrt hpi.le]
+  norm_num
+  rw [div_lt_div_iff₀ (by norm_num) hpi]
+  nlinarith [mul_pos hpi (sub_pos.mpr h315)]
+
+end Mo296557Corrected
+
+open OMA.S_mo_296557 Mo296557Corrected MeasureTheory in
 theorem OMA.solution : type_of% @OMA.S_mo_296557.main := by
-  exact ⟨SparseTrig.finite_approximation,SparseTrig.two_frequency_counterexample⟩
+  exact ⟨p445_trunc, p445_two, p445_lower, p445_upper⟩
