@@ -35,15 +35,20 @@ are read:
   `∑ c_i²` (with `∑ c_i` the bound is not invariant under scaling `f ↦ λ f`, `c ↦ λ c`, and it
   already fails for real-valued `f`); we state the standard reading `∑ i, c i ^ 2`.
   If `∑ c_i² = 0` the right side is `exp 0 = 1` (Lean's `x / 0 = 0`), a trivially true bound.
+
+Corrected statement, following issue 223162: the right-hand side carries the factor 2 of the two-sided bound,
+`2 * Real.exp (-2 * t ^ 2 / ∑ i, c i ^ 2)`; without it `main` fails already for real-valued f. Nothing else is
+changed. With this correction the statement is true for `M = ℝ` and false for normed spaces in general. See the
+proof file.
 -/
 
 namespace OMA.S_mo_186728
 
 open MeasureTheory
 
-/-- McDiarmid's inequality, verbatim, for functions of `n` independent coordinates with values
+/-- McDiarmid's inequality in its two-sided form, for functions of `n` independent coordinates with values
 in a normed space: bounded differences `c i` give
-`P(‖f - 𝔼 f‖ > t) ≤ exp(-2 t² / ∑ c_i²)` for all `t > 0`. -/
+`P(‖f - 𝔼 f‖ > t) ≤ 2 exp(-2 t² / ∑ c_i²)` for all `t > 0`. -/
 theorem main : ∀ (n : ℕ) (X : Type) [MeasurableSpace X] (μ : Fin n → Measure X),
     (∀ i, IsProbabilityMeasure (μ i)) →
     ∀ (M : Type) [NormedAddCommGroup M] [NormedSpace ℝ M] [CompleteSpace M]
@@ -52,7 +57,7 @@ theorem main : ∀ (n : ℕ) (X : Type) [MeasurableSpace X] (μ : Fin n → Meas
       (∀ (x : Fin n → X) (i : Fin n) (y : X), ‖f x - f (Function.update x i y)‖ ≤ c i) →
       ∀ t : ℝ, 0 < t →
         Measure.pi μ {x | t < ‖f x - ∫ z, f z ∂(Measure.pi μ)‖} ≤
-          ENNReal.ofReal (Real.exp (-2 * t ^ 2 / ∑ i, c i ^ 2)) := by
+          ENNReal.ofReal (2 * Real.exp (-2 * t ^ 2 / ∑ i, c i ^ 2)) := by
   sorry
 
 end OMA.S_mo_186728
