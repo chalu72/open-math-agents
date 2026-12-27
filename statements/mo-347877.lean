@@ -17,12 +17,17 @@ The question (MathOverflow 347877) reads:
 The question fixes n and asks how large the l_1 norm sum_{ij} |M_ij| can be. What is stated: an
 explicit family answering it from below, for the sizes n = 2 * 4^k: a matrix of K with cut norm
 exactly 1 and l_1 norm at least 2^k, that is at least sqrt(n/2). Hence there is no bound
-independent of n. An exact maximum for each n is not stated (the question gives no candidate).
+independent of n. The second part of `main` is a matching upper bound, `16 * sqrt (3 * n)` for every n, so the
+maximum has order sqrt n. An exact maximum for each n is not stated (the question gives no candidate).
 
 Conventions:
 * Matrices are real n x n matrices indexed by `Fin n`.
 * The cut norm is the supremum of |sum_{i in S, j in T} M_ij| over all pairs of disjoint
   subsets S, T of the index set (empty sets allowed; they contribute 0), written `sSup`.
+
+Corrected statement, following issue 353427: an upper bound of the same order is added as a second conjunct of
+`main` (every matrix of K with cut norm 1 has l_1 norm at most `16 * Real.sqrt (3 * n)`); the constant is not
+optimal. The first conjunct is the previous `main`, unchanged. The statement is true; see the proof file.
 -/
 
 namespace OMA.S_mo_347877
@@ -36,9 +41,13 @@ noncomputable def cutNorm {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) : ℝ :=
   sSup {r | ∃ S T : Finset (Fin n), Disjoint S T ∧ r = |∑ i ∈ S, ∑ j ∈ T, M i j|}
 
 /-- For every `k`, a matrix of K of size `n = 2 * 4 ^ k` with cut norm 1 and l_1 norm at least
-`2 ^ k = sqrt (n / 2)`. -/
-theorem main : ∀ k : ℕ, ∃ M : Matrix (Fin (2 * 4 ^ k)) (Fin (2 * 4 ^ k)) ℝ,
-    InK M ∧ cutNorm M = 1 ∧ (2 : ℝ) ^ k ≤ ∑ i, ∑ j, |M i j| := by
+`2 ^ k = sqrt (n / 2)`; and for every `n`, every matrix of K with cut norm 1 has l_1 norm at most
+`16 * sqrt (3 * n)`. So the maximum grows like `sqrt n`. -/
+theorem main :
+    (∀ k : ℕ, ∃ M : Matrix (Fin (2 * 4 ^ k)) (Fin (2 * 4 ^ k)) ℝ,
+        InK M ∧ cutNorm M = 1 ∧ (2 : ℝ) ^ k ≤ ∑ i, ∑ j, |M i j|) ∧
+    (∀ (n : ℕ) (M : Matrix (Fin n) (Fin n) ℝ), InK M → cutNorm M = 1 →
+        ∑ i, ∑ j, |M i j| ≤ 16 * Real.sqrt (3 * n)) := by
   sorry
 
 end OMA.S_mo_347877
