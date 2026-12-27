@@ -22,6 +22,11 @@ Formalization notes:
 * The recurrence is stated for the entry's offset 1: b(n) = 101*b(n-3) + 101*b(n-6) - b(n-9)
   for every n >= 10.
 * Controls from the entry: b(1), ..., b(4) = 0, 9, 11, 20.
+
+Corrected statement, following issue 316794: the entry's empirical generating function (Colin Barker), which
+was omitted, is added to `main` in cleared form, as an identity of formal power series:
+(Σ b(n) x^n) · (x^9 − 101x^6 − 101x^3 + 1) = −x^2 (x^7 − x^6 − 110x^4 + 90x^3 − 20x^2 − 11x − 9). Here b 0 = 0 by the
+definition (Q 0 = 0), and b 1 = 0.
 -/
 
 namespace OMA.S_oeis_a195572
@@ -48,7 +53,10 @@ example : b 1 = 0 ∧ b 2 = 9 ∧ b 3 = 11 ∧ b 4 = 20 := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> norm_num [b, P, Q, c]
 
 /-- The conjectured recurrence with signature (0, 0, 101, 0, 0, 101, 0, 0, -1). -/
-theorem main : ∀ n : ℕ, 10 ≤ n → b n = 101 * b (n - 3) + 101 * b (n - 6) - b (n - 9) := by
+theorem main : (∀ n : ℕ, 10 ≤ n → b n = 101 * b (n - 3) + 101 * b (n - 6) - b (n - 9)) ∧
+    ((PowerSeries.mk b : PowerSeries ℤ) * (PowerSeries.X ^ 9 - 101 * PowerSeries.X ^ 6 - 101 * PowerSeries.X ^ 3 + 1) =
+    -PowerSeries.X ^ 2 * (PowerSeries.X ^ 7 - PowerSeries.X ^ 6 - 110 * PowerSeries.X ^ 4 + 90 * PowerSeries.X ^ 3
+      - 20 * PowerSeries.X ^ 2 - 11 * PowerSeries.X - 9)) := by
   sorry
 
 end OMA.S_oeis_a195572
