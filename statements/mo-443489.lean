@@ -18,6 +18,12 @@ Both directions of each inequality are allowed independently, and the
 variables range over all real numbers. Repeated rows are immaterial.
 This formalizes the main feasibility question; it does not assert the
 optional ordered-variable/bracket characterization or an executable solver.
+
+Corrected statement, following issue 232372: the question asks for a transparent criterion adapted to
+systems of this special form, beyond linear programming duality. Added to `main`: if all constraints have the
+same orientation, the system is feasible if and only if there is no nonempty set S of indices such that every
+i in S is the centre of a constraint whose other two indices also lie in S. The criterion is from a comment by
+ckpxgfnksd-max in that issue.
 -/
 
 open scoped BigOperators
@@ -54,12 +60,17 @@ noncomputable def coefficientRows {n : ℕ} (constraints : Finset (TripleConstra
 /-- The source system is feasible exactly when no nontrivial nonnegative
 combination of its coefficient vectors vanishes. -/
 theorem main :
-    ∀ {n : ℕ} (constraints : Finset (TripleConstraint n)),
+  (∀ {n : ℕ} (constraints : Finset (TripleConstraint n)),
     (∃ x : Fin n → ℝ, ∀ c ∈ constraints, c.Holds x) ↔
       ¬ ∃ w : (Fin n → ℝ) → ℝ,
         (∀ a ∈ coefficientRows constraints, 0 ≤ w a) ∧
         (∃ a ∈ coefficientRows constraints, w a ≠ 0) ∧
-        (∑ a ∈ coefficientRows constraints, w a • a) = 0 := by
+        (∑ a ∈ coefficientRows constraints, w a • a) = 0) ∧
+  (∀ {n : ℕ} (constraints : Finset (TripleConstraint n)) (g : Bool),
+     (∀ c ∈ constraints, c.greater = g) →
+     ((∃ x : Fin n → ℝ, ∀ c ∈ constraints, c.Holds x) ↔
+       ¬ ∃ S : Finset (Fin n), S.Nonempty ∧
+           ∀ i ∈ S, ∃ c ∈ constraints, c.i = i ∧ c.j ∈ S ∧ c.k ∈ S)) := by
   sorry
 
 end OMA.S_mo_443489
