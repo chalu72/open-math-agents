@@ -18,19 +18,37 @@ homomorphism `ℚ_p / ℤ_p →+ A` is zero:
 2. the converse fails: some infinite abelian group `A` has only the zero homomorphism
    `ℚ_p / ℤ_p →+ A`.
 
-Not stated here: the characterization of all `A` with `T_p(A) = 0` and the question about
-complexes, which the source asks (a comment answers the complex version with derived
-completions).
+The question itself is stated as well, in two readings of the asker's guess ("the subgroup of
+`p`-divisible elements is `p`-torsion free"):
+
+3. `T_p(A) = 0` if and only if no `p`-divisible subgroup `H` of `A` (`pH = H`) has an element of
+   order `p` (that is, the largest `p`-divisible subgroup is `p`-torsion-free);
+4. the reading with "elements divisible by every power of `p`" is not a characterization: for some
+   `A` with `T_p(A) = 0` a nonzero element of order `p` is divisible by every power of `p`.
+
+Not stated here: the question about complexes, which the source also asks (a comment answers it
+with derived completions).
+
+Corrected statement, following issue 196368: the question of the source (for which abelian groups is
+`T_p(A) = 0`?) and the asker's guess were not stated. `main` keeps the remark and adds the characterization
+and the failure of the literal reading of the guess.
 -/
 
 namespace OMA.S_mo_292341
 
 theorem main :
     ∀ (p : ℕ) [Fact p.Prime],
-      (∀ (A : Type) [AddCommGroup A] [Finite A],
+      ((∀ (A : Type) [AddCommGroup A] [Finite A],
         ∀ f : (ℚ_[p] ⧸ (PadicInt.subring p).toAddSubgroup) →+ A, f = 0) ∧
       ∃ (A : Type) (_ : AddCommGroup A), Infinite A ∧
-        ∀ f : (ℚ_[p] ⧸ (PadicInt.subring p).toAddSubgroup) →+ A, f = 0 := by
+        ∀ f : (ℚ_[p] ⧸ (PadicInt.subring p).toAddSubgroup) →+ A, f = 0) ∧
+      (∀ (A : Type) [AddCommGroup A],
+        (∀ f : (ℚ_[p] ⧸ (PadicInt.subring p).toAddSubgroup) →+ A, f = 0) ↔
+          ∀ H : AddSubgroup A, (∀ h ∈ H, ∃ h' ∈ H, p • h' = h) →
+            ∀ x ∈ H, p • x = 0 → x = 0) ∧
+      ¬ (∀ (A : Type) [AddCommGroup A],
+        (∀ f : (ℚ_[p] ⧸ (PadicInt.subring p).toAddSubgroup) →+ A, f = 0) ↔
+          ∀ x : A, (∀ n : ℕ, ∃ y : A, p ^ n • y = x) → p • x = 0 → x = 0) := by
   sorry
 
 end OMA.S_mo_292341
