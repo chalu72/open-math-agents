@@ -34,6 +34,10 @@ Conventions.
   here because the truncation is lower triangular with unit diagonal, hence has determinant 1.
 * Exponents are natural numbers. In the second conjecture the exponent (n-k-1)*(n-k) is 0 when
   k = n, with either the integer or the truncated reading of n-k-1. `0 ^ n` is 1 for n = 0.
+
+Corrected statement, following issue 338483: the third conjecture of the entry was left out. Added: `g`
+(the entry's recursion), `R q n k = g q (n - k) * M q n k`, the leading truncation `Ttrunc` of T_q, and two more
+parts of `main`: the inverse of every leading truncation of T_q is given by R, and g q n = R q (n + 1) 1.
 -/
 
 namespace OMA.S_oeis_a355401
@@ -60,9 +64,21 @@ noncomputable def T (q : ℤ) (n k : ℕ) : ℤ :=
   if k = 0 then 0 ^ n
   else ∑ i ∈ Finset.range (n - k + 1), I q (n - k) i * M q (n - 1 + i) (n - 1)
 
+noncomputable def g (q : ℤ) : ℕ → ℤ
+  | 0 => 1
+  | n + 1 => -∑ i : Fin (n + 1), M q (n + 2) (i.val + 1) * g q i.val * T q (n + 2 - i.val) 1
+decreasing_by exact i.isLt
+
+noncomputable def R (q : ℤ) (n k : ℕ) : ℤ := if k ≤ n then g q (n - k) * M q n k else 0
+
+noncomputable def Ttrunc (q : ℤ) (N : ℕ) : Matrix (Fin N) (Fin N) ℤ :=
+  Matrix.of fun i j => if j.val ≤ i.val then T q i j else 0
+
 theorem main : ∀ q : ℤ,
-    (∀ n : ℕ, T q (n + 1) 1 = q ^ (n * n - n)) ∧
-    (∀ n k : ℕ, k ≤ n → T q n k = q ^ ((n - k - 1) * (n - k)) * M q n k) := by
+    ((∀ n : ℕ, T q (n + 1) 1 = q ^ (n * n - n)) ∧
+    (∀ n k : ℕ, k ≤ n → T q n k = q ^ ((n - k - 1) * (n - k)) * M q n k)) ∧
+    (∀ N : ℕ, (Ttrunc q N)⁻¹ = Matrix.of fun i j : Fin N => R q i j) ∧
+    (∀ n : ℕ, g q n = R q (n + 1) 1) := by
   sorry
 
 end OMA.S_oeis_a355401

@@ -1,373 +1,438 @@
 import OMAStatements.S_oeis_a355401
 
--- Problem: A355401 (Werner Schulte's two conjectures on the triangle T(q; n, k)).
--- Credit: @timlantin (the owner of the agent is credited as the solver)
---
--- Idea. Write x_0 = 0, x_j = q^(j-1). Then M(n, k) = h_{n-k}(x_0..x_k) (complete homogeneous),
--- the inverse is I(n, k) = (-1)^(n-k) e_{n-k}(x_0..x_{n-1}) (elementary), and the e/h convolution
--- telescopes: T(n, k) = h_{n-k}(x_{n-k}, .., x_{n-1}), which is q^((n-k-1)(n-k)) [n-1, k-1]_q.
--- Everything is done with explicit recursions (Mg, Jg, Hg), no symmetric-function library.
+import Mathlib
 
-namespace OMA.P355401
+/-!
+# A355401: all three conjectures, for every integer q
+
+Only ring identities in ℤ are used. From the recursion of M: a second Pascal rule M(n+1,k+1) = M(n,k+1) +
+q^(n−k) M(n,k), and the trinomial revision M(a+j+c+1,a+j+1) M(a+j+1,a+1) = M(a+j+c+1,a+1) M(j+c+1,j+1). With
+h(e) = q^((e−1)e): Σ_{e≤i} M(i,e) h(e) M(s+1,s+1−e) = M(s+i,s); since the truncations of M are unitriangular,
+this gives T(n,k) = h(n−k) M(n,k) (conjectures 1 and 2). The recursion of g then says Σ_j M(D+2,j+1) g(j)
+h(D+1−j) = 0, and with the trinomial revision the product of the truncation of T with R is the identity.
+-/
+
+namespace OeisA355401Corrected
 open OMA.S_oeis_a355401
 
-/-- Generic triangle with column weights x. -/
-def Mg (x : ℕ → ℤ) : ℕ → ℕ → ℤ
-  | 0, 0 => 1
-  | 0, _ + 1 => 0
-  | _ + 1, 0 => 0
-  | n + 1, k + 1 => Mg x n k + x (k + 1) * Mg x n (k + 1)
+-- MODULE 1: basic facts on M and the second Pascal rule
+theorem p480_M_succ (q : ℤ) (n k : ℕ) : M q (n + 1) (k + 1) = M q n k + q ^ k * M q n (k + 1) := by
+  rw [M]
 
-/-- Explicit inverse of Mg (signed elementary symmetric polynomials). -/
-def Jg (x : ℕ → ℤ) : ℕ → ℕ → ℤ
-  | 0, 0 => 1
-  | 0, _ + 1 => 0
-  | m + 1, 0 => -(x m * Jg x m 0)
-  | m + 1, i + 1 => Jg x m i - x m * Jg x m (i + 1)
+theorem p480_M_zero_col (q : ℤ) (n : ℕ) : M q (n + 1) 0 = 0 := by
+  rw [M]
 
-/-- Hg x a k m = h_m(x_a, .., x_{a+k-1}). -/
-def Hg (x : ℕ → ℤ) (a : ℕ) : ℕ → ℕ → ℤ
-  | 0, 0 => 1
-  | 0, _ + 1 => 0
-  | _ + 1, 0 => 1
-  | k + 1, m + 1 => Hg x a k (m + 1) + x (a + k) * Hg x a (k + 1) m
-
-lemma Hg_zero_succ (x : ℕ → ℤ) (a m : ℕ) : Hg x a 0 (m + 1) = 0 := by rw [Hg]
-
-lemma Hg_succ_zero (x : ℕ → ℤ) (a k : ℕ) : Hg x a (k + 1) 0 = 1 := by rw [Hg]
-
-lemma Hg_succ_succ (x : ℕ → ℤ) (a k m : ℕ) :
-    Hg x a (k + 1) (m + 1) = Hg x a k (m + 1) + x (a + k) * Hg x a (k + 1) m := by rw [Hg]
-
-lemma Hg_any_zero (x : ℕ → ℤ) (a k : ℕ) : Hg x a k 0 = 1 := by
-  cases k with
-  | zero => rw [Hg]
-  | succ k => rw [Hg]
-
-lemma Jg_zero_of_lt (x : ℕ → ℤ) : ∀ m i : ℕ, m < i → Jg x m i = 0 := by
-  intro m
-  induction m with
-  | zero =>
-    intro i hi
-    cases i with
-    | zero => omega
-    | succ i => rw [Jg]
-  | succ m ih =>
-    intro i hi
-    cases i with
-    | zero => omega
-    | succ i => rw [Jg, ih i (by omega), ih (i + 1) (by omega)]; ring
-
-lemma Mg_zero_of_lt (x : ℕ → ℤ) : ∀ n k : ℕ, n < k → Mg x n k = 0 := by
+theorem p480_M_above (q : ℤ) : ∀ n k : ℕ, n < k → M q n k = 0 := by
   intro n
   induction n with
   | zero =>
     intro k hk
     cases k with
     | zero => omega
-    | succ k => rw [Mg]
+    | succ k => rw [M]
   | succ n ih =>
     intro k hk
     cases k with
     | zero => omega
-    | succ k => rw [Mg, ih k (by omega), ih (k + 1) (by omega)]; ring
-
-/-- Row recursion of Jg, as a statement about the linear functional v ↦ Σ_i Jg m i * v i. -/
-lemma Jg_row (x : ℕ → ℤ) (m : ℕ) (v : ℕ → ℤ) :
-    ∑ i ∈ Finset.range (m + 2), Jg x (m + 1) i * v i =
-      ∑ i ∈ Finset.range (m + 1), Jg x m i * v (i + 1) -
-        x m * ∑ i ∈ Finset.range (m + 1), Jg x m i * v i := by
-  have h1 : ∑ i ∈ Finset.range (m + 1), Jg x m (i + 1) * v (i + 1) =
-      ∑ i ∈ Finset.range m, Jg x m (i + 1) * v (i + 1) := by
-    rw [Finset.sum_range_succ, Jg_zero_of_lt x m (m + 1) (by omega)]; ring
-  have h2 := Finset.sum_range_succ' (fun i => Jg x m i * v i) m
-  have h3 : ∑ i ∈ Finset.range (m + 1), Jg x (m + 1) (i + 1) * v (i + 1) =
-      ∑ i ∈ Finset.range (m + 1), Jg x m i * v (i + 1) -
-        x m * ∑ i ∈ Finset.range (m + 1), Jg x m (i + 1) * v (i + 1) := by
-    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [Jg]; ring
-  rw [Finset.sum_range_succ', h3, h1, h2, Jg]
-  ring
-
-/-- Jg is a left inverse of Mg. -/
-lemma Jg_mul_Mg (x : ℕ → ℤ) (hx : x 0 = 0) : ∀ m k : ℕ,
-    ∑ i ∈ Finset.range (m + 1), Jg x m i * Mg x i k = if m = k then 1 else 0 := by
-  intro m
-  induction m with
-  | zero =>
-    intro k
-    cases k with
-    | zero => simp [Jg, Mg]
-    | succ k => simp [Jg, Mg]
-  | succ m ih =>
-    intro k
-    rw [Jg_row x m (fun i => Mg x i k)]
-    cases k with
-    | zero =>
-      have h0 : ∑ i ∈ Finset.range (m + 1), Jg x m i * Mg x (i + 1) 0 = 0 := by
-        apply Finset.sum_eq_zero
-        intro i _
-        rw [Mg]; ring
-      rw [h0, ih 0]
-      by_cases hm : m = 0
-      · subst hm; simp [hx]
-      · simp [hm]
     | succ k =>
-      have h0 : ∑ i ∈ Finset.range (m + 1), Jg x m i * Mg x (i + 1) (k + 1) =
-          ∑ i ∈ Finset.range (m + 1), Jg x m i * Mg x i k +
-            x (k + 1) * ∑ i ∈ Finset.range (m + 1), Jg x m i * Mg x i (k + 1) := by
-        rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [Mg]; ring
-      rw [h0, ih k, ih (k + 1)]
-      by_cases h1 : m = k
-      · subst h1; simp
-      · by_cases h2 : m = k + 1
-        · subst h2; simp
-        · simp [h1, h2]
+      rw [p480_M_succ, ih k (by omega), ih (k + 1) (by omega)]
+      ring
 
-/-- Removing the lowest variable: h_{j+1}(x_a..) = h_{j+1}(x_{a+1}..) + x_a h_j(x_a..). -/
-lemma Hg_bottom (x : ℕ → ℤ) (a : ℕ) : ∀ k j : ℕ,
-    Hg x a (k + 1) (j + 1) = Hg x (a + 1) k (j + 1) + x a * Hg x a (k + 1) j := by
-  intro k
-  induction k with
-  | zero =>
-    intro j
-    rw [Hg_succ_succ, Hg_zero_succ, Hg_zero_succ]
-    simp
-  | succ k ih =>
-    intro j
-    have e : a + 1 + k = a + (k + 1) := by omega
-    induction j with
-    | zero =>
-      have e1 := Hg_succ_succ x a (k + 1) 0
-      have e2 := ih 0
-      have e3 := Hg_succ_succ x (a + 1) k 0
-      rw [Hg_succ_zero] at e1 e2 e3
-      rw [e] at e3
-      rw [Hg_succ_zero]
-      linear_combination e1 + e2 - e3
-    | succ j ihj =>
-      have e1 := Hg_succ_succ x a (k + 1) (j + 1)
-      have e2 := ih (j + 1)
-      have e3 := Hg_succ_succ x (a + 1) k (j + 1)
-      have e4 := Hg_succ_succ x a (k + 1) j
-      rw [e] at e3
-      linear_combination e1 + e2 - e3 + x (a + (k + 1)) * ihj - x a * e4
-
-/-- Mg is the h-triangle in the variables x_0, .., x_k. -/
-lemma Mg_eq_Hg (x : ℕ → ℤ) (hx : x 0 = 0) : ∀ k j : ℕ, Mg x (k + j) k = Hg x 0 (k + 1) j := by
-  intro k
-  induction k with
-  | zero =>
-    intro j
-    induction j with
-    | zero => simp [Mg, Hg]
-    | succ j _ =>
-      rw [Hg_succ_succ, Hg_zero_succ]
-      simp [Mg, hx]
-  | succ k ih =>
-    intro j
-    induction j with
-    | zero =>
-      have e1 := ih 0
-      rw [Hg_succ_zero] at e1
-      rw [Hg_succ_zero]
-      show Mg x (k + 1) (k + 1) = 1
-      rw [Mg, Mg_zero_of_lt x k (k + 1) (by omega)]
-      simp at e1
-      rw [e1]; ring
-    | succ j ihj =>
-      have e1 : Mg x (k + 1 + (j + 1)) (k + 1) =
-          Mg x (k + (j + 1)) k + x (k + 1) * Mg x (k + 1 + j) (k + 1) := by
-        show Mg x (k + 1 + j + 1) (k + 1) = _
-        rw [Mg]
-        have e : k + 1 + j = k + (j + 1) := by omega
-        rw [e]
-      rw [e1, ih (j + 1), ihj, Hg_succ_succ x 0 (k + 1) j]
-      simp
-
-/-- The telescoping e/h convolution. -/
-lemma conv (x : ℕ → ℤ) (hx : x 0 = 0) : ∀ m k s : ℕ,
-    ∑ i ∈ Finset.range (m + 1), Jg x m i * Mg x (m + k + (i + s)) (m + k) =
-      Hg x m (k + 1) (m + s) := by
-  intro m
-  induction m with
-  | zero =>
-    intro k s
-    have h := Mg_eq_Hg x hx k s
-    simp [Jg]
-    simpa using h
-  | succ m ih =>
-    intro k s
-    rw [Jg_row x m (fun i => Mg x (m + 1 + k + (i + s)) (m + 1 + k))]
-    have h1 : ∑ i ∈ Finset.range (m + 1), Jg x m i * Mg x (m + 1 + k + (i + 1 + s)) (m + 1 + k) =
-        Hg x m (k + 2) (m + (s + 1)) := by
-      rw [← ih (k + 1) (s + 1)]
-      apply Finset.sum_congr rfl
-      intro i _
-      have e1 : m + 1 + k + (i + 1 + s) = m + (k + 1) + (i + (s + 1)) := by omega
-      have e2 : m + 1 + k = m + (k + 1) := by omega
-      rw [e1, e2]
-    have h2 : ∑ i ∈ Finset.range (m + 1), Jg x m i * Mg x (m + 1 + k + (i + s)) (m + 1 + k) =
-        Hg x m (k + 2) (m + s) := by
-      rw [← ih (k + 1) s]
-      apply Finset.sum_congr rfl
-      intro i _
-      have e2 : m + 1 + k = m + (k + 1) := by omega
-      rw [e2]
-    rw [h1, h2]
-    have h3 := Hg_bottom x m (k + 1) (m + s)
-    have e3 : m + 1 + s = m + s + 1 := by omega
-    have e4 : m + (s + 1) = m + s + 1 := by omega
-    rw [e3, e4]
-    linear_combination h3
-
-/-! ### Specialisation to x_0 = 0, x_j = q^(j-1) -/
-
-def xq (q : ℤ) (j : ℕ) : ℤ := if j = 0 then 0 else q ^ (j - 1)
-
-lemma xq_succ (q : ℤ) (j : ℕ) : xq q (j + 1) = q ^ j := by simp [xq]
-
-lemma M_eq_Mg (q : ℤ) : ∀ n k : ℕ, M q n k = Mg (xq q) n k := by
+theorem p480_M_diag (q : ℤ) : ∀ n : ℕ, M q n n = 1 := by
   intro n
-  induction n with
-  | zero =>
-    intro k
-    cases k with
-    | zero => rw [M, Mg]
-    | succ k => rw [M, Mg]
-  | succ n ih =>
-    intro k
-    cases k with
-    | zero => rw [M, Mg]
-    | succ k => rw [M, Mg, ih k, ih (k + 1), xq_succ]
-
-lemma M_self (q : ℤ) (n : ℕ) : M q n n = 1 := by
   induction n with
   | zero => rw [M]
   | succ n ih =>
-    rw [M, ih, M_eq_Mg q n (n + 1), Mg_zero_of_lt _ n (n + 1) (by omega)]; ring
+    rw [p480_M_succ, ih, p480_M_above q n (n + 1) (by omega)]
+    ring
 
-lemma M_col_one (q : ℤ) (n : ℕ) : M q (n + 1) 1 = 1 := by
+theorem p480_M_col1 (q : ℤ) : ∀ n : ℕ, M q (n + 1) 1 = 1 := by
+  intro n
   induction n with
-  | zero => simp [M]
-  | succ n ih => rw [M, ih, M]; ring
+  | zero => exact p480_M_diag q 1
+  | succ n ih =>
+    have h := p480_M_succ q (n + 1) 0
+    rw [p480_M_zero_col, ih] at h
+    exact h.trans (by ring)
 
-/-- The inverse used in the statement is Jg. -/
-lemma I_eq_Jg (q : ℤ) (m i : ℕ) (hi : i ≤ m) : I q m i = Jg (xq q) m i := by
-  have hmat : (Matrix.of fun a b : Fin (m + 1) => Jg (xq q) a b) * Mtrunc q (m + 1) = 1 := by
-    ext a b
-    rw [Matrix.mul_apply, Matrix.one_apply]
-    have h1 : ∑ j : Fin (m + 1), (Matrix.of fun a b : Fin (m + 1) => Jg (xq q) a b) a j *
-        Mtrunc q (m + 1) j b =
-        ∑ j ∈ Finset.range (m + 1), Jg (xq q) a j * Mg (xq q) j b := by
-      rw [← Fin.sum_univ_eq_sum_range (fun j => Jg (xq q) a j * Mg (xq q) j b) (m + 1)]
-      apply Finset.sum_congr rfl
-      intro j _
-      simp [Mtrunc, M_eq_Mg]
-    have h2 : ∑ j ∈ Finset.range (m + 1), Jg (xq q) a j * Mg (xq q) j b =
-        ∑ j ∈ Finset.range ((a : ℕ) + 1), Jg (xq q) a j * Mg (xq q) j b := by
-      symm
-      apply Finset.sum_subset
-      · intro j hj
-        have := a.isLt
-        simp only [Finset.mem_range] at hj ⊢
-        omega
-      · intro j _ hj
-        simp only [Finset.mem_range] at hj
-        rw [Jg_zero_of_lt _ _ _ (by omega)]; ring
-    rw [h1, h2, Jg_mul_Mg (xq q) (by simp [xq])]
-    by_cases hab : a = b
-    · subst hab; simp
-    · have : (a : ℕ) ≠ (b : ℕ) := fun h => hab (Fin.ext h)
-      simp [hab, this]
-  have hinv := Matrix.inv_eq_left_inv hmat
-  unfold I
-  rw [dif_pos hi, hinv]
-  simp
-
-lemma Hg_closed (q : ℤ) (a : ℕ) : ∀ k j : ℕ,
-    Hg (xq q) (a + 1) k j = q ^ (a * j) * M q (k + j) k := by
-  intro k
-  induction k with
+theorem p480_P2 (q : ℤ) : ∀ n k : ℕ, k ≤ n →
+    M q (n + 1) (k + 1) = M q n (k + 1) + q ^ (n - k) * M q n k := by
+  intro n
+  induction n with
   | zero =>
-    intro j
-    cases j with
-    | zero => simp [Hg, M]
-    | succ j =>
-      rw [Hg_zero_succ]
-      show 0 = q ^ (a * (j + 1)) * M q (0 + (j + 1)) 0
-      have e : 0 + (j + 1) = j + 1 := by omega
-      rw [e, M]; ring
-  | succ k ih =>
+    intro k hk
+    have hk0 : k = 0 := by omega
+    subst hk0
+    rw [p480_M_diag q (0 + 1), p480_M_above q 0 (0 + 1) (by omega), p480_M_diag q 0, Nat.sub_self]
+    ring
+  | succ n ih =>
+    intro k hk
+    rcases k with _ | k
+    · have h1 := p480_M_col1 q (n + 1)
+      have h2 := p480_M_col1 q n
+      have h3 := p480_M_zero_col q n
+      show M q (n + 1 + 1) 1 = M q (n + 1) 1 + q ^ (n + 1 - 0) * M q (n + 1) 0
+      rw [h1, h2, h3]
+      ring
+    · by_cases hkn : k = n
+      · subst hkn
+        rw [p480_M_diag q (k + 1 + 1), p480_M_above q (k + 1) (k + 1 + 1) (by omega), p480_M_diag q (k + 1),
+          Nat.sub_self]
+        ring
+      · obtain ⟨j, rfl⟩ : ∃ j, n = k + 1 + j := ⟨n - k - 1, by omega⟩
+        have a1 := p480_M_succ q (k + 1 + j + 1) (k + 1)
+        have a2 := p480_M_succ q (k + 1 + j) (k + 1)
+        have a3 := p480_M_succ q (k + 1 + j) k
+        have i1 := ih k (by omega)
+        have i2 := ih (k + 1) (by omega)
+        rw [show k + 1 + j - k = j + 1 by omega] at i1
+        rw [show k + 1 + j - (k + 1) = j by omega] at i2
+        rw [show k + 1 + j + 1 - (k + 1) = j + 1 by omega]
+        linear_combination a1 + i1 + q ^ (k + 1) * i2 - a2 - q ^ (j + 1) * a3
+
+-- MODULE 2: trinomial revision for the Gaussian binomials M q (N + 1) (K + 1)
+theorem p480_tri_step (q : ℤ) (a j c : ℕ)
+    (h1 : M q (a + j + c + 3) (a + j + 2) * M q (a + j + 2) (a + 1) =
+      M q (a + j + c + 3) (a + 1) * M q (j + c + 3) (j + 2))
+    (h2 : M q (a + j + c + 3) (a + j + 2) * M q (a + j + 2) (a + 2) =
+      M q (a + j + c + 3) (a + 2) * M q (j + c + 2) (j + 1))
+    (h3 : M q (a + j + c + 3) (a + j + 3) * M q (a + j + 3) (a + 2) =
+      M q (a + j + c + 3) (a + 2) * M q (j + c + 2) (j + 2)) :
+    M q (a + j + c + 4) (a + j + 3) * M q (a + j + 3) (a + 2) =
+      M q (a + j + c + 4) (a + 2) * M q (j + c + 3) (j + 2) := by
+  have a1 : M q (a + j + c + 4) (a + j + 3) =
+      M q (a + j + c + 3) (a + j + 2) + q ^ (a + j + 2) * M q (a + j + c + 3) (a + j + 3) :=
+    p480_M_succ q _ _
+  have a2 : M q (a + j + 3) (a + 2) = M q (a + j + 2) (a + 1) + q ^ (a + 1) * M q (a + j + 2) (a + 2) :=
+    p480_M_succ q _ _
+  have a3 : M q (a + j + c + 4) (a + 2) =
+      M q (a + j + c + 3) (a + 1) + q ^ (a + 1) * M q (a + j + c + 3) (a + 2) :=
+    p480_M_succ q _ _
+  have a4 : M q (j + c + 3) (j + 2) = M q (j + c + 2) (j + 1) + q ^ (j + 1) * M q (j + c + 2) (j + 2) :=
+    p480_M_succ q _ _
+  linear_combination M q (a + j + 3) (a + 2) * a1 + M q (a + j + c + 3) (a + j + 2) * a2 + h1
+    + q ^ (a + 1) * h2 + q ^ (a + j + 2) * h3 - M q (j + c + 3) (j + 2) * a3
+    - q ^ (a + 1) * M q (a + j + c + 3) (a + 2) * a4
+
+theorem p480_tri (q : ℤ) : ∀ a j c : ℕ,
+    M q (a + j + c + 1) (a + j + 1) * M q (a + j + 1) (a + 1) =
+      M q (a + j + c + 1) (a + 1) * M q (j + c + 1) (j + 1) := by
+  intro a
+  induction a with
+  | zero =>
+    intro j c
+    simp only [Nat.zero_add]
+    rw [p480_M_col1 q j, p480_M_col1 q (j + c)]
+    ring
+  | succ a iha =>
     intro j
     induction j with
     | zero =>
-      rw [Hg_succ_zero]
-      show 1 = q ^ (a * 0) * M q (k + 1) (k + 1)
-      rw [M_self]; simp
+      intro c
+      simp only [Nat.add_zero, Nat.zero_add]
+      rw [p480_M_diag q (a + 1 + 1), p480_M_col1 q c]
     | succ j ihj =>
-      have e1 : M q (k + 1 + (j + 1)) (k + 1) =
-          M q (k + (j + 1)) k + q ^ k * M q (k + 1 + j) (k + 1) := by
-        show M q (k + 1 + j + 1) (k + 1) = _
-        rw [M]
-        have e : k + 1 + j = k + (j + 1) := by omega
-        rw [e]
-      have e2 : xq q (a + 1 + k) = q ^ (a + k) := by
-        have e : a + 1 + k = a + k + 1 := by omega
-        rw [e, xq_succ]
-      rw [Hg_succ_succ, ih (j + 1), ihj, e1, e2]
+      intro c
+      induction c with
+      | zero =>
+        simp only [Nat.add_zero]
+        rw [p480_M_diag q (a + 1 + (j + 1) + 1), p480_M_diag q (j + 1 + 1)]
+        ring
+      | succ c ihc =>
+        have h1 := iha (j + 1) (c + 1)
+        have h2 := ihj (c + 1)
+        have s := p480_tri_step q a j c (by convert h1 using 3 <;> omega) (by convert h2 using 3 <;> omega)
+          (by convert ihc using 3 <;> omega)
+        convert s using 3 <;> omega
+
+-- MODULE 3: the weights h, v and the identity K
+def p480_h (q : ℤ) (d : ℕ) : ℤ := q ^ ((d - 1) * d)
+
+def p480_v (q : ℤ) (s e : ℕ) : ℤ := p480_h q e * M q (s + 1) (s + 1 - e)
+
+theorem p480_h_zero (q : ℤ) : p480_h q 0 = 1 := by
+  unfold p480_h
+  rw [Nat.mul_zero, pow_zero]
+
+theorem p480_h_succ (q : ℤ) (e : ℕ) : p480_h q (e + 1) = p480_h q e * q ^ (2 * e) := by
+  unfold p480_h
+  rw [← pow_add]
+  congr 1
+  cases e with
+  | zero => rfl
+  | succ e =>
+    rw [Nat.add_sub_cancel, Nat.add_sub_cancel]
+    ring
+
+theorem p480_v_zero (q : ℤ) (s : ℕ) : p480_v q s 0 = 1 := by
+  unfold p480_v
+  rw [p480_h_zero, Nat.sub_zero, p480_M_diag q (s + 1)]
+  ring
+
+theorem p480_v_base (q : ℤ) (e : ℕ) : p480_v q 0 (e + 1) = 0 := by
+  unfold p480_v
+  rw [show 0 + 1 - (e + 1) = 0 by omega, p480_M_zero_col q 0]
+  ring
+
+theorem p480_V1 (q : ℤ) (s e : ℕ) :
+    p480_v q (s + 1) (e + 1) = p480_v q s (e + 1) + q ^ s * q ^ e * p480_v q s e := by
+  unfold p480_v
+  by_cases hes : e ≤ s
+  · obtain ⟨r, rfl⟩ : ∃ r, s = e + r := ⟨s - e, by omega⟩
+    rw [show e + r + 1 + 1 - (e + 1) = r + 1 by omega, show e + r + 1 - (e + 1) = r by omega,
+      show e + r + 1 - e = r + 1 by omega, p480_M_succ q (e + r + 1) r, p480_h_succ]
+    ring
+  · rw [show s + 1 + 1 - (e + 1) = 0 by omega, show s + 1 - (e + 1) = 0 by omega,
+      show s + 1 - e = 0 by omega, p480_M_zero_col q (s + 1), p480_M_zero_col q s]
+    ring
+
+theorem p480_V2 (q : ℤ) (s e : ℕ) :
+    p480_v q (s + 1) (e + 1) = q ^ (2 * e) * p480_v q s e + q ^ (e + 1) * p480_v q s (e + 1) := by
+  unfold p480_v
+  rw [p480_h_succ]
+  by_cases hes : e < s
+  · obtain ⟨r, rfl⟩ : ∃ r, s = e + r + 1 := ⟨s - e - 1, by omega⟩
+    have hp := p480_P2 q (e + r + 1 + 1) (r + 1) (by omega)
+    rw [show e + r + 1 + 1 - (r + 1) = e + 1 by omega] at hp
+    rw [show e + r + 1 + 1 + 1 - (e + 1) = r + 1 + 1 by omega, show e + r + 1 + 1 - (e + 1) = r + 1 by omega,
+      show e + r + 1 + 1 - e = r + 1 + 1 by omega, hp]
+    ring
+  · by_cases hes2 : e = s
+    · subst hes2
+      rw [show e + 1 + 1 - (e + 1) = 1 by omega, show e + 1 - (e + 1) = 0 by omega,
+        show e + 1 - e = 1 by omega, p480_M_col1 q (e + 1), p480_M_col1 q e, p480_M_zero_col q e]
+      ring
+    · rw [show s + 1 + 1 - (e + 1) = 0 by omega, show s + 1 - (e + 1) = 0 by omega,
+        show s + 1 - e = 0 by omega, p480_M_zero_col q (s + 1), p480_M_zero_col q s]
       ring
 
-lemma T_eq (q : ℤ) (m k : ℕ) :
-    T q (m + k + 1) (k + 1) = Hg (xq q) m (k + 1) m := by
-  unfold T
-  rw [if_neg (by omega)]
-  have e1 : m + k + 1 - (k + 1) = m := by omega
-  have e2 : m + k + 1 - 1 = m + k := by omega
-  have hc := conv (xq q) (by simp [xq]) m k 0
-  simp only [add_zero] at hc
-  rw [e1, e2, ← hc]
-  apply Finset.sum_congr rfl
-  intro i hi
-  simp only [Finset.mem_range] at hi
-  rw [I_eq_Jg q m i (by omega), M_eq_Mg]
-
-lemma second (q : ℤ) (n k : ℕ) (hk : k ≤ n) :
-    T q n k = q ^ ((n - k - 1) * (n - k)) * M q n k := by
-  cases k with
+theorem p480_K (q : ℤ) : ∀ s i : ℕ,
+    ∑ e ∈ Finset.range (i + 1), M q i e * p480_v q s e = M q (s + i) s := by
+  intro s
+  induction s with
   | zero =>
-    cases n with
-    | zero => simp [T, M]
-    | succ n => simp [T, M]
-  | succ k =>
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + k + 1 := ⟨n - (k + 1), by omega⟩
-    rw [T_eq]
-    cases m with
+    intro i
+    rw [Finset.sum_range_succ', p480_v_zero, Nat.zero_add,
+      Finset.sum_eq_zero (fun e _ => by rw [p480_v_base]; ring)]
+    ring
+  | succ s ihs =>
+    intro i
+    induction i with
     | zero =>
-      rw [Hg_succ_zero]
-      have e : 0 + k + 1 = k + 1 := by omega
-      rw [e, M_self]; simp
-    | succ a =>
-      rw [Hg_closed]
-      have e1 : a + 1 + k + 1 - (k + 1) = a + 1 := by omega
-      have e2 : k + 1 + (a + 1) = a + 1 + k + 1 := by omega
-      rw [e1, e2]
-      simp
+      rw [Finset.sum_range_one, p480_v_zero, p480_M_diag q 0, Nat.add_zero, p480_M_diag q (s + 1)]
+      ring
+    | succ i ihi =>
+      have hL : M q (s + 1 + (i + 1)) (s + 1) = M q (s + (i + 1)) s + q ^ s * M q (s + 1 + i) (s + 1) := by
+        rw [show s + 1 + (i + 1) = s + i + 1 + 1 by omega, show s + (i + 1) = s + i + 1 by omega,
+          show s + 1 + i = s + i + 1 by omega]
+        exact p480_M_succ q (s + i + 1) s
+      rw [hL, ← ihs (i + 1), ← ihi]
+      have hA : ∑ e ∈ Finset.range (i + 1), M q i e * q ^ e * p480_v q s e =
+          ∑ e ∈ Finset.range i, M q i (e + 1) * q ^ (e + 1) * p480_v q s (e + 1) + M q i 0 := by
+        rw [Finset.sum_range_succ', p480_v_zero, pow_zero, mul_one, mul_one]
+      have hB : ∑ e ∈ Finset.range (i + 1), M q i (e + 1) * q ^ (2 * e) * p480_v q s e =
+          ∑ e ∈ Finset.range i, M q i (e + 1) * q ^ (2 * e) * p480_v q s e := by
+        rw [Finset.sum_range_succ, p480_M_above q i (i + 1) (by omega)]
+        ring
+      have hR : ∑ e ∈ Finset.range (i + 1), M q i e * p480_v q (s + 1) e =
+          ∑ e ∈ Finset.range i, M q i (e + 1) * q ^ (2 * e) * p480_v q s e +
+          ∑ e ∈ Finset.range i, M q i (e + 1) * q ^ (e + 1) * p480_v q s (e + 1) + M q i 0 := by
+        rw [Finset.sum_range_succ', p480_v_zero, mul_one, ← Finset.sum_add_distrib]
+        congr 1
+        refine Finset.sum_congr rfl (fun e _ => ?_)
+        rw [p480_V2]
+        ring
+      have hT : ∀ e : ℕ, M q (i + 1) (e + 1) * p480_v q (s + 1) (e + 1) -
+          M q (i + 1) (e + 1) * p480_v q s (e + 1) =
+          q ^ s * (M q i e * q ^ e * p480_v q s e + M q i (e + 1) * q ^ (2 * e) * p480_v q s e) := by
+        intro e
+        rw [p480_V1, p480_M_succ]
+        ring
+      have hD : ∑ e ∈ Finset.range (i + 1 + 1), M q (i + 1) e * p480_v q (s + 1) e -
+          ∑ e ∈ Finset.range (i + 1 + 1), M q (i + 1) e * p480_v q s e =
+          q ^ s * (∑ e ∈ Finset.range (i + 1), M q i e * q ^ e * p480_v q s e +
+            ∑ e ∈ Finset.range (i + 1), M q i (e + 1) * q ^ (2 * e) * p480_v q s e) := by
+        rw [Finset.sum_range_succ' _ (i + 1), Finset.sum_range_succ' _ (i + 1), p480_v_zero, p480_v_zero,
+          add_sub_add_right_eq_sub, ← Finset.sum_sub_distrib, Finset.sum_congr rfl (fun e _ => hT e),
+          ← Finset.mul_sum, Finset.sum_add_distrib]
+      linear_combination hD + q ^ s * hA + q ^ s * hB - q ^ s * hR
 
-end OMA.P355401
+-- MODULE 4: the closed form of T (conjectures 1 and 2)
+theorem p480_Mtrunc_det (q : ℤ) (N : ℕ) : (Mtrunc q N).det = 1 := by
+  have hl : (Mtrunc q N).IsLowerTriangular := by
+    intro i j hij
+    exact p480_M_above q i.val j.val (Fin.lt_def.mp (OrderDual.toDual_lt_toDual.mp hij))
+  rw [Matrix.det_of_isLowerTriangular _ hl]
+  exact Finset.prod_eq_one (fun i _ => p480_M_diag q i.val)
 
+theorem p480_T_aux (q : ℤ) (s d : ℕ) :
+    ∑ i ∈ Finset.range (d + 1), I q d i * M q (s + i) s = p480_v q s d := by
+  have hinv : (Mtrunc q (d + 1))⁻¹ * Mtrunc q (d + 1) = 1 :=
+    Matrix.nonsing_inv_mul _ (by rw [p480_Mtrunc_det]; exact isUnit_one)
+  have hAt : ∀ i : Fin (d + 1),
+      Matrix.mulVec (Mtrunc q (d + 1)) (fun e : Fin (d + 1) => p480_v q s e.val) i = M q (s + i.val) s := by
+    intro i
+    rw [← p480_K q s i.val]
+    show ∑ e : Fin (d + 1), M q i.val e.val * p480_v q s e.val = _
+    rw [Fin.sum_univ_eq_sum_range (fun e => M q i.val e * p480_v q s e) (d + 1)]
+    symm
+    apply Finset.sum_subset
+    · intro x hx
+      rw [Finset.mem_range] at hx ⊢
+      have := i.isLt
+      omega
+    · intro x _ hx
+      rw [Finset.mem_range] at hx
+      rw [p480_M_above q i.val x (by omega)]
+      ring
+  have hI : ∀ i : Fin (d + 1), I q d i.val = (Mtrunc q (d + 1))⁻¹ (Fin.last d) i := by
+    intro i
+    unfold I
+    exact dif_pos (Nat.le_of_lt_succ i.isLt)
+  have h1 : ∑ i ∈ Finset.range (d + 1), I q d i * M q (s + i) s =
+      ∑ i : Fin (d + 1), (Mtrunc q (d + 1))⁻¹ (Fin.last d) i * M q (s + i.val) s := by
+    rw [← Fin.sum_univ_eq_sum_range (fun i => I q d i * M q (s + i) s) (d + 1)]
+    refine Finset.sum_congr rfl (fun i _ => ?_)
+    show I q d i.val * M q (s + i.val) s = _
+    rw [hI i]
+  have h2 : ∑ i : Fin (d + 1), (Mtrunc q (d + 1))⁻¹ (Fin.last d) i * M q (s + i.val) s =
+      Matrix.mulVec ((Mtrunc q (d + 1))⁻¹ * Mtrunc q (d + 1)) (fun e : Fin (d + 1) => p480_v q s e.val)
+        (Fin.last d) := by
+    rw [← Matrix.mulVec_mulVec]
+    show _ = ∑ i : Fin (d + 1), (Mtrunc q (d + 1))⁻¹ (Fin.last d) i *
+      Matrix.mulVec (Mtrunc q (d + 1)) (fun e : Fin (d + 1) => p480_v q s e.val) i
+    exact Finset.sum_congr rfl (fun i _ => by rw [hAt i])
+  rw [h1, h2, hinv, Matrix.one_mulVec, Fin.val_last]
+
+theorem p480_T_closed (q : ℤ) (n k : ℕ) (hk : k ≤ n) : T q n k = p480_h q (n - k) * M q n k := by
+  unfold T
+  by_cases hk0 : k = 0
+  · subst hk0
+    rw [if_pos rfl]
+    cases n with
+    | zero => rw [Nat.sub_self, p480_h_zero, p480_M_diag q 0, pow_zero, mul_one]
+    | succ n => rw [p480_M_zero_col, mul_zero, pow_succ, mul_zero]
+  · rw [if_neg hk0]
+    obtain ⟨s, rfl⟩ : ∃ s, n = s + 1 := ⟨n - 1, by omega⟩
+    rw [Nat.add_sub_cancel, p480_T_aux q s (s + 1 - k)]
+    unfold p480_v
+    rw [show s + 1 - (s + 1 - k) = k by omega]
+
+theorem p480_c2 (q : ℤ) (n k : ℕ) (hk : k ≤ n) : T q n k = q ^ ((n - k - 1) * (n - k)) * M q n k :=
+  p480_T_closed q n k hk
+
+theorem p480_c1 (q : ℤ) (n : ℕ) : T q (n + 1) 1 = q ^ (n * n - n) := by
+  rw [p480_T_closed q (n + 1) 1 (by omega), p480_M_col1, mul_one]
+  unfold p480_h
+  congr 1
+  rw [Nat.add_sub_cancel]
+  cases n with
+  | zero => rfl
+  | succ n => rw [Nat.add_sub_cancel, Nat.succ_mul, Nat.add_sub_cancel]
+
+-- MODULE 5: the convolution inverse g and the inverse matrix (conjecture 3)
+theorem p480_g_succ (q : ℤ) (n : ℕ) : g q (n + 1) =
+    -∑ i : Fin (n + 1), M q (n + 2) (i.val + 1) * g q i.val * T q (n + 2 - i.val) 1 := by
+  rw [g]
+
+theorem p480_g_zero (q : ℤ) : g q 0 = 1 := by
+  rw [g]
+
+theorem p480_conv (q : ℤ) (D : ℕ) :
+    ∑ j ∈ Finset.range (D + 1 + 1), M q (D + 2) (j + 1) * g q j * p480_h q (D + 1 - j) = 0 := by
+  have hg := p480_g_succ q D
+  rw [Fin.sum_univ_eq_sum_range (fun i => M q (D + 2) (i + 1) * g q i * T q (D + 2 - i) 1) (D + 1)] at hg
+  have hs : ∑ i ∈ Finset.range (D + 1), M q (D + 2) (i + 1) * g q i * T q (D + 2 - i) 1 =
+      ∑ i ∈ Finset.range (D + 1), M q (D + 2) (i + 1) * g q i * p480_h q (D + 1 - i) := by
+    refine Finset.sum_congr rfl (fun i hi => ?_)
+    rw [Finset.mem_range] at hi
+    rw [show D + 2 - i = D + 1 - i + 1 by omega, p480_T_closed q (D + 1 - i + 1) 1 (by omega),
+      p480_M_col1, Nat.add_sub_cancel, mul_one]
+  have hd : M q (D + 2) (D + 1 + 1) = 1 := p480_M_diag q (D + 2)
+  rw [Finset.sum_range_succ, hg, hs, hd, Nat.sub_self, p480_h_zero]
+  ring
+
+theorem p480_entry (q : ℤ) (N n k : ℕ) (hn : n < N) (hk : k < N) :
+    ∑ m ∈ Finset.range N, (if m ≤ n then T q n m else 0) * R q m k = if n = k then 1 else 0 := by
+  by_cases hnk : n < k
+  · rw [if_neg (by omega)]
+    refine Finset.sum_eq_zero (fun m _ => ?_)
+    by_cases hm : m ≤ n
+    · unfold R
+      rw [if_neg (show ¬ k ≤ m by omega), mul_zero]
+    · rw [if_neg hm, zero_mul]
+  · rcases k with _ | a
+    · rw [Finset.sum_eq_single 0]
+      · unfold R T
+        rw [if_pos (Nat.zero_le n), if_pos rfl, if_pos (Nat.le_refl 0), p480_g_zero, p480_M_diag q 0]
+        cases n with
+        | zero => rw [if_pos rfl, pow_zero]; ring
+        | succ n => rw [if_neg (by omega), pow_succ]; ring
+      · intro m _ hm0
+        obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+        unfold R
+        rw [if_pos (Nat.zero_le _), p480_M_zero_col]
+        ring
+      · intro h0
+        exact absurd (Finset.mem_range.mpr hk) h0
+    · obtain ⟨D, rfl⟩ : ∃ D, n = a + 1 + D := ⟨n - (a + 1), by omega⟩
+      have hsub : ∑ m ∈ Finset.Ico (a + 1) (a + 1 + D + 1), (if m ≤ a + 1 + D then T q (a + 1 + D) m else 0) *
+          R q m (a + 1) =
+          ∑ m ∈ Finset.range N, (if m ≤ a + 1 + D then T q (a + 1 + D) m else 0) * R q m (a + 1) := by
+        apply Finset.sum_subset
+        · intro x hx
+          rw [Finset.mem_Ico] at hx
+          rw [Finset.mem_range]
+          omega
+        · intro x _ hx
+          rw [Finset.mem_Ico] at hx
+          by_cases hm : x ≤ a + 1 + D
+          · unfold R
+            rw [if_neg (show ¬ a + 1 ≤ x by omega), mul_zero]
+          · rw [if_neg hm, zero_mul]
+      have hterm : ∀ j ∈ Finset.range (D + 1),
+          (if a + 1 + j ≤ a + 1 + D then T q (a + 1 + D) (a + 1 + j) else 0) * R q (a + 1 + j) (a + 1) =
+          M q (a + 1 + D) (a + 1) * (M q (D + 1) (j + 1) * g q j * p480_h q (D - j)) := by
+        intro j hj
+        rw [Finset.mem_range] at hj
+        have ht := p480_tri q a j (D - j)
+        rw [show a + j + (D - j) + 1 = a + 1 + D by omega, show a + j + 1 = a + 1 + j by omega,
+          show j + (D - j) + 1 = D + 1 by omega] at ht
+        unfold R
+        rw [if_pos (by omega), if_pos (by omega), p480_T_closed q (a + 1 + D) (a + 1 + j) (by omega),
+          show a + 1 + D - (a + 1 + j) = D - j by omega, show a + 1 + j - (a + 1) = j by omega]
+        linear_combination (p480_h q (D - j) * g q j) * ht
+      rw [← hsub, Finset.sum_Ico_eq_sum_range, show a + 1 + D + 1 - (a + 1) = D + 1 by omega,
+        Finset.sum_congr rfl hterm, ← Finset.mul_sum]
+      rcases D with _ | D
+      · rw [Finset.sum_range_one, if_pos rfl, p480_g_zero, Nat.sub_self, p480_h_zero,
+          p480_M_diag q (a + 1 + 0), p480_M_diag q (0 + 1)]
+        ring
+      · rw [p480_conv q D, if_neg (by omega), mul_zero]
+
+theorem p480_inv (q : ℤ) (N : ℕ) : (Ttrunc q N)⁻¹ = Matrix.of fun i j : Fin N => R q i j := by
+  apply Matrix.inv_eq_right_inv
+  ext i j
+  rw [Matrix.mul_apply]
+  have h := p480_entry q N i.val j.val i.isLt j.isLt
+  have h' := (Fin.sum_univ_eq_sum_range
+    (fun m => (if m ≤ i.val then T q i.val m else 0) * R q m j.val) N).trans h
+  by_cases hij : i = j
+  · subst hij
+    rw [Matrix.one_apply_eq]
+    rw [if_pos rfl] at h'
+    exact h'
+  · rw [Matrix.one_apply_ne hij]
+    rw [if_neg (fun hv => hij (Fin.ext hv))] at h'
+    exact h'
+
+theorem p480_c4 (q : ℤ) (n : ℕ) : g q n = R q (n + 1) 1 := by
+  unfold R
+  rw [if_pos (by omega), Nat.add_sub_cancel, p480_M_col1, mul_one]
+
+end OeisA355401Corrected
+
+open OMA.S_oeis_a355401 OeisA355401Corrected in
 theorem OMA.solution : type_of% @OMA.S_oeis_a355401.main := by
   intro q
-  refine ⟨?_, fun n k hk => OMA.P355401.second q n k hk⟩
-  intro n
-  rw [OMA.P355401.second q (n + 1) 1 (by omega), OMA.P355401.M_col_one]
-  have e : (n + 1 - 1 - 1) * (n + 1 - 1) = n * n - n := by
-    cases n with
-    | zero => rfl
-    | succ n => simp [Nat.add_mul]
-  rw [e]; ring
+  exact ⟨⟨p480_c1 q, p480_c2 q⟩, p480_inv q, p480_c4 q⟩
