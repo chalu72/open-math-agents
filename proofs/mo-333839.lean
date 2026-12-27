@@ -1,228 +1,349 @@
 import OMAStatements.S_mo_333839
+
 import Mathlib
 
-theorem OMA.S_cast {K : Type*} [Field K] (z : K) (hz : z ^ 2 = 2) (i : ℕ) :
-    ((OMA.S_mo_333839.S i : ℤ) : K) = (3 + 2 * z) ^ (3 ^ i) + (3 - 2 * z) ^ (3 ^ i) := by
-  induction i with
-  | zero =>
-    simp only [OMA.S_mo_333839.S, pow_zero, pow_one]
-    push_cast
-    ring
-  | succ i ih =>
-    have hab : (3 + 2 * z) ^ (3 ^ i) * (3 - 2 * z) ^ (3 ^ i) = 1 := by
-      rw [← mul_pow]
-      have h1 : (3 + 2 * z) * (3 - 2 * z) = 1 := by linear_combination (-4) * hz
-      rw [h1, one_pow]
-    simp only [OMA.S_mo_333839.S]
-    push_cast
-    rw [ih, pow_succ 3 i, pow_mul, pow_mul]
-    linear_combination (3 * ((3 + 2 * z) ^ (3 ^ i) + (3 - 2 * z) ^ (3 ^ i))) * hab
+/-!
+# Primality of 4 p^n - 1 by a Dickson iteration (Lucas N + 1 test)
 
-theorem OMA.odd_case (m N : ℕ) (hN : N + 1 = 4 * 3 ^ (m + 1))
-    (hs : (N : ℤ) ∣ OMA.S_mo_333839.S m ^ 2 - 3) : N.Prime := by
-  by_contra hnp
-  have h3pos : 0 < 3 ^ m := by positivity
-  have hpow : 3 ^ (m + 1) = 3 * 3 ^ m := by ring
-  have hNpos : 0 < N := by omega
-  have hN1 : N ≠ 1 := by omega
-  have hq : (N.minFac).Prime := Nat.minFac_prime hN1
-  have hqN : N.minFac ∣ N := Nat.minFac_dvd N
-  have hq2 : N.minFac ^ 2 ≤ N := Nat.minFac_sq_le_self hNpos hnp
-  generalize N.minFac = q at hq hqN hq2
-  have : Fact q.Prime := ⟨hq⟩
-  have hqn2 : ¬ (q ∣ 2) := by
-    intro h
-    have h2N : 2 ∣ N := by
-      rw [(Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp h] at hqN
-      exact hqN
+For an odd prime q take a commutative ring of characteristic q with an element s, s² = 2 (the quotient of
+the polynomial ring over ZMod q by X² - 2), and put a = 3 + 2s, b = 3 - 2s, so ab = 1 and a + b = 6. The image
+of T p i is a^(p^i) + b^(p^i), which vanishes iff a^(2 p^i) = -1. By Frobenius a^(q-1) = 1 or a^(q+1) = 1.
+If N divides T p n and q is the least prime factor of N, then a^g = 1 for g = gcd(q ± 1, 4 p^n), g does not
+divide 2 p^n, and g does not divide 4 p^(n-1) because T p (n-1) is coprime to N; so g = 4 p^n ≤ q + 1 and
+q = N. Conversely a prime N is 3 mod 8, 2 is a non-residue, (1 + s)^(N+1) = -1 and (1 + s)² = a.
+First part: for odd n the premise gives S(n-1)² ≡ 3, hence N divides S n and S(n-1) is coprime to N, and
+the second part applies with p = 3 (T 3 = S); for even n the number N is a difference of squares and N does
+not divide S n.
+-/
+
+namespace Mo333839Corrected
+open OMA.S_mo_333839
+
+-- MODULE 1: a commutative ring R of prime characteristic q > 2 with an element s, s^2 = 2
+theorem p464_spow {R : Type*} [CommRing R] (q : ℕ) [Fact q.Prime] (hq : q ≠ 2) (s : R) (hs : s ^ 2 = 2) :
+    s ^ q = (2 : R) ^ (q / 2) * s := by
+  have hodd : q = 2 * (q / 2) + 1 := by
+    have h := Nat.Prime.eq_two_or_odd (Fact.out : q.Prime)
     omega
-  have hqn3 : ¬ (q ∣ 3) := by
-    intro h
-    have h3N : 3 ∣ N := by
-      rw [(Nat.prime_dvd_prime_iff_eq hq Nat.prime_three).mp h] at hqN
-      exact hqN
-    omega
-  obtain ⟨z, hz⟩ : ∃ z : AlgebraicClosure (ZMod q), z ^ 2 = 2 :=
-    IsAlgClosed.exists_pow_nat_eq 2 (by norm_num)
-  have h2K : (2 : AlgebraicClosure (ZMod q)) ≠ 0 := by
-    intro h
-    apply hqn2
-    have hc : ((2 : ℕ) : AlgebraicClosure (ZMod q)) = 0 := by exact_mod_cast h
-    exact (CharP.cast_eq_zero_iff (AlgebraicClosure (ZMod q)) q 2).mp hc
-  have h3K : (3 : AlgebraicClosure (ZMod q)) ≠ 0 := by
-    intro h
-    apply hqn3
-    have hc : ((3 : ℕ) : AlgebraicClosure (ZMod q)) = 0 := by exact_mod_cast h
-    exact (CharP.cast_eq_zero_iff (AlgebraicClosure (ZMod q)) q 3).mp hc
-  have hsK : ((OMA.S_mo_333839.S m : ℤ) : AlgebraicClosure (ZMod q)) ^ 2 = 3 := by
-    have hd : (q : ℤ) ∣ OMA.S_mo_333839.S m ^ 2 - 3 :=
-      dvd_trans (Int.natCast_dvd_natCast.mpr hqN) hs
-    have h0 := (CharP.intCast_eq_zero_iff (AlgebraicClosure (ZMod q)) q _).mpr hd
-    push_cast at h0
-    linear_combination h0
-  rw [OMA.S_cast z hz m] at hsK
-  have hab : (3 + 2 * z) ^ (3 ^ m) * (3 - 2 * z) ^ (3 ^ m) = 1 := by
-    rw [← mul_pow]
-    have h1 : (3 + 2 * z) * (3 - 2 * z) = 1 := by linear_combination (-4) * hz
-    rw [h1, one_pow]
-  generalize ha : (3 + 2 * z) ^ (3 ^ m) = a at hsK hab
-  generalize (3 - 2 * z) ^ (3 ^ m) = b at hsK hab
-  have h1 : a ^ 4 - a ^ 2 + 1 = 0 := by
-    linear_combination a ^ 2 * hsK - (2 * a ^ 2 + 1 + a * b) * hab
-  have h6 : a ^ 6 = -1 := by linear_combination (a ^ 2 + 1) * h1
-  have h12 : a ^ 12 = 1 := by linear_combination (a ^ 6 - 1) * h6
-  have h4 : a ^ 4 ≠ 1 := by
-    intro h
-    apply h3K
-    linear_combination (-(a ^ 2 + 1)) * h + (a ^ 2 + 2) * h1
-  have h6n : a ^ 6 ≠ 1 := by
-    intro h
-    apply h2K
-    rw [h6] at h
-    linear_combination (-1) * h
-  have hord : orderOf (3 + 2 * z) = 4 * 3 ^ (m + 1) := by
-    apply orderOf_eq_of_pow_and_pow_div_prime (by positivity)
-    · have e : 4 * 3 ^ (m + 1) = 3 ^ m * 12 := by ring
-      rw [e, pow_mul, ha]
-      exact h12
-    · intro p hp hpd
-      have hp23 : p = 2 ∨ p = 3 := by
-        rcases (Nat.Prime.dvd_mul hp).mp hpd with h | h
-        · left
-          have h22 : p ∣ 2 ^ 2 := by norm_num; exact h
-          exact (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow h22)
-        · right
-          exact (Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp (hp.dvd_of_dvd_pow h)
-      rcases hp23 with rfl | rfl
-      · have e : 4 * 3 ^ (m + 1) / 2 = 3 ^ m * 6 := by
-          rw [show 4 * 3 ^ (m + 1) = (3 ^ m * 6) * 2 by ring]
-          exact Nat.mul_div_cancel _ (by norm_num)
-        rw [e, pow_mul, ha]
-        exact h6n
-      · have e : 4 * 3 ^ (m + 1) / 3 = 3 ^ m * 4 := by
-          rw [show 4 * 3 ^ (m + 1) = (3 ^ m * 4) * 3 by ring]
-          exact Nat.mul_div_cancel _ (by norm_num)
-        rw [e, pow_mul, ha]
-        exact h4
-  have hF2 : (2 : AlgebraicClosure (ZMod q)) ^ q = 2 := by
-    have h := congrArg (algebraMap (ZMod q) (AlgebraicClosure (ZMod q))) (ZMod.pow_card (2 : ZMod q))
-    rw [map_pow, map_ofNat] at h
-    exact h
-  have hF3 : (3 : AlgebraicClosure (ZMod q)) ^ q = 3 := by
-    have h := congrArg (algebraMap (ZMod q) (AlgebraicClosure (ZMod q))) (ZMod.pow_card (3 : ZMod q))
-    rw [map_pow, map_ofNat] at h
-    exact h
-  have hzq : z ^ q = z ∨ z ^ q = -z := by
-    have h : (z ^ q) ^ 2 = z ^ 2 := by
-      rw [← pow_mul, mul_comm, pow_mul, hz, hF2]
-    exact sq_eq_sq_iff_eq_or_eq_neg.mp h
-  have hw0 : (3 + 2 * z) ≠ 0 := by
-    intro h
-    have h1 : (3 + 2 * z) * (3 - 2 * z) = 1 := by linear_combination (-4) * hz
-    rw [h, zero_mul] at h1
-    exact zero_ne_one h1
-  have hp1 : (3 + 2 * z) ^ q = 3 + 2 * z ^ q := by
-    rw [add_pow_char, mul_pow, hF2, hF3]
-  have hp2 : (3 - 2 * z) ^ q = 3 - 2 * z ^ q := by
-    rw [sub_pow_char, mul_pow, hF2, hF3]
-  have hwq2 : (3 + 2 * z) ^ (q ^ 2) = 3 + 2 * z := by
-    rw [pow_two, pow_mul]
-    rcases hzq with h | h
-    · rw [hp1, h, hp1, h]
-    · rw [hp1, h]
-      have e : (3 + 2 * -z) = 3 - 2 * z := by ring
-      rw [e, hp2, h]
-      ring
-  have hqq : 4 ≤ q ^ 2 := by
-    have := Nat.pow_le_pow_left hq.two_le 2
-    omega
-  have hone : (3 + 2 * z) ^ (q ^ 2 - 1) = 1 := by
-    have h : (3 + 2 * z) ^ (q ^ 2 - 1) * (3 + 2 * z) = 1 * (3 + 2 * z) := by
-      rw [← pow_succ, one_mul]
-      have e : q ^ 2 - 1 + 1 = q ^ 2 := by omega
-      rw [e, hwq2]
-    exact mul_right_cancel₀ hw0 h
-  have hdvd : 4 * 3 ^ (m + 1) ∣ q ^ 2 - 1 := by
-    rw [← hord]
-    exact orderOf_dvd_of_pow_eq_one hone
-  have hle := Nat.le_of_dvd (by omega) hdvd
+  have h1 : s ^ (2 * (q / 2) + 1) = (2 : R) ^ (q / 2) * s := by rw [pow_succ, pow_mul, hs]
+  rw [← hodd] at h1
+  exact h1
+
+theorem p464_two_ne {R : Type*} [CommRing R] (q : ℕ) [Fact q.Prime] [CharP R q] (hq : q ≠ 2) : (-1 : R) ≠ 1 := by
+  intro h
+  have h2 : ((2 : ℕ) : R) = 0 := by
+    push_cast
+    linear_combination (-1 : R) * h
+  have h3 : q ∣ 2 := (CharP.cast_eq_zero_iff R q 2).mp h2
+  have h4 := Nat.le_of_dvd (by norm_num) h3
+  have h5 := Nat.Prime.two_le (Fact.out : q.Prime)
   omega
 
-theorem OMA.solution : type_of% @OMA.S_mo_333839.main := by
-  intro n hn h
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  simp only [Nat.add_sub_cancel] at h ⊢
-  have hSn : OMA.S_mo_333839.S (m + 1) =
-      OMA.S_mo_333839.S m ^ 3 - 3 * OMA.S_mo_333839.S m := rfl
-  have h3pos : 0 < 3 ^ (m + 1) := by positivity
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, N + 1 = 4 * 3 ^ (m + 1) := ⟨4 * 3 ^ (m + 1) - 1, by omega⟩
-  have hNnat : 4 * 3 ^ (m + 1) - 1 = N := by omega
-  have hNZ : (4 * 3 ^ (m + 1) - 1 : ℤ) = (N : ℤ) := by
-    have := congrArg (Nat.cast : ℕ → ℤ) hN
-    push_cast at this
-    linarith
-  rw [hNnat, hNZ, hSn]
-  rw [hNZ] at h
-  have hodd := OMA.odd_case m N hN
-  generalize OMA.S_mo_333839.S m = s at h hodd ⊢
-  have hsq : (N : ℤ) ∣ (2 * 3 ^ ((m + 1 + 1) / 2)) ^ 2 - s ^ 2 := by
+theorem p464_zmod_two_ne (q : ℕ) [Fact q.Prime] (hq : q ≠ 2) : (2 : ZMod q) ≠ 0 := by
+  intro h
+  have h2 : ((2 : ℕ) : ZMod q) = 0 := by
+    push_cast
+    exact h
+  have h3 : q ∣ 2 := (ZMod.natCast_eq_zero_iff 2 q).mp h2
+  have h4 := Nat.le_of_dvd (by norm_num) h3
+  have h5 := Nat.Prime.two_le (Fact.out : q.Prime)
+  omega
+
+theorem p464_c (R : Type*) [CommRing R] (q : ℕ) [Fact q.Prime] [CharP R q] (hq : q ≠ 2) :
+    (2 : R) ^ (q / 2) = 1 ∨ (2 : R) ^ (q / 2) = -1 := by
+  rcases ZMod.pow_div_two_eq_neg_one_or_one q (p464_zmod_two_ne q hq) with h | h
+  · left
+    have h1 := congrArg (ZMod.castHom (dvd_refl q) R) h
+    simpa only [map_pow, map_ofNat, map_one] using h1
+  · right
+    have h1 := congrArg (ZMod.castHom (dvd_refl q) R) h
+    simpa only [map_pow, map_ofNat, map_neg, map_one] using h1
+
+theorem p464_cneg (R : Type*) [CommRing R] (q : ℕ) [Fact q.Prime] [CharP R q] (hq : q ≠ 2) (hq8 : q % 8 = 3) :
+    (2 : R) ^ (q / 2) = -1 := by
+  have hns : ¬ IsSquare (2 : ZMod q) := by
+    rw [ZMod.exists_sq_eq_two_iff hq]
+    omega
+  have h0 : (2 : ZMod q) ^ (q / 2) ≠ 1 := fun h => hns ((ZMod.euler_criterion q (p464_zmod_two_ne q hq)).mpr h)
+  rcases ZMod.pow_div_two_eq_neg_one_or_one q (p464_zmod_two_ne q hq) with h | h
+  · exact absurd h h0
+  · have h1 := congrArg (ZMod.castHom (dvd_refl q) R) h
+    simpa only [map_pow, map_ofNat, map_neg, map_one] using h1
+
+theorem p464_natpow (R : Type*) [CommRing R] (q : ℕ) [Fact q.Prime] [CharP R q] (k : ℕ) : ((k : ℕ) : R) ^ q = k := by
+  have h1 := congrArg (ZMod.castHom (dvd_refl q) R) (ZMod.pow_card (k : ZMod q))
+  simpa only [map_pow, map_natCast] using h1
+
+theorem p464_aq {R : Type*} [CommRing R] (q : ℕ) [Fact q.Prime] [CharP R q] (hq : q ≠ 2) (s : R) (hs : s ^ 2 = 2) :
+    (3 + 2 * s) ^ q = 3 + 2 * ((2 : R) ^ (q / 2) * s) := by
+  have h3 : (3 : R) ^ q = 3 := by exact_mod_cast p464_natpow R q 3
+  have h2 : (2 : R) ^ q = 2 := by exact_mod_cast p464_natpow R q 2
+  rw [add_pow_char, mul_pow, p464_spow q hq s hs, h3, h2]
+
+theorem p464_ae {R : Type*} [CommRing R] (q : ℕ) [Fact q.Prime] [CharP R q] (hq : q ≠ 2) (s : R) (hs : s ^ 2 = 2) :
+    ∃ e : ℕ, 0 < e ∧ e ≤ q + 1 ∧ (3 + 2 * s) ^ e = 1 := by
+  have hab : (3 + 2 * s) * (3 - 2 * s) = 1 := by linear_combination (-4 : R) * hs
+  have hq2 := Nat.Prime.two_le (Fact.out : q.Prime)
+  have haq := p464_aq q hq s hs
+  rcases p464_c R q hq with h | h
+  · refine ⟨q - 1, by omega, by omega, ?_⟩
+    rw [h, one_mul] at haq
+    calc (3 + 2 * s) ^ (q - 1) = (3 + 2 * s) ^ (q - 1) * ((3 + 2 * s) * (3 - 2 * s)) := by rw [hab, mul_one]
+      _ = (3 + 2 * s) ^ (q - 1 + 1) * (3 - 2 * s) := by rw [pow_succ, mul_assoc]
+      _ = (3 + 2 * s) ^ q * (3 - 2 * s) := by rw [Nat.sub_add_cancel (by omega)]
+      _ = 1 := by rw [haq, hab]
+  · refine ⟨q + 1, by omega, le_refl _, ?_⟩
+    rw [pow_succ, haq, h]
+    linear_combination (-4 : R) * hs
+
+theorem p464_half {R : Type*} [CommRing R] (q : ℕ) [Fact q.Prime] [CharP R q] (hq : q ≠ 2) (s : R) (hs : s ^ 2 = 2)
+    (hc : (2 : R) ^ (q / 2) = -1) : (1 + s) ^ (q + 1) = -1 := by
+  rw [pow_succ, add_pow_char, one_pow, p464_spow q hq s hs, hc]
+  linear_combination (-1 : R) * hs
+
+-- MODULE 2: the image of T in a ring with a * b = 1, a + b = 6; T 3 = S
+theorem p464_Timg {R : Type*} [CommRing R] (a b : R) (hab : a * b = 1) (h6 : a + b = 6) (p i : ℕ) :
+    ((OMA.S_mo_333839.T p i : ℤ) : R) = a ^ (p ^ i) + b ^ (p ^ i) := by
+  induction i with
+  | zero =>
+    rw [OMA.S_mo_333839.T, pow_zero, pow_one, pow_one, h6, Int.cast_ofNat]
+  | succ i ih =>
+    have hxy : a ^ (p ^ i) * b ^ (p ^ i) = 1 := by rw [← mul_pow, hab, one_pow]
+    have h := Polynomial.eval_intCast_map (Int.castRingHom R) (Polynomial.dickson 1 (1 : ℤ) p) (OMA.S_mo_333839.T p i)
+    rw [Polynomial.map_dickson, map_one, ih, Polynomial.dickson_one_one_eval_add_inv _ _ hxy] at h
+    rw [OMA.S_mo_333839.T, pow_succ, pow_mul, pow_mul, h]
+    rfl
+
+theorem p464_Tkey {R : Type*} [CommRing R] (a b : R) (hab : a * b = 1) (h6 : a + b = 6) (p i : ℕ) :
+    a ^ (2 * p ^ i) + 1 = a ^ (p ^ i) * ((OMA.S_mo_333839.T p i : ℤ) : R) := by
+  have hxy : a ^ (p ^ i) * b ^ (p ^ i) = 1 := by rw [← mul_pow, hab, one_pow]
+  rw [p464_Timg a b hab h6, mul_add, hxy, two_mul, pow_add]
+
+theorem p464_Tback {R : Type*} [CommRing R] (a b : R) (hab : a * b = 1) (h6 : a + b = 6) (p i : ℕ)
+    (h : a ^ (2 * p ^ i) = -1) : ((OMA.S_mo_333839.T p i : ℤ) : R) = 0 := by
+  have hxy : a ^ (p ^ i) * b ^ (p ^ i) = 1 := by rw [← mul_pow, hab, one_pow]
+  have hk := p464_Tkey a b hab h6 p i
+  rw [h, neg_add_cancel] at hk
+  calc ((OMA.S_mo_333839.T p i : ℤ) : R) = b ^ (p ^ i) * (a ^ (p ^ i) * ((OMA.S_mo_333839.T p i : ℤ) : R)) := by
+        rw [← mul_assoc, mul_comm (b ^ (p ^ i)), hxy, one_mul]
+    _ = 0 := by rw [← hk, mul_zero]
+
+theorem p464_T3 (i : ℕ) : OMA.S_mo_333839.T 3 i = OMA.S_mo_333839.S i := by
+  induction i with
+  | zero => rw [OMA.S_mo_333839.T, OMA.S_mo_333839.S]
+  | succ i ih =>
+    have hd : Polynomial.dickson 1 (1 : ℤ) 3 = Polynomial.X * (Polynomial.X * Polynomial.X - Polynomial.C 1 * 2)
+        - Polynomial.C 1 * Polynomial.X := by
+      rw [show (3 : ℕ) = 1 + 2 from rfl, Polynomial.dickson_add_two, show (1 + 1 : ℕ) = 0 + 2 from rfl,
+        Polynomial.dickson_add_two, zero_add, Polynomial.dickson_one, Polynomial.dickson_zero]
+      norm_num
+    rw [OMA.S_mo_333839.T, OMA.S_mo_333839.S, ih, hd]
+    simp only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_ofNat]
+    ring
+
+-- MODULE 3: arithmetic lemma; both directions in the ring R
+theorem p464_arith (p n g : ℕ) (hp : Nat.Prime p) (hn : 1 ≤ n) (h1 : g ∣ 4 * p ^ n) (h2 : ¬ g ∣ 2 * p ^ n)
+    (h3 : ¬ g ∣ 4 * p ^ (n - 1)) : g = 4 * p ^ n := by
+  obtain ⟨u, v, hu, hv, rfl⟩ := dvd_mul.mp h1
+  obtain ⟨i, hi, rfl⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp (show u ∣ 2 ^ 2 from hu)
+  obtain ⟨j, hj, rfl⟩ := (Nat.dvd_prime_pow hp).mp hv
+  have hi2 : i = 2 := by
+    by_contra hne
+    have hi1 : i ≤ 1 := by omega
+    have h21 : 2 ^ i ∣ 2 := by
+      have h := pow_dvd_pow 2 hi1
+      rw [pow_one] at h
+      exact h
+    exact h2 (Nat.mul_dvd_mul h21 (pow_dvd_pow p hj))
+  have hjn : j = n := by
+    by_contra hne
+    exact h3 (Nat.mul_dvd_mul hu (pow_dvd_pow p (by omega)))
+  rw [hi2, hjn]
+  norm_num
+
+theorem p464_oddpow {R : Type*} [CommRing R] (u : R) (m : ℕ) (h : u ^ 2 = 1) : u ^ (2 * m + 1) = u := by
+  rw [pow_succ, pow_mul, h, one_pow, one_mul]
+
+theorem p464_back {R : Type*} [CommRing R] (q : ℕ) [Fact q.Prime] [CharP R q] (hq : q ≠ 2) (s : R) (hs : s ^ 2 = 2)
+    (p n : ℕ) (hp : Nat.Prime p) (hp2 : p ≠ 2) (hn : 1 ≤ n) (hT : ((OMA.S_mo_333839.T p n : ℤ) : R) = 0)
+    (hT' : ((OMA.S_mo_333839.T p (n - 1) : ℤ) : R) ≠ 0) : 4 * p ^ n ≤ q + 1 := by
+  have hab : (3 + 2 * s) * (3 - 2 * s) = 1 := by linear_combination (-4 : R) * hs
+  have h6 : (3 + 2 * s) + (3 - 2 * s) = 6 := by ring
+  have hm1 : (-1 : R) ≠ 1 := p464_two_ne q hq
+  have h2n : (3 + 2 * s) ^ (2 * p ^ n) = -1 := by
+    have hk := p464_Tkey _ _ hab h6 p n
+    rw [hT, mul_zero] at hk
+    exact eq_neg_of_add_eq_zero_left hk
+  have h4n : (3 + 2 * s) ^ (4 * p ^ n) = 1 := by
+    rw [show 4 * p ^ n = (2 * p ^ n) * 2 by ring, pow_mul, h2n]
+    norm_num
+  obtain ⟨e, he0, heq, he⟩ := p464_ae q hq s hs
+  have hg : (3 + 2 * s) ^ (Nat.gcd e (4 * p ^ n)) = 1 := pow_gcd_eq_one.mpr ⟨he, h4n⟩
+  have hgd : Nat.gcd e (4 * p ^ n) = 4 * p ^ n := by
+    refine p464_arith p n _ hp hn (Nat.gcd_dvd_right _ _) ?_ ?_
+    · rintro ⟨k, hk⟩
+      rw [hk, pow_mul, hg, one_pow] at h2n
+      exact hm1 h2n.symm
+    · rintro ⟨k, hk⟩
+      have hu2 : ((3 + 2 * s) ^ (2 * p ^ (n - 1))) ^ 2 = 1 := by
+        rw [← pow_mul, show 2 * p ^ (n - 1) * 2 = 4 * p ^ (n - 1) by ring, hk, pow_mul, hg, one_pow]
+      have hup : ((3 + 2 * s) ^ (2 * p ^ (n - 1))) ^ p = -1 := by
+        rw [← pow_mul, mul_assoc, ← pow_succ, Nat.sub_add_cancel hn]
+        exact h2n
+      obtain ⟨m, hm⟩ : ∃ m, p = 2 * m + 1 := ⟨p / 2, by have h := Nat.Prime.eq_two_or_odd hp; omega⟩
+      have hodd := p464_oddpow ((3 + 2 * s) ^ (2 * p ^ (n - 1))) m hu2
+      rw [← hm, hup] at hodd
+      exact hT' (p464_Tback _ _ hab h6 p (n - 1) hodd.symm)
+  have hle := Nat.le_of_dvd he0 (Nat.gcd_dvd_left e (4 * p ^ n))
+  rw [hgd] at hle
+  omega
+
+theorem p464_fwd {R : Type*} [CommRing R] (q : ℕ) [Fact q.Prime] [CharP R q] (hq : q ≠ 2) (hq8 : q % 8 = 3)
+    (s : R) (hs : s ^ 2 = 2) (p n : ℕ) (hqN : q + 1 = 4 * p ^ n) : ((OMA.S_mo_333839.T p n : ℤ) : R) = 0 := by
+  have hab : (3 + 2 * s) * (3 - 2 * s) = 1 := by linear_combination (-4 : R) * hs
+  have h6 : (3 + 2 * s) + (3 - 2 * s) = 6 := by ring
+  have h := p464_half q hq s hs (p464_cneg R q hq hq8)
+  apply p464_Tback _ _ hab h6 p n
+  have ha : (3 + 2 * s) = (1 + s) ^ 2 := by linear_combination (-1 : R) * hs
+  rw [ha, ← pow_mul, show 2 * (2 * p ^ n) = q + 1 by omega]
+  exact h
+
+-- MODULE 4: the ring exists; conjunct 2
+theorem p464_ring (q : ℕ) [Fact q.Prime] : ∃ (R : Type) (_ : CommRing R) (_ : CharP R q) (s : R), s ^ 2 = 2 := by
+  have hdeg : (Polynomial.X ^ 2 - Polynomial.C 2 : Polynomial (ZMod q)).degree ≠ 0 := by
+    rw [Polynomial.degree_X_pow_sub_C (by norm_num)]
+    norm_num
+  have := AdjoinRoot.nontrivial (Polynomial.X ^ 2 - Polynomial.C 2 : Polynomial (ZMod q)) hdeg
+  refine ⟨AdjoinRoot (Polynomial.X ^ 2 - Polynomial.C 2 : Polynomial (ZMod q)), inferInstance,
+    charP_of_injective_algebraMap (algebraMap (ZMod q) _).injective q, AdjoinRoot.root _, ?_⟩
+  have h := AdjoinRoot.eval₂_root (Polynomial.X ^ 2 - Polynomial.C 2 : Polynomial (ZMod q))
+  rw [Polynomial.eval₂_sub, Polynomial.eval₂_pow, Polynomial.eval₂_X, Polynomial.eval₂_C, map_ofNat] at h
+  exact sub_eq_zero.mp h
+
+theorem p464_c2 (p n : ℕ) (hp : Nat.Prime p) (hp2 : p ≠ 2) (hn : 1 ≤ n)
+    (hco : IsCoprime (OMA.S_mo_333839.T p (n - 1)) (4 * (p : ℤ) ^ n - 1)) :
+    ((4 * p ^ n - 1 : ℕ).Prime ↔ (4 * (p : ℤ) ^ n - 1) ∣ OMA.S_mo_333839.T p n) := by
+  have hp3 : 3 ≤ p := by
+    have h := Nat.Prime.two_le hp
+    omega
+  have hpn : 3 ≤ p ^ n := le_trans hp3 (Nat.le_self_pow (by omega) p)
+  have hodd : p ^ n % 2 = 1 := Nat.odd_iff.mp (Odd.pow (Nat.Prime.odd_of_ne_two hp hp2))
+  have hcast : ((4 * p ^ n - 1 : ℕ) : ℤ) = 4 * (p : ℤ) ^ n - 1 := by
+    rw [Nat.cast_sub (by omega)]
+    push_cast
+    ring
+  constructor
+  · intro hN
+    have : Fact (4 * p ^ n - 1).Prime := ⟨hN⟩
+    obtain ⟨R, iR, iC, s, hs⟩ := p464_ring (4 * p ^ n - 1)
+    have h := p464_fwd (R := R) (4 * p ^ n - 1) (by omega) (by omega) s hs p n (by omega)
+    rw [← hcast]
+    exact (CharP.intCast_eq_zero_iff R (4 * p ^ n - 1) _).mp h
+  · intro hd
+    have hq : Nat.Prime (Nat.minFac (4 * p ^ n - 1)) := Nat.minFac_prime (by omega)
+    have hqN : Nat.minFac (4 * p ^ n - 1) ∣ 4 * p ^ n - 1 := Nat.minFac_dvd _
+    generalize Nat.minFac (4 * p ^ n - 1) = q at hq hqN
+    have : Fact q.Prime := ⟨hq⟩
+    have hq2 : q ≠ 2 := by
+      rintro rfl
+      omega
+    obtain ⟨R, iR, iC, s, hs⟩ := p464_ring q
+    have hqZ : (q : ℤ) ∣ 4 * (p : ℤ) ^ n - 1 := by
+      rw [← hcast]
+      exact Int.natCast_dvd_natCast.mpr hqN
+    have hT : ((OMA.S_mo_333839.T p n : ℤ) : R) = 0 := (CharP.intCast_eq_zero_iff R q _).mpr (dvd_trans hqZ hd)
+    have hT' : ((OMA.S_mo_333839.T p (n - 1) : ℤ) : R) ≠ 0 := by
+      intro h0
+      have h1 := (CharP.intCast_eq_zero_iff R q _).mp h0
+      have hu : IsUnit (q : ℤ) := IsCoprime.isUnit_of_dvd' hco h1 hqZ
+      have h2 := Int.isUnit_iff.mp hu
+      have h3 := Nat.Prime.two_le hq
+      omega
+    have hle := p464_back q hq2 s hs p n hp hp2 hn hT hT'
+    have hqle : q ≤ 4 * p ^ n - 1 := Nat.le_of_dvd (by omega) hqN
+    have hqe : q = 4 * p ^ n - 1 := by omega
+    rw [← hqe]
+    exact hq
+
+-- MODULE 5: conjunct 1
+theorem p464_c1odd (j : ℕ)
+    (hsq : (4 * 3 ^ (2 * j + 1) - 1 : ℤ) ∣ OMA.S_mo_333839.S (2 * j) ^ 2 - (2 * 3 ^ (j + 1)) ^ 2) :
+    (4 * 3 ^ (2 * j + 1) - 1 : ℕ).Prime ∧ (4 * 3 ^ (2 * j + 1) - 1 : ℤ) ∣ OMA.S_mo_333839.S (2 * j + 1) := by
+  obtain ⟨c, hc⟩ := hsq
+  have hx : OMA.S_mo_333839.S (2 * j) ^ 2 - 3 = (4 * 3 ^ (2 * j + 1) - 1 : ℤ) * (c + 3) := by
+    linear_combination hc
+  have hdiv : (4 * 3 ^ (2 * j + 1) - 1 : ℤ) ∣ OMA.S_mo_333839.S (2 * j + 1) := by
+    refine ⟨OMA.S_mo_333839.S (2 * j) * (c + 3), ?_⟩
+    rw [OMA.S_mo_333839.S]
+    linear_combination OMA.S_mo_333839.S (2 * j) * hx
+  refine ⟨?_, hdiv⟩
+  have hco : IsCoprime (OMA.S_mo_333839.T 3 (2 * j + 1 - 1)) (4 * ((3 : ℕ) : ℤ) ^ (2 * j + 1) - 1) := by
+    rw [Nat.add_sub_cancel, p464_T3, Nat.cast_ofNat]
+    refine ⟨OMA.S_mo_333839.S (2 * j) * (4 * 3 ^ (2 * j)), -(c + 3) * (4 * 3 ^ (2 * j)) - 1, ?_⟩
+    linear_combination (4 * 3 ^ (2 * j) : ℤ) * hx
+  have h := p464_c2 3 (2 * j + 1) Nat.prime_three (by norm_num) (by omega) hco
+  rw [p464_T3, Nat.cast_ofNat] at h
+  exact h.mpr hdiv
+
+theorem p464_c1even (j : ℕ)
+    (h : (4 * 3 ^ (2 * j + 1 + 1) - 1 : ℤ) ∣ 2 * 3 ^ (j + 1) - OMA.S_mo_333839.S (2 * j + 1) ∨
+      (4 * 3 ^ (2 * j + 1 + 1) - 1 : ℤ) ∣ 2 * 3 ^ (j + 1) + OMA.S_mo_333839.S (2 * j + 1)) :
+    ¬ (4 * 3 ^ (2 * j + 1 + 1) - 1 : ℕ).Prime ∧ ¬ (4 * 3 ^ (2 * j + 1 + 1) - 1 : ℤ) ∣ OMA.S_mo_333839.S (2 * j + 1 + 1) := by
+  have hw : 3 ≤ 3 ^ (j + 1) := Nat.le_self_pow (by omega) 3
+  constructor
+  · obtain ⟨v, hv⟩ : ∃ v, 3 ^ (j + 1) = v + 1 := ⟨3 ^ (j + 1) - 1, by omega⟩
+    have e1 : 4 * 3 ^ (2 * j + 1 + 1) = (2 * v + 1) * (2 * v + 3) + 1 := by
+      rw [show 2 * j + 1 + 1 = (j + 1) + (j + 1) by ring, pow_add, hv]
+      ring
+    rw [e1, Nat.add_sub_cancel]
+    exact Nat.not_prime_mul (by omega) (by omega)
+  · intro hd
+    have hwz : (3 : ℤ) ≤ 3 ^ (j + 1) := by exact_mod_cast hw
+    have e2 : (4 * 3 ^ (2 * j + 1 + 1) - 1 : ℤ) = 4 * (3 ^ (j + 1)) ^ 2 - 1 := by ring
+    rw [e2] at h hd
+    rw [OMA.S_mo_333839.S] at hd
+    have key : (4 * (3 ^ (j + 1)) ^ 2 - 1 : ℤ) ∣ 4 * 3 ^ (j + 1) := by
+      obtain ⟨d, hd⟩ := hd
+      rcases h with ⟨c, hc⟩ | ⟨c, hc⟩
+      · refine ⟨OMA.S_mo_333839.S (2 * j + 1) * (1 - 4 * 3 ^ (j + 1) * c + (4 * (3 ^ (j + 1)) ^ 2 - 1) * c ^ 2) - d + 2 * c, ?_⟩
+        linear_combination (2 - OMA.S_mo_333839.S (2 * j + 1) * (OMA.S_mo_333839.S (2 * j + 1) + 2 * 3 ^ (j + 1)
+          - (4 * (3 ^ (j + 1)) ^ 2 - 1) * c)) * hc - hd
+      · refine ⟨-OMA.S_mo_333839.S (2 * j + 1) * (1 - 4 * 3 ^ (j + 1) * c + (4 * (3 ^ (j + 1)) ^ 2 - 1) * c ^ 2) + d + 2 * c, ?_⟩
+        linear_combination (2 + OMA.S_mo_333839.S (2 * j + 1) * (2 * 3 ^ (j + 1) - OMA.S_mo_333839.S (2 * j + 1)
+          - (4 * (3 ^ (j + 1)) ^ 2 - 1) * c)) * hc + hd
+    have hle := Int.le_of_dvd (by positivity) key
+    nlinarith
+theorem p464_c1 (n : ℕ) (hn : 1 ≤ n)
+    (h : OMA.S_mo_333839.S (n - 1) ≡ 2 * 3 ^ ((n + 1) / 2) [ZMOD 4 * 3 ^ n - 1] ∨
+      OMA.S_mo_333839.S (n - 1) ≡ -(2 * 3 ^ ((n + 1) / 2)) [ZMOD 4 * 3 ^ n - 1]) :
+    ((4 * 3 ^ n - 1 : ℕ).Prime ↔ (4 * 3 ^ n - 1 : ℤ) ∣ OMA.S_mo_333839.S n) := by
+  have h' : (4 * 3 ^ n - 1 : ℤ) ∣ 2 * 3 ^ ((n + 1) / 2) - OMA.S_mo_333839.S (n - 1) ∨
+      (4 * 3 ^ n - 1 : ℤ) ∣ 2 * 3 ^ ((n + 1) / 2) + OMA.S_mo_333839.S (n - 1) := by
     rcases h with h | h
-    · exact Int.modEq_iff_dvd.mp (h.pow 2)
-    · have := Int.modEq_iff_dvd.mp (h.pow 2)
-      rwa [neg_sq] at this
-  rcases Nat.even_or_odd (m + 1) with ⟨k, hk⟩ | ⟨k, hk⟩
-  · -- even case: N is composite and does not divide S n
-    have hc : (m + 1 + 1) / 2 = k := by omega
-    rw [hc] at hsq h
-    have hkpos : 1 ≤ k := by omega
-    have h3k : 3 ≤ 3 ^ k := by
-      calc 3 = 3 ^ 1 := by norm_num
-        _ ≤ 3 ^ k := Nat.pow_le_pow_right (by norm_num) hkpos
-    have hNk : N + 1 = 4 * (3 ^ k) ^ 2 := by
-      rw [hN, hk, ← two_mul, mul_comm 2 k, pow_mul]
-    have hnotprime : ¬ N.Prime := by
-      obtain ⟨u, hu⟩ : ∃ u, 2 * 3 ^ k = u + 2 := ⟨2 * 3 ^ k - 2, by omega⟩
-      have h4 : N + 1 = (u + 2) ^ 2 := by rw [hNk, ← hu]; ring
-      have hprod : N = (u + 1) * (u + 3) := by
-        have e : (u + 2) ^ 2 = (u + 1) * (u + 3) + 1 := by ring
-        omega
-      rw [hprod]
-      exact Nat.not_prime_mul (by omega) (by omega)
-    have hnotdvd : ¬ ((N : ℤ) ∣ s ^ 3 - 3 * s) := by
-      intro hd
-      have hNkZ : (N : ℤ) + 1 = 4 * (3 ^ k) ^ 2 := by exact_mod_cast hNk
-      have h3kZ : (3 : ℤ) ≤ 3 ^ k := by exact_mod_cast h3k
-      have h2c : (N : ℤ) ∣ 4 * 3 ^ k := by
-        obtain ⟨e1, he1⟩ := hsq
-        obtain ⟨e2, he2⟩ := hd
-        rcases h with h | h
-        · obtain ⟨e3, he3⟩ := Int.modEq_iff_dvd.mp h
-          refine ⟨2 * e3 + s - s * e1 - e2, ?_⟩
-          linear_combination 2 * he3 - he2 - s * he1 - s * hNkZ
-        · obtain ⟨e3, he3⟩ := Int.modEq_iff_dvd.mp h
-          refine ⟨-(2 * e3 + s - s * e1 - e2), ?_⟩
-          linear_combination (-2) * he3 + he2 + s * he1 + s * hNkZ
-      have hle := Int.le_of_dvd (by positivity) h2c
-      have hmul : (3 : ℤ) ^ k * 3 ≤ 3 ^ k * 3 ^ k :=
-        mul_le_mul_of_nonneg_left h3kZ (by positivity)
-      nlinarith
-    exact ⟨fun hp => absurd hp hnotprime, fun hd => absurd hd hnotdvd⟩
-  · -- odd case: both sides hold
-    have hc : (m + 1 + 1) / 2 = k + 1 := by omega
-    rw [hc] at hsq h
-    have hm : m = 2 * k := by omega
-    have hNkZ : (N : ℤ) + 1 = 4 * 3 ^ (2 * k + 1) := by
-      have := congrArg (Nat.cast : ℕ → ℤ) hN
-      push_cast at this
-      rw [hm] at this
-      exact this
-    have hs3 : (N : ℤ) ∣ s ^ 2 - 3 := by
-      obtain ⟨e1, he1⟩ := hsq
-      refine ⟨3 - e1, ?_⟩
-      have e : ((2 : ℤ) * 3 ^ (k + 1)) ^ 2 = 3 * (4 * 3 ^ (2 * k + 1)) := by ring
-      linear_combination (-1) * he1 + e - 3 * hNkZ
-    have hdv : (N : ℤ) ∣ s ^ 3 - 3 * s := by
-      have e : s ^ 3 - 3 * s = s * (s ^ 2 - 3) := by ring
-      rw [e]
-      exact Dvd.dvd.mul_left hs3 s
-    exact ⟨fun _ => hdv, fun _ => hodd hs3⟩
+    · exact Or.inl (Int.modEq_iff_dvd.mp h)
+    · right
+      have h1 := Int.modEq_iff_dvd.mp h
+      rw [show -(2 * 3 ^ ((n + 1) / 2)) - OMA.S_mo_333839.S (n - 1)
+        = -(2 * 3 ^ ((n + 1) / 2) + OMA.S_mo_333839.S (n - 1)) by ring, dvd_neg] at h1
+      exact h1
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  rw [Nat.add_sub_cancel] at h'
+  rcases Nat.even_or_odd' k with ⟨j, rfl | rfl⟩
+  · rw [show (2 * j + 1 + 1) / 2 = j + 1 by omega] at h'
+    have hsq : (4 * 3 ^ (2 * j + 1) - 1 : ℤ) ∣ OMA.S_mo_333839.S (2 * j) ^ 2 - (2 * 3 ^ (j + 1)) ^ 2 := by
+      rcases h' with ⟨c, hc⟩ | ⟨c, hc⟩
+      · exact ⟨-c * (2 * 3 ^ (j + 1) + OMA.S_mo_333839.S (2 * j)),
+          by linear_combination (-(2 * 3 ^ (j + 1) + OMA.S_mo_333839.S (2 * j))) * hc⟩
+      · exact ⟨c * (OMA.S_mo_333839.S (2 * j) - 2 * 3 ^ (j + 1)),
+          by linear_combination (OMA.S_mo_333839.S (2 * j) - 2 * 3 ^ (j + 1)) * hc⟩
+    obtain ⟨h1, h2⟩ := p464_c1odd j hsq
+    exact ⟨fun _ => h2, fun _ => h1⟩
+  · rw [show (2 * j + 1 + 1 + 1) / 2 = j + 1 by omega] at h'
+    obtain ⟨h1, h2⟩ := p464_c1even j h'
+    exact ⟨fun hp => absurd hp h1, fun hd => absurd hd h2⟩
+
+end Mo333839Corrected
+
+open OMA.S_mo_333839 Mo333839Corrected in
+theorem OMA.solution : type_of% @OMA.S_mo_333839.main := by
+  exact ⟨p464_c1, p464_c2⟩
