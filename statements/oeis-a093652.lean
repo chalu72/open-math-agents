@@ -9,31 +9,28 @@ The conjecture is b(n) = A082630(n) for every n >= 1. The auxiliary
 sequence b has initial values 1, 2, 5, 8 and recurrence
 b(n) = 4*b(n-2) - b(n-4) for n >= 5.
 
-A082630 is specified by Zhuorui He's published sequential algorithm
-(July 16, 2025), which starts at (X,Y)=(1,1), emits X, repeatedly
-replaces Y by X+Y while 7*(X+Y) <= 11*X, and then replaces X by X+Y.
-The inner loop runs at most once for positive X,Y: after one update,
-7*(X+(X+Y)) > 11*X. Thus the conditional below implements that loop.
-All reachable coordinates are positive. Neither definition uses the
-conjectured recurrence for A082630.
+A082630 is specified as in the OEIS entry: S(0) = (1, 1) and S(n+1) = I(S(n)),
+where I inserts x + y between any two adjacent terms x, y of the row with
+7*y <= 11*x (all insertions of a round are decided on the old row), and the
+sequence is the termwise limit of the rows. `main` says that for every n >= 1
+the n-th term of S(m) equals b(n) for all sufficiently large m. Integer values
+retain ordinary subtraction in the recurrence; index n-1 is used because the
+source starts at n=1.
 
-This formulation uses the published sequential algorithm as the
-specification of A082630. Its equivalence to the original simultaneous
-finite-row insertion limit is not formalized here. Integer values retain
-ordinary subtraction in the recurrence; both definitions use index n-1
-because the source starts at n=1.
+Corrected statement, following issue 258085: A082630 is no longer specified by the sequential (X, Y) algorithm
+of a 2025 comment (`step`, `state`, `a082630` are removed) but by its definition in the OEIS entry, the limit
+of the rows produced by simultaneous insertion (`ins`, `S`). `main` now includes the existence of the limit.
 -/
 
 namespace OMA.S_oeis_a093652
 
-def step (p : ℤ × ℤ) : ℤ × ℤ :=
-  if 7 * (p.1 + p.2) ≤ 11 * p.1 then
-    (2 * p.1 + p.2, p.1 + p.2)
-  else (p.1 + p.2, p.2)
+def ins : List ℤ → List ℤ
+  | x :: y :: l => if 7 * y ≤ 11 * x then x :: (x + y) :: ins (y :: l) else x :: ins (y :: l)
+  | l => l
 
-def state : ℕ → ℤ × ℤ
-  | 0 => (1, 1)
-  | n + 1 => step (state n)
+def S : ℕ → List ℤ
+  | 0 => [1, 1]
+  | n + 1 => ins (S n)
 
 def bZero : ℕ → ℤ
   | 0 => 1
@@ -44,9 +41,7 @@ def bZero : ℕ → ℤ
 
 def b (n : ℕ) : ℤ := bZero (n - 1)
 
-def a082630 (n : ℕ) : ℤ := (state (n - 1)).1
-
-theorem main : ∀ n : ℕ, 1 ≤ n → b n = a082630 n := by
+theorem main : ∀ n : ℕ, 1 ≤ n → ∃ N : ℕ, ∀ m : ℕ, N ≤ m → (S m)[n - 1]? = some (b n) := by
   sorry
 
 end OMA.S_oeis_a093652
