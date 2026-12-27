@@ -34,6 +34,12 @@ Formalization notes.
 * The entry also records two further, separately numbered conjectures (CONJECTURE 2 on the
   row generating functions via A115139 and A108299, CONJECTURE 3 on the column generating
   functions via A191314); they are not part of this statement.
+
+Corrected statement, following issue 340451: Conjecture 2 of the entry (the generating function of row n is a
+rational function with numerator and denominator given by rows of A115139 and A108299), which was left
+out, is added to `main` in cleared form, as an identity of formal power series with explicit binomial
+coefficients. The rows used are rows n + 1 of both triangles; this reading is fixed by the entry's example
+F_3(x) = (1 − 2x²)/(1 − x − 3x² + 2x³ + x⁴). Conjecture 3 is still not stated.
 -/
 
 namespace OMA.S_oeis_a205573
@@ -47,8 +53,14 @@ def B (n : ℕ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℕ :=
 def M (n k : ℕ) : ℕ := (B n ^ k) (Fin.last n) (Fin.last n)
 
 theorem main :
-    (∀ n j : ℕ, j ≤ 2 * n + 1 → M n j = Nat.choose j (j / 2)) ∧
-    (∀ j : ℕ, ∃ N : ℕ, ∀ n : ℕ, N ≤ n → M n j = Nat.choose j (j / 2)) := by
+    ((∀ n j : ℕ, j ≤ 2 * n + 1 → M n j = Nat.choose j (j / 2)) ∧
+    (∀ j : ℕ, ∃ N : ℕ, ∀ n : ℕ, N ≤ n → M n j = Nat.choose j (j / 2))) ∧
+    (∀ n : ℕ,
+      (PowerSeries.mk fun k => (M n k : ℤ)) *
+        (∑ j ∈ Finset.range (n + 2),
+          PowerSeries.C ((-1 : ℤ) ^ ((j + 1) / 2) * ((n + 1 - (j + 1) / 2).choose (j / 2) : ℤ)) * PowerSeries.X ^ j)
+      = ∑ i ∈ Finset.range (n / 2 + 1),
+          PowerSeries.C ((-1 : ℤ) ^ i * ((n - i).choose i : ℤ)) * PowerSeries.X ^ (2 * i)) := by
   sorry
 
 end OMA.S_oeis_a205573
