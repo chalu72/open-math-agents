@@ -14,6 +14,9 @@ This states the case r <= 10 of the identity, for every integer N (both sides ar
 polynomials in N). Conventions: partitions of r are listed as weakly decreasing lists of
 positive parts (`partitions r`), rows and columns are indexed from 0, and d(tau) is given by
 the hook length formula r! / (product of hook lengths).
+
+Corrected statement, following issue 177875: `main` pinned only the finite range r ≤ 10, while the question
+states the identity for every r. The bound is removed.
 -/
 
 namespace OMA.S_mo_406762
@@ -43,7 +46,7 @@ def contents (t : List ℕ) : List ℤ :=
   (List.range t.length).flatMap (fun i =>
     (List.range (t.getD i 0)).map (fun j => (j : ℤ) - i))
 
-theorem main : ∀ r ≤ 10, ∀ N : ℤ,
+theorem main : ∀ r : ℕ, ∀ N : ℤ,
     ((partitions r).map (fun t => ((dim t : ℤ)) ^ 2 * ((contents t).map (fun c => N + c)).prod)).sum
       = (r.factorial : ℤ) * N ^ r := by
   sorry
