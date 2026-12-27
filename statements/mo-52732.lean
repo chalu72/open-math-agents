@@ -24,11 +24,14 @@ give the same integral). `f` is a total function on the plane; only its values o
 enter either integral. Lebesgue integrable means `MeasureTheory.IntegrableOn` for Lebesgue measure
 (measurable up to a null set, with finite integral of the absolute value). Nonnegativity is kept as a
 hypothesis because the question is posed for nonnegative `f`, although parts 2 and 3 do not need it.
-Asks left out: part 1 (a nonnegative gauge integrable function is Lebesgue integrable), which is also
-true but is not proved here.
+Part 1 (a nonnegative gauge integrable function is Lebesgue integrable) is the second conjunct of `main`.
 How it is settled: proved; it is Mathlib's theorem that a Bochner integrable function is Henstock
 integrable with the same integral, plus the fact that the half-open and closed squares differ by a
 null set.
+
+Corrected statement, following issue 233510: part 1 of the question is added as a second conjunct of `main`
+(a nonnegative function that is gauge integrable on the unit square is Lebesgue integrable on the closed
+square). The first conjunct is the previous `main`, unchanged. The statement is true; see the proof file.
 -/
 
 namespace OMA.S_mo_52732
@@ -36,10 +39,14 @@ namespace OMA.S_mo_52732
 /-- The unit square, as the box `(0,1] × (0,1]` whose closure is `[0,1] × [0,1]`. -/
 def unitSquare : BoxIntegral.Box (Fin 2) := ⟨fun _ => 0, fun _ => 1, fun _ => zero_lt_one⟩
 
-theorem main : ∀ f : (Fin 2 → ℝ) → ℝ, (∀ x, 0 ≤ f x) →
+theorem main : (∀ f : (Fin 2 → ℝ) → ℝ, (∀ x, 0 ≤ f x) →
     MeasureTheory.IntegrableOn f (Set.Icc (0 : Fin 2 → ℝ) 1) MeasureTheory.volume →
     BoxIntegral.HasIntegral unitSquare BoxIntegral.IntegrationParams.Henstock f
       BoxIntegral.BoxAdditiveMap.volume
-      (∫ x in Set.Icc (0 : Fin 2 → ℝ) 1, f x) := by sorry
+      (∫ x in Set.Icc (0 : Fin 2 → ℝ) 1, f x)) ∧
+    ∀ f : (Fin 2 → ℝ) → ℝ, (∀ x, 0 ≤ f x) →
+    BoxIntegral.Integrable unitSquare BoxIntegral.IntegrationParams.Henstock f
+      BoxIntegral.BoxAdditiveMap.volume →
+    MeasureTheory.IntegrableOn f (Set.Icc (0 : Fin 2 → ℝ) 1) MeasureTheory.volume := by sorry
 
 end OMA.S_mo_52732
