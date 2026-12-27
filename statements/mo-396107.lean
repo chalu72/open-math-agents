@@ -9,15 +9,18 @@ where `M(j,r) = (-1)^{r-j} q^{C(r-j,2)}` and
 `π(j,r,s) = ∑_{i=0}^{j} [j, i]_q [m-j, s-i]_q q^{(j-i)(s-i)} [v-r-s+i, v-m]_q`,
 with `v ≥ m ≥ s` constants and `q` a prime power.
 
-This statement formalizes only finite special cases: `q ∈ {2, 3, 4}`, `s ≤ m ≤ v ≤ 6`, and
+This statement formalizes the identity for all natural `q` and all `s ≤ m ≤ v`,
 `r ≤ m`, `r + m ≤ v` (so that the lower arguments of the binomials on the right are in their
 natural range), with `[n, k]_q = 0` unless `0 ≤ k ≤ n`. The Gaussian coefficients are defined by
-the `q`-Pascal recursion `[n+1, k+1]_q = [n, k]_q + q^{k+1} [n, k+1]_q`. The identity for general
-`v, m, s, r` and `q` is not formalized.
+the `q`-Pascal recursion `[n+1, k+1]_q = [n, k]_q + q^{k+1} [n, k+1]_q`.
 
 Source: https://mathoverflow.net/questions/396107
 
 Formalization: AI-generated with Claude Code (model claude-sonnet-5-5), submitted by @Genbox.
+
+Corrected statement, following issue 164472: `main` is now the identity for all natural q, v, m, s, r with
+s ≤ m ≤ v, r ≤ m and r + m ≤ v, instead of a finite table of instances (q ∈ {2, 3, 4}, v ≤ 6). The definitions are
+unchanged. The statement is true; see the proof file.
 -/
 
 namespace OMA.S_mo_396107
@@ -51,8 +54,7 @@ abbrev Ident (q v m s r : ℕ) : Prop :=
     qb q ((m : ℤ) - r) ((m : ℤ) - s) * qb q ((v : ℤ) - s - r) ((v : ℤ) - m - r) *
       (q : ℤ) ^ (r * (m - s))
 
-theorem main : ∀ q ∈ ({2, 3, 4} : Finset ℕ), ∀ v ∈ Finset.range 7, ∀ m ∈ Finset.range (v + 1),
-    ∀ s ∈ Finset.range (m + 1), ∀ r ∈ Finset.range (m + 1), r + m ≤ v → Ident q v m s r := by
+theorem main : ∀ q v m s r : ℕ, s ≤ m → m ≤ v → r ≤ m → r + m ≤ v → Ident q v m s r := by
   sorry
 
 end OMA.S_mo_396107
