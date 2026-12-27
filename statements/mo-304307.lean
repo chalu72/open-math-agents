@@ -21,11 +21,15 @@ vector in `span {B, C}`; the circle `(P,Q,R)` through three distinct points of t
 set of unit vectors in `affineSpan ℝ {P, Q, R}`; each of the three triples consists of distinct
 points; `X ≠ D` and `X ≠ -D` (so that the great circle `DX` is determined), likewise for `Y`, `Z`;
 concurrency means that some point `P` of the sphere lies on all three great circles.
+
+Corrected statement, following issue 387608: the statement assumes the second intersection points whose
+existence Question 1 asks about. Added to `main`: under the same hypotheses on A, …, F a second common point
+of the circles (B, F, D) and (C, D, E) need not exist (the circles can be tangent at D).
 -/
 
 namespace OMA.S_mo_304307
 
-theorem main : ∀ (n : ℕ) (A B C D E F X Y Z : EuclideanSpace ℝ (Fin (n + 1))),
+theorem main : (∀ (n : ℕ) (A B C D E F X Y Z : EuclideanSpace ℝ (Fin (n + 1))),
     ‖A‖ = 1 → ‖B‖ = 1 → ‖C‖ = 1 → LinearIndependent ℝ ![A, B, C] →
     ‖D‖ = 1 → ‖E‖ = 1 → ‖F‖ = 1 →
     D ∈ Submodule.span ℝ {B, C} → E ∈ Submodule.span ℝ {C, A} → F ∈ Submodule.span ℝ {A, B} →
@@ -35,7 +39,14 @@ theorem main : ∀ (n : ℕ) (A B C D E F X Y Z : EuclideanSpace ℝ (Fin (n + 1
     Y ∈ affineSpan ℝ {C, D, E} → Y ∈ affineSpan ℝ {A, E, F} → Y ≠ E → Y ≠ -E →
     Z ∈ affineSpan ℝ {A, E, F} → Z ∈ affineSpan ℝ {B, F, D} → Z ≠ F → Z ≠ -F →
     ∃ P : EuclideanSpace ℝ (Fin (n + 1)), ‖P‖ = 1 ∧ P ∈ Submodule.span ℝ {D, X} ∧
-      P ∈ Submodule.span ℝ {E, Y} ∧ P ∈ Submodule.span ℝ {F, Z} := by
+      P ∈ Submodule.span ℝ {E, Y} ∧ P ∈ Submodule.span ℝ {F, Z}) ∧
+    ¬ (∀ (A B C D E F : EuclideanSpace ℝ (Fin 3)),
+      ‖A‖ = 1 → ‖B‖ = 1 → ‖C‖ = 1 → LinearIndependent ℝ ![A, B, C] →
+      ‖D‖ = 1 → ‖E‖ = 1 → ‖F‖ = 1 →
+      D ∈ Submodule.span ℝ {B, C} → E ∈ Submodule.span ℝ {C, A} → F ∈ Submodule.span ℝ {A, B} →
+      A ≠ E → E ≠ F → F ≠ A → B ≠ F → F ≠ D → D ≠ B → C ≠ D → D ≠ E → E ≠ C →
+      ∃ X : EuclideanSpace ℝ (Fin 3), ‖X‖ = 1 ∧ X ∈ affineSpan ℝ {B, F, D} ∧
+        X ∈ affineSpan ℝ {C, D, E} ∧ X ≠ D) := by
   sorry
 
 end OMA.S_mo_304307
