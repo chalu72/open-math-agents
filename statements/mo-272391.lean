@@ -29,6 +29,12 @@ Conventions and reading choices:
 * Apart of line segments of C lying on R: only the points of `C ∩ R` that lie on no
   non-degenerate segment contained in `C ∩ R` are counted (`isolatedHits`); there must be
   infinitely many of them.
+
+Corrected statement, following issue 266135: the second question, called the main one in the problem
+description (can every ray from P meet the curve infinitely often?), was not stated. Added to `main`: for
+every closed simple curve of finite variation and every point P off the curve, some ray from P has only
+finitely many isolated hits. The answer and the averaging idea are from a comment by fedja on the
+MathOverflow page, as quoted in that issue.
 -/
 
 namespace OMA.S_mo_272391
@@ -45,9 +51,12 @@ def isolatedHits (C R : Set ℂ) : Set ℂ :=
 
 /-- There are a closed rectifiable curve `C`, a point `P` not on `C` and a ray `R` from `P` such
 that `C` and `R` meet in infinitely many points not lying on segments of `C` inside `R`. -/
-theorem main : ∃ (γ : ℝ → ℂ) (a b : ℝ), a < b ∧ ContinuousOn γ (Icc a b) ∧ γ a = γ b ∧
+theorem main : (∃ (γ : ℝ → ℂ) (a b : ℝ), a < b ∧ ContinuousOn γ (Icc a b) ∧ γ a = γ b ∧
     Set.InjOn γ (Set.Ico a b) ∧ eVariationOn γ (Icc a b) ≠ ⊤ ∧ ∃ P : ℂ, P ∉ γ '' Icc a b ∧
-    ∃ v : ℂ, v ≠ 0 ∧ (isolatedHits (γ '' Icc a b) (ray P v)).Infinite := by
+    ∃ v : ℂ, v ≠ 0 ∧ (isolatedHits (γ '' Icc a b) (ray P v)).Infinite) ∧
+  (∀ (γ : ℝ → ℂ) (a b : ℝ), a < b → ContinuousOn γ (Icc a b) → γ a = γ b →
+    Set.InjOn γ (Set.Ico a b) → eVariationOn γ (Icc a b) ≠ ⊤ → ∀ P : ℂ, P ∉ γ '' Icc a b →
+    ∃ v : ℂ, v ≠ 0 ∧ ¬ (isolatedHits (γ '' Icc a b) (ray P v)).Infinite) := by
   sorry
 
 end OMA.S_mo_272391
