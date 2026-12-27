@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# The explicit 2x2 example in an SDP conjecture
+# The minimum of a semidefinite program (an SDP conjecture)
 
 Source: https://mathoverflow.net/questions/311595
 Formalization: AI-generated with Claude Code (model claude-sonnet-5-5), submitted by @Genbox.
@@ -12,12 +12,15 @@ takes `A = [[-1, (√3+2)/2], [(√3-2)/2, 0]]` (trace `-1`, a double eigenvalue
 `X = diag(1/2, -(√3-2)/(2(√3+2)))`, and says "it is easy to see that both constraints are satisfied
 and `trace (A X) = -1/2`".
 
-What is formalized: for this `A` and `X`: `trace A = -1`, the characteristic polynomial of `A` is
-`(T + 1/2)^2` (so both eigenvalues are `-1/2`), `X` is positive semidefinite,
-`-(A X + X Aᵀ)` is positive semidefinite, `I/2 - X` is positive semidefinite, and
-`trace (A X) = -1/2`.
-What is NOT formalized: the conjecture itself (that `-1/2` is the minimum for all Hurwitz `A`,
-all `n`), nor the numerical verification for `n = 2..10`.
+What is formalized: the conjecture itself, for every `n ≥ 2` and every real Hurwitz `A` (all roots of
+the characteristic polynomial of the complexified matrix have negative real part) with `trace A = -1`:
+`-1/2` is the least value of `trace (A X)` over the feasible `X` (it is attained, and no feasible `X`
+gives less). The matrices `A` and `X` of the `2 × 2` example are still defined below, but `main` no longer
+refers to them.
+
+Corrected statement, following issue 381385: `main` is the conjecture of the question, quantified over n and A
+(feasibility and attainment of -1/2, and the lower bound for every feasible X), instead of the check of the
+single 2 × 2 example. The statement is true; see the proof file.
 -/
 
 namespace OMA.S_mo_311595
@@ -30,11 +33,11 @@ noncomputable def A : Matrix (Fin 2) (Fin 2) ℝ :=
 noncomputable def X : Matrix (Fin 2) (Fin 2) ℝ :=
   !![1 / 2, 0; 0, -((Real.sqrt 3 - 2) / (2 * (Real.sqrt 3 + 2)))]
 
-theorem main :
-    A.trace = -1 ∧ A.charpoly = (Polynomial.X + Polynomial.C (1 / 2 : ℝ)) ^ 2 ∧
-    X.PosSemidef ∧ (-(A * X + X * A.transpose)).PosSemidef ∧
-    ((1 / 2 : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ) - X).PosSemidef ∧
-    (A * X).trace = -1 / 2 := by
+theorem main : ∀ (n : ℕ) (A : Matrix (Fin n) (Fin n) ℝ), 2 ≤ n →
+    (∀ μ : ℂ, (A.map (algebraMap ℝ ℂ)).charpoly.IsRoot μ → μ.re < 0) → A.trace = -1 →
+    IsLeast {t : ℝ | ∃ X : Matrix (Fin n) (Fin n) ℝ, X.PosSemidef ∧
+        (-(A * X + X * A.transpose)).PosSemidef ∧
+        ((1 / 2 : ℝ) • (1 : Matrix (Fin n) (Fin n) ℝ) - X).PosSemidef ∧ (A * X).trace = t} (-1 / 2) := by
   sorry
 
 end OMA.S_mo_311595
