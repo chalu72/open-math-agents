@@ -14,8 +14,12 @@ p of n satisfies v2(p-1) <= v2(n-1). (For n = 5 the name read literally would gi
 We follow the data and the program.
 
 Conjecture (Sequence Machine, reported by Antti Karttunen, May 14 2025): a(n) = [A333570(n) <= 2],
-where A333570(n) is the number of 0 <= c < n with c^n == -c (mod n). (The entry also states
-a(n) = [A360112(n) <= 2]; that second formula is not covered here.)
+where A333570(n) is the number of 0 <= c < n with c^n == -c (mod n). The entry also states
+a(n) = [A360112(n) <= 2], where A360112(n) is the number of solutions to m^(1 + 2^v(n-1)) == -m (mod n),
+0 <= m < n, v the 2-adic valuation; this is the second part of `main`.
+
+Corrected statement, following issue 342751: of the entry's two conjectured formulas only the first was stated.
+`main` keeps it and adds the second, a(n) = [A360112(n) <= 2].
 -/
 
 namespace OMA.S_oeis_a360116
@@ -27,8 +31,14 @@ def a (n : ℕ) : ℕ :=
 /-- A333570: the number of 0 <= c < n with c^n == -c (mod n). -/
 def a333570 (n : ℕ) : ℕ := ((Finset.range n).filter (fun c => n ∣ c ^ n + c)).card
 
+/-- A360112: the number of 0 <= m < n with m^(1 + 2^v2(n-1)) == -m (mod n). -/
+def a360112 (n : ℕ) : ℕ :=
+  ((Finset.range n).filter (fun m => n ∣ m ^ (1 + 2 ^ padicValNat 2 (n - 1)) + m)).card
+
+
 theorem main :
-    ∀ n : ℕ, 2 ≤ n → a n = if a333570 n ≤ 2 then 1 else 0 := by
+    (∀ n : ℕ, 2 ≤ n → a n = if a333570 n ≤ 2 then 1 else 0) ∧
+    (∀ n : ℕ, 2 ≤ n → a n = if a360112 n ≤ 2 then 1 else 0) := by
   sorry
 
 end OMA.S_oeis_a360116
