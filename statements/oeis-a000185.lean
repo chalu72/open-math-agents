@@ -34,8 +34,12 @@ Conventions:
   recurrence of order 4.
 * The identities are stated in `ℚ`, with the natural number `n` cast to `ℚ`, so the subtractions
   in the polynomial coefficients are exact.
-* The entry also records a different conjecture (M. van Hoeij, divisibility of
-  a(n) + 2*a(n+p) + a(n+2*p) by primes p); it is not part of this statement.
+* The entry also records a different claim (M. van Hoeij, Jun 13 2019): a(n)+2*a(n+p)+a(n+2*p) is divisible by p
+  for any prime except 3 and 5. It is the last part of `main`, for every `n ≥ 5` (the offset; below it `a` is not
+  the sequence), stated as: the sum equals `p` times an integer.
+
+Corrected statement, following issue 338474: van Hoeij's divisibility claim of the entry was not part of the statement.
+`main` keeps Mathar's two recurrences and adds it.
 -/
 
 namespace OMA.S_oeis_a000185
@@ -52,9 +56,8 @@ def tri (n k : ℕ) : ℚ :=
 /-- A000185 (offset 5): a(n) = A058087(n, n-5). -/
 def a (n : ℕ) : ℚ := tri n (n - 5)
 
-/-- The two conjectured recurrences (of orders 6 and 4). -/
-theorem main :
-    (∀ n : ℕ, 11 ≤ n →
+/-- The two conjectured recurrences (of orders 6 and 4), and van Hoeij's divisibility. -/
+theorem main : ((∀ n : ℕ, 11 ≤ n →
       4 * (210968408 * (n : ℚ) ^ 2 - 1603518486 * (n : ℚ) + 2343057493) * a n
         + (-843873632 * (n : ℚ) ^ 3 - 4039256254 * (n : ℚ) ^ 2 + 144382575631 * (n : ℚ) - 553812368850)
           * a (n - 1)
@@ -77,7 +80,9 @@ theorem main :
         + (-14 * (n : ℚ) ^ 5 - 49 * (n : ℚ) ^ 4 - 619 * (n : ℚ) ^ 3 + 13174 * (n : ℚ) ^ 2 - 51690 * (n : ℚ) + 61248)
           * a (n - 3)
         - ((n : ℚ) - 3) * ((n : ℚ) - 4) * (7 * (n : ℚ) - 87) * (2 * (n : ℚ) - 7) * a (n - 4)
-        = 0) := by
+        = 0)) ∧
+    (∀ p n : ℕ, p.Prime → p ≠ 3 → p ≠ 5 → 5 ≤ n →
+      ∃ z : ℤ, a n + 2 * a (n + p) + a (n + 2 * p) = (p : ℚ) * (z : ℚ)) := by
   sorry
 
 end OMA.S_oeis_a000185
