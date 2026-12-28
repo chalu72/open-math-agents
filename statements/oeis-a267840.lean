@@ -14,9 +14,17 @@ Conjecture (Vaclav Kotesovec, Apr 10 2016): for `n ≥ 6`,
 `(n-4)(n-2) a(n) = 3(n^2-5n+5) a(n-1) + (n-1)(4n^2-27n+41) a(n-2) - (n-2)(n-1)(8n-29) a(n-3)
   - (n-3)(n-2)(n-1)(3n-16) a(n-4) + 3(n-4)(n-3)(n-2)(n-1) a(n-5)`.
 
+His two further conjectures of the same date are the second and third part of `main`:
+`E.g.f.: exp(x)/3 - exp(x*(x+2)/2)/2 + exp(x*(3*x+2)/2)/6` (an identity of formal power series over `ℚ`; the
+statement's `a` has `a 0 = 0`, matching the constant term `0`) and
+`a(n) ~ 2^(-3/2) * 3^(n/2-1) * exp(sqrt(n/3)-n/2-1/12) * n^(n/2)`.
+
 Conventions. The ground set is `Fin n`. A matching is a set `A` of 2-subsets of `Fin n` whose
 distinct members are disjoint. `a n` counts the 4-element sets `S` of matchings with `∅ ∈ S`
 that are closed under symmetric difference. The identity is stated over `ℤ`.
+
+Corrected statement, following issue 317796: of Kotesovec's three conjectures only the recurrence was stated.
+`main` keeps the recurrence and adds the e.g.f. and the asymptotic formula.
 -/
 
 namespace OMA.S_oeis_a267840
@@ -31,14 +39,24 @@ def a (n : ℕ) : ℕ :=
   (((matchings n).powersetCard 4).filter fun S =>
     ∅ ∈ S ∧ ∀ A ∈ S, ∀ B ∈ S, symmDiff A B ∈ S).card
 
-/-- Kotesovec's conjectured recurrence. -/
-theorem main : ∀ n : ℕ, 6 ≤ n →
-    ((n : ℤ) - 4) * ((n : ℤ) - 2) * (a n : ℤ) =
-      3 * ((n : ℤ) ^ 2 - 5 * n + 5) * (a (n - 1) : ℤ)
-      + ((n : ℤ) - 1) * (4 * (n : ℤ) ^ 2 - 27 * n + 41) * (a (n - 2) : ℤ)
-      - ((n : ℤ) - 2) * ((n : ℤ) - 1) * (8 * (n : ℤ) - 29) * (a (n - 3) : ℤ)
-      - ((n : ℤ) - 3) * ((n : ℤ) - 2) * ((n : ℤ) - 1) * (3 * (n : ℤ) - 16) * (a (n - 4) : ℤ)
-      + 3 * ((n : ℤ) - 4) * ((n : ℤ) - 3) * ((n : ℤ) - 2) * ((n : ℤ) - 1) * (a (n - 5) : ℤ) := by
+/-- Kotesovec's conjectured recurrence, e.g.f. and asymptotic formula. -/
+theorem main :
+    (∀ n : ℕ, 6 ≤ n →
+      ((n : ℤ) - 4) * ((n : ℤ) - 2) * (a n : ℤ) =
+        3 * ((n : ℤ) ^ 2 - 5 * n + 5) * (a (n - 1) : ℤ)
+        + ((n : ℤ) - 1) * (4 * (n : ℤ) ^ 2 - 27 * n + 41) * (a (n - 2) : ℤ)
+        - ((n : ℤ) - 2) * ((n : ℤ) - 1) * (8 * (n : ℤ) - 29) * (a (n - 3) : ℤ)
+        - ((n : ℤ) - 3) * ((n : ℤ) - 2) * ((n : ℤ) - 1) * (3 * (n : ℤ) - 16) * (a (n - 4) : ℤ)
+        + 3 * ((n : ℤ) - 4) * ((n : ℤ) - 3) * ((n : ℤ) - 2) * ((n : ℤ) - 1) * (a (n - 5) : ℤ)) ∧
+    (PowerSeries.mk (fun n : ℕ => (a n : ℚ) / (n.factorial : ℚ)) =
+        PowerSeries.C (1 / 3 : ℚ) * PowerSeries.exp ℚ
+        - PowerSeries.C (1 / 2 : ℚ) * (PowerSeries.exp ℚ).subst
+            (PowerSeries.C (1 / 2 : ℚ) * (PowerSeries.X * (PowerSeries.X + 2)) : PowerSeries ℚ)
+        + PowerSeries.C (1 / 6 : ℚ) * (PowerSeries.exp ℚ).subst
+            (PowerSeries.C (1 / 2 : ℚ) * (PowerSeries.X * (3 * PowerSeries.X + 2)) : PowerSeries ℚ)) ∧
+    Asymptotics.IsEquivalent Filter.atTop (fun n : ℕ => (a n : ℝ))
+      (fun n : ℕ => (2 : ℝ) ^ (-(3 / 2) : ℝ) * (3 : ℝ) ^ ((n : ℝ) / 2 - 1)
+        * Real.exp (Real.sqrt ((n : ℝ) / 3) - (n : ℝ) / 2 - 1 / 12) * (n : ℝ) ^ ((n : ℝ) / 2)) := by
   sorry
 
 end OMA.S_oeis_a267840
