@@ -1,766 +1,749 @@
 import OMAStatements.S_oeis_a000181
 
-namespace OMA.P000181
+import Mathlib
 
+/-!
+# A000181: Mathar's recurrence and van Hoeij's congruence
+
+Let W_0 = 2, W_1 = 1 + 2X, W_(n+2) = (1 + 2X) W_(n+1) − X² W_n, c(n,i) = [X^i] W_n; then a(n) = Σ_i (−1)^i C(i,4) c(n,i) (n−i)!.
+Congruence: W_(n+2p) = W_p W_(n+p) − X^(2p) W_n and W_p ≡ 1 + 2X^p (mod p); taking coefficients, the terms with a factorial
+of a number ≥ p vanish mod p and the shifted sums give −2a(n+p) − a(n), using p | C(p+x,4) − C(x,4).
+Recurrence: U_n = Σ c(n,i)(n−i)! X^i satisfies a three-term recurrence in n and a second-order differential equation;
+for the Taylor coefficients at −1 these give two families of relations, and Mathar's left-hand side is an explicit
+linear combination of 19 instances.
+-/
+
+namespace OeisA000181Corrected
 open OMA.S_oeis_a000181
 
-lemma L1 (A B A' B' : ℕ) (hA : A' = A + 1) (hB : B' = B) :
-    (Nat.choose A' B' : ℚ) * ((A' : ℚ) - (B' : ℚ)) = (A' : ℚ) * (Nat.choose A B : ℚ) := by
-  rw [hA, hB]
-  by_cases h : B ≤ A + 1
-  · have h1 := Nat.choose_mul_succ_eq A B
-    have q : (Nat.choose A B : ℚ) * ((A : ℚ) + 1)
-        = (Nat.choose (A + 1) B : ℚ) * (((A + 1 - B : ℕ)) : ℚ) := by exact_mod_cast h1
-    rw [Nat.cast_sub h] at q
-    push_cast at q ⊢
-    linear_combination -q
-  · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt (by omega)]
-    simp
+-- MODULE 1: the Lucas-type polynomials W and their coefficients
+noncomputable def p513_W : ℕ → Polynomial ℤ
+  | 0 => Polynomial.C 2
+  | 1 => 1 + Polynomial.C 2 * Polynomial.X
+  | (n + 2) => (1 + Polynomial.C 2 * Polynomial.X) * p513_W (n + 1) - Polynomial.X ^ 2 * p513_W n
 
-lemma L2 (A B A' B' : ℕ) (hA : A' = A) (hB : B' = B + 1) :
-    (Nat.choose A' B' : ℚ) * (B' : ℚ) = (Nat.choose A B : ℚ) * ((A : ℚ) - (B : ℚ)) := by
-  rw [hA, hB]
-  by_cases h : B ≤ A
-  · have h1 := Nat.choose_succ_right_eq A B
-    have q : (Nat.choose A (B + 1) : ℚ) * ((B : ℚ) + 1)
-        = (Nat.choose A B : ℚ) * (((A - B : ℕ)) : ℚ) := by exact_mod_cast h1
-    rw [Nat.cast_sub h] at q
-    push_cast at q ⊢
-    linear_combination q
-  · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt (by omega)]
-    simp
+theorem p513_W_rec (n : ℕ) : p513_W (n + 2) =
+    p513_W (n + 1) + Polynomial.C 2 * (Polynomial.X * p513_W (n + 1)) - Polynomial.X ^ 2 * p513_W n := by
+  rw [p513_W]; ring
 
-lemma L3 (A B A' B' : ℕ) (hA : A' = A + 1) (hB : B' = B + 1) :
-    (Nat.choose A' B' : ℚ) * (B' : ℚ) = (A' : ℚ) * (Nat.choose A B : ℚ) := by
-  rw [hA, hB]
-  have h1 := Nat.add_one_mul_choose_eq A B
-  have q : ((A : ℚ) + 1) * (Nat.choose A B : ℚ)
-      = (Nat.choose (A + 1) (B + 1) : ℚ) * ((B : ℚ) + 1) := by exact_mod_cast h1
-  push_cast at q ⊢
-  linear_combination -q
+theorem p513_c0 (n : ℕ) : (p513_W (n + 2)).coeff 0 = (p513_W (n + 1)).coeff 0 := by
+  rw [p513_W_rec]
+  simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_C_mul, Polynomial.coeff_X_mul_zero,
+    Polynomial.coeff_X_pow_mul']
+  norm_num
 
-/-- Polynomial expressions in two variables with integer coefficients. -/
-inductive PE where
-  | c : ℤ → PE
-  | x : PE
-  | y : PE
-  | add : PE → PE → PE
-  | mul : PE → PE → PE
+theorem p513_c1 (n : ℕ) :
+    (p513_W (n + 2)).coeff 1 = (p513_W (n + 1)).coeff 1 + 2 * (p513_W (n + 1)).coeff 0 := by
+  have h := Polynomial.coeff_X_mul (p513_W (n + 1)) 0
+  rw [zero_add] at h
+  rw [p513_W_rec]
+  simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_C_mul, h,
+    Polynomial.coeff_X_pow_mul']
+  norm_num
 
-/-- Evaluation of a polynomial expression. -/
-def PE.ev (X Y : ℚ) : PE → ℚ
-  | .c n => (n : ℚ)
-  | .x => X
-  | .y => Y
-  | .add p q => PE.ev X Y p + PE.ev X Y q
-  | .mul p q => PE.ev X Y p * PE.ev X Y q
+theorem p513_c2 (n i : ℕ) : (p513_W (n + 2)).coeff (i + 2) =
+    (p513_W (n + 1)).coeff (i + 2) + 2 * (p513_W (n + 1)).coeff (i + 1) - (p513_W n).coeff i := by
+  have h := Polynomial.coeff_X_mul (p513_W (n + 1)) (i + 1)
+  rw [p513_W_rec]
+  simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_C_mul, h,
+    Polynomial.coeff_X_pow_mul]
 
-/-- Substitution of `y + 1` for `y`. -/
-def PE.shift : PE → PE
-  | .c n => .c n
-  | .x => .x
-  | .y => .add .y (.c 1)
-  | .add p q => .add (PE.shift p) (PE.shift q)
-  | .mul p q => .mul (PE.shift p) (PE.shift q)
-
-theorem PE.ev_shift (X Y : ℚ) (p : PE) : PE.ev X (Y + 1) p = PE.ev X Y (PE.shift p) := by
-  induction p with
-  | c n => simp [PE.ev, PE.shift]
-  | x => simp [PE.ev, PE.shift]
-  | y => simp [PE.ev, PE.shift]
-  | add p q hp hq => simp only [PE.ev, PE.shift, hp, hq]
-  | mul p q hp hq => simp only [PE.ev, PE.shift, hp, hq]
-
-theorem PE.ev_y_mul (X : ℚ) (p : PE) : PE.ev X 0 (PE.mul PE.y p) = 0 := by
-  simp [PE.ev]
-
-/-- Value of a coefficient list in one variable. -/
-def ev1 (X : ℚ) : List ℤ → ℚ
-  | [] => 0
-  | a :: p => (a : ℚ) + X * ev1 X p
-
-def add1 : List ℤ → List ℤ → List ℤ
-  | [], q => q
-  | a :: p, [] => a :: p
-  | a :: p, b :: q => (a + b) :: add1 p q
-
-def smul1 (a : ℤ) : List ℤ → List ℤ
-  | [] => []
-  | b :: q => (a * b) :: smul1 a q
-
-def mul1 : List ℤ → List ℤ → List ℤ
-  | [], _ => []
-  | a :: p, q => add1 (smul1 a q) (0 :: mul1 p q)
-
-theorem ev1_add1 (X : ℚ) : ∀ p q : List ℤ, ev1 X (add1 p q) = ev1 X p + ev1 X q
-  | [], q => by simp [add1, ev1]
-  | a :: p, [] => by simp [add1, ev1]
-  | a :: p, b :: q => by
-      simp only [add1, ev1, ev1_add1 X p q]
-      push_cast
-      ring
-
-theorem ev1_smul1 (X : ℚ) (a : ℤ) : ∀ q : List ℤ, ev1 X (smul1 a q) = (a : ℚ) * ev1 X q
-  | [] => by simp [smul1, ev1]
-  | b :: q => by
-      simp only [smul1, ev1, ev1_smul1 X a q]
-      push_cast
-      ring
-
-theorem ev1_mul1 (X : ℚ) : ∀ p q : List ℤ, ev1 X (mul1 p q) = ev1 X p * ev1 X q
-  | [], q => by simp [mul1, ev1]
-  | a :: p, q => by
-      simp only [mul1, ev1_add1, ev1_smul1, ev1, ev1_mul1 X p q]
-      push_cast
-      ring
-
-/-- Value of a coefficient table in two variables. -/
-def ev2 (X Y : ℚ) : List (List ℤ) → ℚ
-  | [] => 0
-  | a :: p => ev1 X a + Y * ev2 X Y p
-
-def add2 : List (List ℤ) → List (List ℤ) → List (List ℤ)
-  | [], q => q
-  | a :: p, [] => a :: p
-  | a :: p, b :: q => add1 a b :: add2 p q
-
-def smul2 (a : List ℤ) : List (List ℤ) → List (List ℤ)
-  | [] => []
-  | b :: q => mul1 a b :: smul2 a q
-
-def mul2 : List (List ℤ) → List (List ℤ) → List (List ℤ)
-  | [], _ => []
-  | a :: p, q => add2 (smul2 a q) ([] :: mul2 p q)
-
-theorem ev2_add2 (X Y : ℚ) :
-    ∀ p q : List (List ℤ), ev2 X Y (add2 p q) = ev2 X Y p + ev2 X Y q
-  | [], q => by simp [add2, ev2]
-  | a :: p, [] => by simp [add2, ev2]
-  | a :: p, b :: q => by
-      simp only [add2, ev2, ev1_add1, ev2_add2 X Y p q]
-      ring
-
-theorem ev2_smul2 (X Y : ℚ) (a : List ℤ) :
-    ∀ q : List (List ℤ), ev2 X Y (smul2 a q) = ev1 X a * ev2 X Y q
-  | [] => by simp [smul2, ev2]
-  | b :: q => by
-      simp only [smul2, ev2, ev1_mul1, ev2_smul2 X Y a q]
-      ring
-
-theorem ev2_mul2 (X Y : ℚ) :
-    ∀ p q : List (List ℤ), ev2 X Y (mul2 p q) = ev2 X Y p * ev2 X Y q
-  | [], q => by simp [mul2, ev2]
-  | a :: p, q => by
-      simp only [mul2, ev2_add2, ev2_smul2, ev2, ev1, ev2_mul2 X Y p q]
-      ring
-
-/-- Strict copy of a coefficient list (continuation passing, forces every entry). -/
-def frK {α : Type} : List ℤ → (List ℤ → α) → α
-  | [], K => K []
-  | a :: p, K => frK p (fun r =>
-      match a with
-      | Int.ofNat 0 => K ((0 : ℤ) :: r)
-      | Int.ofNat (n + 1) => K (Int.ofNat (n + 1) :: r)
-      | Int.negSucc 0 => K (Int.negSucc 0 :: r)
-      | Int.negSucc (n + 1) => K (Int.negSucc (n + 1) :: r))
-
-theorem frK_eq {α : Type} (l : List ℤ) : ∀ K : List ℤ → α, frK l K = K l := by
-  induction l with
-  | nil => intro K; rfl
-  | cons a p ih =>
-    intro K
-    simp only [frK, ih]
-    split <;> rfl
-
-/-- Strict copy of a coefficient table. -/
-def ftK {α : Type} : List (List ℤ) → (List (List ℤ) → α) → α
-  | [], K => K []
-  | a :: p, K => ftK p (fun r => frK a (fun b => K (b :: r)))
-
-theorem ftK_eq {α : Type} (l : List (List ℤ)) : ∀ K : List (List ℤ) → α, ftK l K = K l := by
-  induction l with
-  | nil => intro K; rfl
-  | cons a p ih =>
-    intro K
-    simp only [ftK, ih, frK_eq]
-
-/-- Strict copy of a coefficient table. -/
-def sT (t : List (List ℤ)) : List (List ℤ) := ftK t (fun r => r)
-
-theorem sT_eq (t : List (List ℤ)) : sT t = t := by
-  unfold sT
-  rw [ftK_eq]
-
-/-- Coefficient table of a polynomial expression. -/
-def PE.nf : PE → List (List ℤ)
-  | .c n => [[n]]
-  | .x => [[0, 1]]
-  | .y => [[], [1]]
-  | .add p q => sT (add2 (PE.nf p) (PE.nf q))
-  | .mul p q => sT (mul2 (PE.nf p) (PE.nf q))
-
-theorem PE.ev_nf (X Y : ℚ) (p : PE) : ev2 X Y (PE.nf p) = PE.ev X Y p := by
-  induction p with
-  | c n => simp [PE.nf, PE.ev, ev2, ev1]
-  | x => simp [PE.nf, PE.ev, ev2, ev1]
-  | y => simp [PE.nf, PE.ev, ev2, ev1]
-  | add p q hp hq => simp only [PE.nf, PE.ev, sT_eq, ev2_add2, hp, hq]
-  | mul p q hp hq => simp only [PE.nf, PE.ev, sT_eq, ev2_mul2, hp, hq]
-
-def z1 : List ℤ → Bool
-  | [] => true
-  | a :: p => (a == 0) && z1 p
-
-def z2 : List (List ℤ) → Bool
-  | [] => true
-  | a :: p => z1 a && z2 p
-
-theorem ev1_z1 (X : ℚ) : ∀ p : List ℤ, z1 p = true → ev1 X p = 0
-  | [], _ => rfl
-  | a :: p, h => by
-      simp only [z1, Bool.and_eq_true, beq_iff_eq] at h
-      simp [ev1, h.1, ev1_z1 X p h.2]
-
-theorem ev2_z2 (X Y : ℚ) : ∀ p : List (List ℤ), z2 p = true → ev2 X Y p = 0
-  | [], _ => rfl
-  | a :: p, h => by
-      simp only [z2, Bool.and_eq_true] at h
-      simp [ev2, ev1_z1 X a h.1, ev2_z2 X Y p h.2]
-
-theorem PE.zero_of (p : PE) (h : z2 (PE.nf p) = true) (X Y : ℚ) : PE.ev X Y p = 0 := by
-  rw [← PE.ev_nf]
-  exact ev2_z2 X Y _ h
-
-theorem PE.eq_of (p q : PE) (h : z2 (PE.nf (PE.add p (PE.mul (PE.c (-1)) q))) = true)
-    (X Y : ℚ) : PE.ev X Y p = PE.ev X Y q := by
-  have h0 := PE.zero_of _ h X Y
-  simp only [PE.ev] at h0
-  push_cast at h0
+theorem p513_pascal (B k : ℕ) :
+    2 * ((B + 3).choose (k + 2) : ℤ) - ((B + 2).choose (k + 2) : ℤ) =
+      (2 * ((B + 1).choose (k + 2) : ℤ) - (B.choose (k + 2) : ℤ))
+      + 2 * (2 * ((B + 2).choose (k + 1) : ℤ) - ((B + 1).choose (k + 1) : ℤ))
+      - (2 * ((B + 1).choose k : ℤ) - (B.choose k : ℤ)) := by
+  have e1 : ((B + 1).choose (k + 1) : ℤ) = (B.choose k : ℤ) + (B.choose (k + 1) : ℤ) := by
+    exact_mod_cast Nat.choose_succ_succ' B k
+  have e2 : ((B + 1).choose (k + 2) : ℤ) = (B.choose (k + 1) : ℤ) + (B.choose (k + 2) : ℤ) := by
+    exact_mod_cast Nat.choose_succ_succ' B (k + 1)
+  have e3 : ((B + 2).choose (k + 2) : ℤ) = ((B + 1).choose (k + 1) : ℤ) + ((B + 1).choose (k + 2) : ℤ) := by
+    exact_mod_cast Nat.choose_succ_succ' (B + 1) (k + 1)
+  have e4 : ((B + 2).choose (k + 1) : ℤ) = ((B + 1).choose k : ℤ) + ((B + 1).choose (k + 1) : ℤ) := by
+    exact_mod_cast Nat.choose_succ_succ' (B + 1) k
+  have e5 : ((B + 3).choose (k + 2) : ℤ) = ((B + 2).choose (k + 1) : ℤ) + ((B + 2).choose (k + 2) : ℤ) := by
+    exact_mod_cast Nat.choose_succ_succ' (B + 2) (k + 1)
   linarith
 
-/-- Substitution of `x - 1` for `x` and `y + 1` for `y`. -/
-def PE.shift2 : PE → PE
-  | .c n => .c n
-  | .x => .add .x (.c (-1))
-  | .y => .add .y (.c 1)
-  | .add p q => .add (PE.shift2 p) (PE.shift2 q)
-  | .mul p q => .mul (PE.shift2 p) (PE.shift2 q)
-
-theorem PE.ev_shift2 (X Y : ℚ) (p : PE) :
-    PE.ev (X - 1) (Y + 1) p = PE.ev X Y (PE.shift2 p) := by
-  induction p with
-  | c n => simp [PE.ev, PE.shift2]
-  | x => simp [PE.ev, PE.shift2, sub_eq_add_neg]
-  | y => simp [PE.ev, PE.shift2]
-  | add p q hp hq => simp only [PE.ev, PE.shift2, hp, hq]
-  | mul p q hp hq => simp only [PE.ev, PE.shift2, hp, hq]
-
-/-- Telescoping along an antidiagonal. -/
-theorem tele (g g1 : ℕ → ℕ → ℚ) (h : ∀ e k, g1 (e + 1) k = g e (k + 1)) (n : ℕ) :
-    ∑ k ∈ Finset.range (n + 1), (g1 (n - k) k - g (n - k) k) = g1 0 n - g n 0 := by
-  rw [Finset.sum_sub_distrib, Finset.sum_range_succ (fun k => g1 (n - k) k),
-    Finset.sum_range_succ' (fun k => g (n - k) k)]
-  have e : ∑ k ∈ Finset.range n, g1 (n - k) k = ∑ k ∈ Finset.range n, g (n - (k + 1)) (k + 1) := by
-    refine Finset.sum_congr rfl (fun k hk => ?_)
-    rw [Finset.mem_range] at hk
-    rw [← h]
-    congr 1
-    omega
-  rw [e]
-  simp only [Nat.sub_self, Nat.sub_zero]
-  ring
-
-lemma LF (A B A' B' : ℕ) (hA : A' = A + 1) (hB : B' = B) :
-    (Nat.factorial A' : ℚ) = (A' : ℚ) * (Nat.factorial A : ℚ) := by
-  rw [hA, Nat.factorial_succ]
-  push_cast
-  ring
-
-namespace R1
-
-
-
-/-- The summand, as a rational number. -/
-def T (N k : ℕ) : ℚ :=
-  (((-1 : ℚ) / 12) * ((4 : ℚ) + (N : ℚ)) * ((-1 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (N : ℚ))) * ((-3 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (N : ℚ))) * ((-2 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (N : ℚ)))) * (Nat.choose (N + k + 3) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (N + k)
-
-def tDen : PE := PE.mul (PE.c 3) (PE.mul (PE.add (PE.add (PE.c 4) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 5) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 6) (PE.x)) (PE.y)) (PE.add (PE.add (PE.c 7) (PE.x)) (PE.y)))))
-
-def tNum : PE := PE.mul (PE.add (PE.c 4) (PE.x)) (PE.mul (PE.add (PE.c 5) (PE.x)) (PE.mul (PE.add (PE.c (-1)) (PE.mul PE.y (PE.c 2))) (PE.mul (PE.add (PE.c 7) (PE.mul PE.x (PE.c 2))) (PE.mul (PE.add (PE.c 9) (PE.mul PE.x (PE.c 2))) (PE.mul (PE.add (PE.add (PE.c (-7)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-6)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-5)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.add (PE.add (PE.c 1153800) (PE.mul PE.x (PE.add (PE.c 643409) (PE.mul PE.x (PE.add (PE.c 115441) (PE.mul PE.x (PE.c 6596))))))) (PE.mul PE.y (PE.add (PE.c 278160) (PE.mul PE.x (PE.add (PE.c 82780) (PE.mul PE.x (PE.c 6070))))))))))))))
-
-def tKn : PE := PE.mul PE.y tNum
-
-def tOne : PE := PE.c 1
-
-def tDen1 : PE := PE.mul (PE.c 3) (PE.mul (PE.add (PE.add (PE.c 5) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 6) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 7) (PE.x)) (PE.y)) (PE.add (PE.add (PE.c 8) (PE.x)) (PE.y)))))
-
-def tK1 : PE := PE.add (PE.add (PE.c 7) (PE.x)) (PE.y)
-
-def tK2 : PE := PE.mul (PE.c (-1)) (PE.add (PE.add (PE.c (-7)) (PE.mul PE.x (PE.c (-1)))) (PE.y))
-
-def tK3 : PE := PE.mul tK1 tOne
-
-def tK4 : PE := PE.mul tK2 tOne
-
-def tK5 : PE := PE.add (PE.add (PE.c 6) (PE.x)) (PE.y)
-
-def tK6 : PE := PE.mul (PE.c (-1)) (PE.add (PE.add (PE.c (-6)) (PE.mul PE.x (PE.c (-1)))) (PE.y))
-
-def tK7 : PE := PE.mul tK5 tK3
-
-def tK8 : PE := PE.mul tK6 tK4
-
-def tK9 : PE := PE.add (PE.add (PE.c 5) (PE.x)) (PE.y)
-
-def tK10 : PE := PE.mul (PE.c (-1)) (PE.add (PE.add (PE.c (-5)) (PE.mul PE.x (PE.c (-1)))) (PE.y))
-
-def tK11 : PE := PE.mul tK9 tK7
-
-def tK12 : PE := PE.mul tK10 tK8
-
-def tK13 : PE := PE.add (PE.add (PE.c 4) (PE.x)) (PE.y)
-
-def tK14 : PE := PE.mul (PE.c (-1)) (PE.add (PE.add (PE.c (-4)) (PE.mul PE.x (PE.c (-1)))) (PE.y))
-
-def tK15 : PE := PE.mul tK13 tK11
-
-def tK16 : PE := PE.mul tK14 tK12
-
-def tK17 : PE := PE.add (PE.c 1) (PE.mul PE.y (PE.c 2))
-
-def tK18 : PE := PE.mul (PE.c (-1)) (PE.add (PE.add (PE.c (-7)) (PE.mul PE.x (PE.c (-1)))) (PE.y))
-
-def tK19 : PE := PE.mul tK17 tOne
-
-def tK20 : PE := PE.mul tK18 tOne
-
-def tK21 : PE := PE.mul (PE.c 2) (PE.add (PE.c 1) (PE.y))
-
-def tK22 : PE := PE.add (PE.add (PE.c 8) (PE.x)) (PE.y)
-
-def tK23 : PE := PE.mul tK21 tK19
-
-def tK24 : PE := PE.mul tK22 tK20
-
-def tK25 : PE := PE.c 1
-
-def tK26 : PE := PE.add (PE.c 1) (PE.y)
-
-def tK27 : PE := PE.mul tK25 tOne
-
-def tK28 : PE := PE.mul tK26 tOne
-
-def tK29 : PE := PE.c 12
-
-def tK30 : PE := PE.mul (PE.c (-1)) (PE.mul (PE.add (PE.c 4) (PE.x)) (PE.mul (PE.add (PE.add (PE.c (-3)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-2)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.add (PE.add (PE.c (-1)) (PE.mul PE.x (PE.c (-1)))) (PE.y)))))
-
-def tK31 : PE := PE.c 12
-
-def tK32 : PE := PE.mul (PE.add (PE.c 5) (PE.x)) (PE.mul (PE.add (PE.add (PE.c (-4)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-3)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.add (PE.add (PE.c (-2)) (PE.mul PE.x (PE.c (-1)))) (PE.y))))
-
-def tK33 : PE := PE.c 12
-
-def tK34 : PE := PE.mul (PE.c (-1)) (PE.mul (PE.add (PE.c 6) (PE.x)) (PE.mul (PE.add (PE.add (PE.c (-5)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-4)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.add (PE.add (PE.c (-3)) (PE.mul PE.x (PE.c (-1)))) (PE.y)))))
-
-def tK35 : PE := PE.c 12
-
-def tK36 : PE := PE.mul (PE.add (PE.c 7) (PE.x)) (PE.mul (PE.add (PE.add (PE.c (-6)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-5)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.add (PE.add (PE.c (-4)) (PE.mul PE.x (PE.c (-1)))) (PE.y))))
-
-def tK37 : PE := PE.c 12
-
-def tK38 : PE := PE.mul (PE.c (-1)) (PE.mul (PE.add (PE.c 8) (PE.x)) (PE.mul (PE.add (PE.add (PE.c (-7)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-6)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.add (PE.add (PE.c (-5)) (PE.mul PE.x (PE.c (-1)))) (PE.y)))))
-
-def tK39 : PE := PE.mul (tK29) (PE.mul (tK15) (tOne))
-
-def tK40 : PE := PE.mul (tK30) (PE.mul (tK16) (tOne))
-
-def tK41 : PE := PE.mul (tK31) (PE.mul (tK11) (tOne))
-
-def tK42 : PE := PE.mul (tK32) (PE.mul (tK12) (tOne))
-
-def tK43 : PE := PE.mul (tK33) (PE.mul (tK7) (tOne))
-
-def tK44 : PE := PE.mul (tK34) (PE.mul (tK8) (tOne))
-
-def tK45 : PE := PE.mul (tK35) (PE.mul (tK3) (tOne))
-
-def tK46 : PE := PE.mul (tK36) (PE.mul (tK4) (tOne))
-
-def tK47 : PE := PE.mul (tK37) (PE.mul (tOne) (tOne))
-
-def tK48 : PE := PE.mul (tK38) (PE.mul (tOne) (tOne))
-
-def tK49 : PE := PE.mul (tDen) (PE.mul (tOne) (tOne))
-
-def tK50 : PE := PE.mul (tKn) (PE.mul (tOne) (tOne))
-
-def tK51 : PE := PE.mul ((PE.shift tDen)) (PE.mul (tK23) (tK27))
-
-def tK52 : PE := PE.mul (PE.c (-1)) (PE.mul ((PE.shift tKn)) (PE.mul (tK24) (tK28)))
-
-def tK53 : PE := PE.mul (PE.add (PE.c 1) (PE.y)) (PE.mul (PE.add (PE.c 1) (PE.mul PE.y (PE.c 2))) (PE.add (PE.add (PE.c 8) (PE.x)) (PE.y)))
-
-def tK54 : PE := PE.mul (PE.c 6) (PE.mul (PE.add (PE.add (PE.c 5) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 6) (PE.x)) (PE.y)) (PE.add (PE.add (PE.c 7) (PE.x)) (PE.y))))
-
-def tK55 : PE := PE.mul (PE.add (PE.c 1) (PE.y)) (PE.mul (PE.add (PE.c 4) (PE.x)) (PE.mul (PE.add (PE.c 5) (PE.x)) (PE.mul (PE.add (PE.c 7) (PE.mul PE.x (PE.c 2))) (PE.mul (PE.add (PE.c 9) (PE.mul PE.x (PE.c 2))) (PE.mul (PE.add (PE.add (PE.c (-7)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-6)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-5)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-4)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.add (PE.add (PE.c 1431960) (PE.mul PE.x (PE.add (PE.c 726189) (PE.mul PE.x (PE.add (PE.c 121511) (PE.mul PE.x (PE.c 6596))))))) (PE.mul PE.y (PE.add (PE.c 278160) (PE.mul PE.x (PE.add (PE.c 82780) (PE.mul PE.x (PE.c 6070)))))))))))))))
-
-def tK56 : PE := PE.mul (PE.c 12) (PE.mul (PE.add (PE.add (PE.c 4) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 5) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 6) (PE.x)) (PE.y)) (PE.add (PE.add (PE.c 7) (PE.x)) (PE.y)))))
-
-def tK57 : PE := PE.c 1
-
-def tK58 : PE := PE.mul (PE.add (PE.c 5) (PE.x)) (PE.mul (PE.add (PE.c 2744) (PE.mul PE.x (PE.c 263))) (PE.mul (PE.add (PE.c 9) (PE.mul PE.x (PE.c 2))) (PE.add (PE.c 9) (PE.mul PE.x (PE.c 2)))))
-
-def tK59 : PE := PE.add (PE.add (PE.c 4) (PE.x)) (PE.y)
-
-def tK60 : PE := PE.add (PE.c (-29922576)) (PE.mul PE.x (PE.add (PE.c (-19371030)) (PE.mul PE.x (PE.add (PE.c (-4389305)) (PE.mul PE.x (PE.add (PE.c (-361649)) (PE.mul PE.x (PE.add (PE.c 1424) (PE.mul PE.x (PE.c 1052))))))))))
-
-def tK61 : PE := PE.mul (PE.add (PE.add (PE.c 4) (PE.x)) (PE.y)) (PE.add (PE.add (PE.c 5) (PE.x)) (PE.y))
-
-def tK62 : PE := PE.mul (PE.c (-2)) (PE.mul (PE.add (PE.c 4) (PE.x)) (PE.add (PE.c 8009880) (PE.mul PE.x (PE.add (PE.c 7193108) (PE.mul PE.x (PE.add (PE.c 2163175) (PE.mul PE.x (PE.add (PE.c 270328) (PE.mul PE.x (PE.c 12140))))))))))
-
-def tK63 : PE := PE.mul (PE.add (PE.add (PE.c 4) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 5) (PE.x)) (PE.y)) (PE.add (PE.add (PE.c 6) (PE.x)) (PE.y)))
-
-def tK64 : PE := PE.mul (PE.c (-1)) (PE.mul (PE.add (PE.c 5) (PE.x)) (PE.add (PE.c 6048720) (PE.mul PE.x (PE.add (PE.c 6508782) (PE.mul PE.x (PE.add (PE.c 2572505) (PE.mul PE.x (PE.add (PE.c 433388) (PE.mul PE.x (PE.c 25332))))))))))
-
-def tK65 : PE := PE.mul (PE.add (PE.add (PE.c 4) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 5) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 6) (PE.x)) (PE.y)) (PE.add (PE.add (PE.c 7) (PE.x)) (PE.y))))
-
-def tK66 : PE := PE.mul (PE.c 3) (PE.mul (PE.add (PE.c 4) (PE.x)) (PE.mul (PE.add (PE.c 8585) (PE.mul PE.x (PE.c 2111))) (PE.mul (PE.add (PE.c 7) (PE.mul PE.x (PE.c 2))) (PE.add (PE.c 7) (PE.mul PE.x (PE.c 2))))))
-
-def tK67 : PE := PE.c 4
-
-def tK68 : PE := PE.mul (PE.c 2) (PE.add (PE.add (PE.c 4) (PE.x)) (PE.y))
-
-/-- The telescoping certificate. -/
-def G (m k : ℕ) : ℚ :=
-  PE.ev (m : ℚ) (k : ℚ) tKn / PE.ev (m : ℚ) (k : ℚ) tDen
-    * ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k))
-
-/-- The shifted telescoping certificate. -/
-def G1 (m k : ℕ) : ℚ :=
-  PE.ev (m : ℚ) ((k : ℚ) + 1) tKn / PE.ev (m : ℚ) ((k : ℚ) + 1) tDen
-    * ((Nat.choose (m + k + 8) (2 * k + 2) : ℚ) * (Nat.factorial (k + 1) : ℚ) * (-1 : ℚ) ^ (m + k + 1))
-
-lemma ne1 (m k : ℕ) : PE.ev (m : ℚ) (k : ℚ) tDen ≠ 0 := by
-  simp only [tDen, PE.ev]
-  refine mul_ne_zero ?_ (mul_ne_zero ?_ (mul_ne_zero ?_ (mul_ne_zero ?_ (?_))))
-  all_goals push_cast
-  all_goals positivity
-
-lemma ne2 (m k : ℕ) : PE.ev (m : ℚ) (k : ℚ) (PE.shift tDen) ≠ 0 := by
-  rw [PE.eq_of (PE.shift tDen) tDen1 (by decide +kernel)]
-  simp only [tDen1, PE.ev]
-  refine mul_ne_zero ?_ (mul_ne_zero ?_ (mul_ne_zero ?_ (mul_ne_zero ?_ (?_))))
-  all_goals push_cast
-  all_goals positivity
-
-lemma ne3 (m k : ℕ) : PE.ev (m : ℚ) (k : ℚ) tK53 ≠ 0 := by
-  simp only [tK53, PE.ev]
-  refine mul_ne_zero ?_ (mul_ne_zero ?_ (?_))
-  all_goals push_cast
-  all_goals positivity
-
-lemma ne4 (m k : ℕ) : PE.ev (m : ℚ) (k : ℚ) tK56 ≠ 0 := by
-  simp only [tK56, PE.ev]
-  refine mul_ne_zero ?_ (mul_ne_zero ?_ (mul_ne_zero ?_ (mul_ne_zero ?_ (?_))))
-  all_goals push_cast
-  all_goals positivity
-
-set_option maxHeartbeats 4000000 in
-lemma pt (m k : ℕ) :
-    (((9 : ℚ) + ((2 : ℚ) * (m : ℚ))) ^ 2 * ((5 : ℚ) + (m : ℚ)) * ((2744 : ℚ) + ((263 : ℚ) * (m : ℚ)))) * T (m) k + ((-29922576 : ℚ) + ((-19371030 : ℚ) * (m : ℚ)) + ((-4389305 : ℚ) * (m : ℚ) ^ 2) + ((-361649 : ℚ) * (m : ℚ) ^ 3) + ((1052 : ℚ) * (m : ℚ) ^ 5) + ((1424 : ℚ) * (m : ℚ) ^ 4)) * T (m + 1) k + ((-2 : ℚ) * ((4 : ℚ) + (m : ℚ)) * ((8009880 : ℚ) + ((12140 : ℚ) * (m : ℚ) ^ 4) + ((270328 : ℚ) * (m : ℚ) ^ 3) + ((2163175 : ℚ) * (m : ℚ) ^ 2) + ((7193108 : ℚ) * (m : ℚ)))) * T (m + 2) k + ((-1 : ℚ) * ((5 : ℚ) + (m : ℚ)) * ((6048720 : ℚ) + ((25332 : ℚ) * (m : ℚ) ^ 4) + ((433388 : ℚ) * (m : ℚ) ^ 3) + ((2572505 : ℚ) * (m : ℚ) ^ 2) + ((6508782 : ℚ) * (m : ℚ)))) * T (m + 3) k + ((3 : ℚ) * ((7 : ℚ) + ((2 : ℚ) * (m : ℚ))) ^ 2 * ((4 : ℚ) + (m : ℚ)) * ((8585 : ℚ) + ((2111 : ℚ) * (m : ℚ)))) * T (m + 4) k
-      = G1 m k - G m k := by
-  have fb0 : (Nat.choose (m + k + 7) (2 * k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne = PE.ev (m : ℚ) (k : ℚ) tOne * (Nat.choose (m + k + 7) (2 * k) : ℚ) := mul_comm _ _
-  have f1 : (Nat.choose ((m + 4) + k + 3) (2 * k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne = PE.ev (m : ℚ) (k : ℚ) tOne * (Nat.choose (m + k + 7) (2 * k) : ℚ) := by
-    rw [show (m + 4) + k + 3 = m + k + 7 from by ring]
-    exact fb0
-  have hf2 := L1 ((m + 3) + k + 3) (2 * k) (m + k + 7) (2 * k) (by ring) (by ring)
-  push_cast at hf2
-  have qf2 : (Nat.choose ((m + 3) + k + 3) (2 * k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK1 = PE.ev (m : ℚ) (k : ℚ) tK2 * (Nat.choose (m + k + 7) (2 * k) : ℚ) := by
-    simp only [tK1, tK2, PE.ev]
-    push_cast
-    linear_combination ((-1 : ℚ)) * hf2
-  have f2 : (Nat.choose ((m + 3) + k + 3) (2 * k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK3 = PE.ev (m : ℚ) (k : ℚ) tK4 * (Nat.choose (m + k + 7) (2 * k) : ℚ) := by
-    simp only [tK3, tK4, PE.ev]
-    linear_combination (PE.ev (m : ℚ) (k : ℚ) tOne) * qf2 + (PE.ev (m : ℚ) (k : ℚ) tK2) * fb0
-  have hf3 := L1 ((m + 2) + k + 3) (2 * k) ((m + 3) + k + 3) (2 * k) (by ring) (by ring)
-  push_cast at hf3
-  have qf3 : (Nat.choose ((m + 2) + k + 3) (2 * k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK5 = PE.ev (m : ℚ) (k : ℚ) tK6 * (Nat.choose ((m + 3) + k + 3) (2 * k) : ℚ) := by
-    simp only [tK5, tK6, PE.ev]
-    push_cast
-    linear_combination ((-1 : ℚ)) * hf3
-  have f3 : (Nat.choose ((m + 2) + k + 3) (2 * k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK7 = PE.ev (m : ℚ) (k : ℚ) tK8 * (Nat.choose (m + k + 7) (2 * k) : ℚ) := by
-    simp only [tK7, tK8, PE.ev]
-    linear_combination (PE.ev (m : ℚ) (k : ℚ) tK3) * qf3 + (PE.ev (m : ℚ) (k : ℚ) tK6) * f2
-  have hf4 := L1 ((m + 1) + k + 3) (2 * k) ((m + 2) + k + 3) (2 * k) (by ring) (by ring)
-  push_cast at hf4
-  have qf4 : (Nat.choose ((m + 1) + k + 3) (2 * k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK9 = PE.ev (m : ℚ) (k : ℚ) tK10 * (Nat.choose ((m + 2) + k + 3) (2 * k) : ℚ) := by
-    simp only [tK9, tK10, PE.ev]
-    push_cast
-    linear_combination ((-1 : ℚ)) * hf4
-  have f4 : (Nat.choose ((m + 1) + k + 3) (2 * k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK11 = PE.ev (m : ℚ) (k : ℚ) tK12 * (Nat.choose (m + k + 7) (2 * k) : ℚ) := by
-    simp only [tK11, tK12, PE.ev]
-    linear_combination (PE.ev (m : ℚ) (k : ℚ) tK7) * qf4 + (PE.ev (m : ℚ) (k : ℚ) tK10) * f3
-  have hf5 := L1 (m + k + 3) (2 * k) ((m + 1) + k + 3) (2 * k) (by ring) (by ring)
-  push_cast at hf5
-  have qf5 : (Nat.choose (m + k + 3) (2 * k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK13 = PE.ev (m : ℚ) (k : ℚ) tK14 * (Nat.choose ((m + 1) + k + 3) (2 * k) : ℚ) := by
-    simp only [tK13, tK14, PE.ev]
-    push_cast
-    linear_combination ((-1 : ℚ)) * hf5
-  have f5 : (Nat.choose (m + k + 3) (2 * k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK15 = PE.ev (m : ℚ) (k : ℚ) tK16 * (Nat.choose (m + k + 7) (2 * k) : ℚ) := by
-    simp only [tK15, tK16, PE.ev]
-    linear_combination (PE.ev (m : ℚ) (k : ℚ) tK11) * qf5 + (PE.ev (m : ℚ) (k : ℚ) tK14) * f4
-  have hf6 := L2 (m + k + 7) (2 * k) (m + k + 7) (2 * k + 1) (by ring) (by ring)
-  push_cast at hf6
-  have qf6 : (Nat.choose (m + k + 7) (2 * k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK17 = PE.ev (m : ℚ) (k : ℚ) tK18 * (Nat.choose (m + k + 7) (2 * k) : ℚ) := by
-    simp only [tK17, tK18, PE.ev]
-    push_cast
-    linear_combination ((1 : ℚ)) * hf6
-  have f6 : (Nat.choose (m + k + 7) (2 * k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK19 = PE.ev (m : ℚ) (k : ℚ) tK20 * (Nat.choose (m + k + 7) (2 * k) : ℚ) := by
-    simp only [tK19, tK20, PE.ev]
-    linear_combination (PE.ev (m : ℚ) (k : ℚ) tOne) * qf6 + (PE.ev (m : ℚ) (k : ℚ) tK18) * fb0
-  have hf7 := L3 (m + k + 7) (2 * k + 1) (m + k + 8) (2 * k + 2) (by ring) (by ring)
-  push_cast at hf7
-  have qf7 : (Nat.choose (m + k + 8) (2 * k + 2) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK21 = PE.ev (m : ℚ) (k : ℚ) tK22 * (Nat.choose (m + k + 7) (2 * k + 1) : ℚ) := by
-    simp only [tK21, tK22, PE.ev]
-    push_cast
-    linear_combination ((1 : ℚ)) * hf7
-  have f7 : (Nat.choose (m + k + 8) (2 * k + 2) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK23 = PE.ev (m : ℚ) (k : ℚ) tK24 * (Nat.choose (m + k + 7) (2 * k) : ℚ) := by
-    simp only [tK23, tK24, PE.ev]
-    linear_combination (PE.ev (m : ℚ) (k : ℚ) tK19) * qf7 + (PE.ev (m : ℚ) (k : ℚ) tK22) * f6
-  have fb1 : (Nat.factorial (k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne = PE.ev (m : ℚ) (k : ℚ) tOne * (Nat.factorial (k) : ℚ) := mul_comm _ _
-  have hf8 := LF (k) (0) (k + 1) (0) (by ring) (by ring)
-  push_cast at hf8
-  have qf8 : (Nat.factorial (k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK25 = PE.ev (m : ℚ) (k : ℚ) tK26 * (Nat.factorial (k) : ℚ) := by
-    simp only [tK25, tK26, PE.ev]
-    push_cast
-    linear_combination ((1 : ℚ)) * hf8
-  have f8 : (Nat.factorial (k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK27 = PE.ev (m : ℚ) (k : ℚ) tK28 * (Nat.factorial (k) : ℚ) := by
-    simp only [tK27, tK28, PE.ev]
-    linear_combination (PE.ev (m : ℚ) (k : ℚ) tOne) * qf8 + (PE.ev (m : ℚ) (k : ℚ) tK26) * fb1
-  have hphF0 : (1 : ℚ) * (((-1 : ℚ) / 12) * ((4 : ℚ) + (m : ℚ)) * ((-1 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (m : ℚ))) * ((-3 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (m : ℚ))) * ((-2 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (m : ℚ)))) * PE.ev (m : ℚ) (k : ℚ) tK29 = PE.ev (m : ℚ) (k : ℚ) tK30 := by
-    simp only [tK29, tK30, PE.ev]
+theorem p513_cmain : ∀ n : ℕ, ∀ i : ℕ, (n < i → (p513_W n).coeff i = 0) ∧ (i = n → (p513_W n).coeff i = 2) ∧
+    (∀ d : ℕ, n = d + i + 1 →
+      (p513_W n).coeff i = 2 * ((2 * d + i + 2).choose i : ℤ) - ((2 * d + i + 1).choose i : ℤ)) := by
+  intro n
+  induction n using Nat.twoStepInduction with
+  | zero =>
+    intro i
+    refine ⟨fun h => ?_, fun h => ?_, fun d h => ?_⟩
+    · rw [p513_W, Polynomial.coeff_C, if_neg (by omega)]
+    · rw [h, p513_W, Polynomial.coeff_C_zero]
+    · omega
+  | one =>
+    intro i
+    have hX : ((Polynomial.X : Polynomial ℤ)).coeff 0 = 0 := Polynomial.coeff_X_zero
+    refine ⟨fun h => ?_, fun h => ?_, fun d h => ?_⟩
+    · rw [p513_W, Polynomial.coeff_add, Polynomial.coeff_C_mul, Polynomial.coeff_one, Polynomial.coeff_X,
+        if_neg (by omega), if_neg (by omega)]
+      norm_num
+    · rw [h, p513_W, Polynomial.coeff_add, Polynomial.coeff_C_mul, Polynomial.coeff_one, Polynomial.coeff_X_one,
+        if_neg (by omega)]
+      norm_num
+    · have hi : i = 0 := by omega
+      have hd : d = 0 := by omega
+      subst hi; subst hd
+      rw [p513_W, Polynomial.coeff_add, Polynomial.coeff_C_mul, Polynomial.coeff_one_zero, hX]
+      norm_num
+  | more n ih0 ih1 =>
+    intro i
+    rcases i with _ | _ | k
+    · refine ⟨fun h => by omega, fun h => by omega, fun d h => ?_⟩
+      rw [p513_c0, (ih1 0).2.2 n (by omega)]
+      simp only [Nat.choose_zero_right]
+    · refine ⟨fun h => by omega, fun h => by omega, fun d h => ?_⟩
+      have hd : d = n := by omega
+      subst hd
+      rw [p513_c1, (ih1 0).2.2 d (by omega)]
+      rcases d with _ | e
+      · rw [(ih1 1).2.1 (by omega)]
+        simp only [Nat.choose_zero_right, Nat.choose_one_right, zero_add]
+        norm_num
+      · rw [(ih1 1).2.2 e (by omega)]
+        simp only [Nat.choose_zero_right, Nat.choose_one_right, zero_add]
+        push_cast
+        ring
+    · refine ⟨fun h => ?_, fun h => ?_, fun d h => ?_⟩
+      · rw [p513_c2, (ih1 (k + 2)).1 (by omega), (ih1 (k + 1)).1 (by omega), (ih0 k).1 (by omega)]
+        norm_num
+      · rw [p513_c2, (ih1 (k + 2)).1 (by omega), (ih1 (k + 1)).2.1 (by omega), (ih0 k).2.1 (by omega)]
+        norm_num
+      · obtain ⟨B, hB⟩ : ∃ B, B = 2 * d + k + 1 := ⟨_, rfl⟩
+        have h0 := (ih0 k).2.2 d (by omega)
+        have h1 := (ih1 (k + 1)).2.2 d (by omega)
+        have hp := p513_pascal B k
+        rw [show 2 * d + k + 2 = B + 1 by omega, show 2 * d + k + 1 = B by omega] at h0
+        rw [show 2 * d + (k + 1) + 2 = B + 2 by omega, show 2 * d + (k + 1) + 1 = B + 1 by omega] at h1
+        have g1 : (2 * d + (k + 1 + 1) + 2).choose (k + 1 + 1) = (B + 3).choose (k + 2) := by
+          rw [show 2 * d + (k + 1 + 1) + 2 = B + 3 by omega]
+        have g2 : (2 * d + (k + 1 + 1) + 1).choose (k + 1 + 1) = (B + 2).choose (k + 2) := by
+          rw [show 2 * d + (k + 1 + 1) + 1 = B + 2 by omega]
+        rw [p513_c2, h0, h1, g1, g2]
+        rcases d with _ | e
+        · rw [(ih1 (k + 2)).2.1 (by omega)]
+          have s1 : B.choose (k + 2) = 0 := Nat.choose_eq_zero_of_lt (by omega)
+          have s2 : (B + 1).choose (k + 2) = 1 := by
+            rw [show B + 1 = k + 2 by omega]; exact Nat.choose_self _
+          rw [s1, s2] at hp
+          push_cast at hp
+          linarith
+        · have h2 := (ih1 (k + 2)).2.2 e (by omega)
+          rw [show 2 * e + (k + 2) + 2 = B + 1 by omega, show 2 * e + (k + 2) + 1 = B by omega] at h2
+          rw [h2]
+          linarith
+
+-- MODULE 2: Lucas addition formula and W_p modulo p
+theorem p513_cas {R : Type*} [CommRing R] (S N : R) (V : ℕ → R) (h : ∀ n, V (n + 2) = S * V (n + 1) - N * V n)
+    (j k : ℕ) :
+    V k * V (k + j + 2) - V (k + 1) * V (k + j + 1) = N ^ k * (V 0 * V (j + 2) - V 1 * V (j + 1)) := by
+  induction k with
+  | zero => simp only [zero_add, pow_zero, one_mul]
+  | succ k ih =>
+    have e1 : V (k + 1 + j + 2) = S * V (k + 1 + j + 1) - N * V (k + j + 1) := by
+      have := h (k + j + 1)
+      rw [show k + j + 1 + 2 = k + 1 + j + 2 by omega, show k + j + 1 + 1 = k + 1 + j + 1 by omega] at this
+      exact this
+    have e2 : V (k + 1 + 1) = S * V (k + 1) - N * V k := h k
+    rw [show k + j + 2 = k + 1 + j + 1 by omega] at ih
+    linear_combination N * ih + V (k + 1) * e1 - V (k + 1 + j + 1) * e2
+
+theorem p513_ladd {R : Type*} [CommRing R] (S N : R) (V : ℕ → R) (h : ∀ n, V (n + 2) = S * V (n + 1) - N * V n)
+    (h0 : V 0 = 2) (h1 : V 1 = S) (k : ℕ) : ∀ j : ℕ, V (2 * k + j) = V k * V (k + j) - N ^ k * V j := by
+  induction k with
+  | zero =>
+    intro j
+    simp only [Nat.mul_zero, zero_add, pow_zero, one_mul, h0]
+    ring
+  | succ k ih =>
+    intro j
+    have a := ih (j + 2)
+    have c := p513_cas S N V h j k
+    have r := h j
+    rw [show 2 * (k + 1) + j = 2 * k + (j + 2) by omega, show k + 1 + j = k + j + 1 by omega]
+    rw [show k + (j + 2) = k + j + 2 by omega] at a
+    rw [h0, h1] at c
+    linear_combination a + c + N ^ k * r
+
+theorem p513_Wadd (k j : ℕ) :
+    p513_W (2 * k + j) = p513_W k * p513_W (k + j) - Polynomial.X ^ (2 * k) * p513_W j := by
+  have h := p513_ladd (1 + Polynomial.C 2 * Polynomial.X) ((Polynomial.X : Polynomial ℤ) ^ 2) p513_W
+    (fun n => by rw [p513_W]) (by rw [p513_W]; exact Polynomial.C_ofNat 2) (by rw [p513_W]) k j
+  rw [← pow_mul] at h
+  exact h
+
+theorem p513_c3 (n i : ℕ) (hn : 1 ≤ n) (hi : i ≤ n) :
+    (2 * (n : ℤ) - (i : ℤ)) * (p513_W n).coeff i = 2 * (n : ℤ) * ((2 * n - i).choose i : ℤ) := by
+  rcases Nat.eq_or_lt_of_le hi with h | h
+  · subst h
+    rw [(p513_cmain i i).2.1 rfl, show 2 * i - i = i by omega, Nat.choose_self]
     push_cast
     ring
-  have hphF1 : (-1 : ℚ) * (((-1 : ℚ) / 12) * ((5 : ℚ) + (m : ℚ)) * ((-4 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (m : ℚ))) * ((-3 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (m : ℚ))) * ((-2 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (m : ℚ)))) * PE.ev (m : ℚ) (k : ℚ) tK31 = PE.ev (m : ℚ) (k : ℚ) tK32 := by
-    simp only [tK31, tK32, PE.ev]
+  · obtain ⟨d, hd⟩ : ∃ d, n = d + i + 1 := ⟨n - i - 1, by omega⟩
+    have e : ((2 * d + i + 1).choose i : ℤ) * (2 * (d : ℤ) + (i : ℤ) + 2)
+        = ((2 * d + i + 2).choose i : ℤ) * (2 * (d : ℤ) + 2) := by
+      have := Nat.choose_mul_succ_eq (2 * d + i + 1) i
+      rw [show 2 * d + i + 1 + 1 - i = 2 * d + 2 by omega] at this
+      exact_mod_cast this
+    rw [(p513_cmain n i).2.2 d hd, show 2 * n - i = 2 * d + i + 2 by omega, hd]
     push_cast
-    ring
-  have hphF2 : (1 : ℚ) * (((-1 : ℚ) / 12) * ((6 : ℚ) + (m : ℚ)) * ((-5 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (m : ℚ))) * ((-4 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (m : ℚ))) * ((-3 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (m : ℚ)))) * PE.ev (m : ℚ) (k : ℚ) tK33 = PE.ev (m : ℚ) (k : ℚ) tK34 := by
-    simp only [tK33, tK34, PE.ev]
-    push_cast
-    ring
-  have hphF3 : (-1 : ℚ) * (((-1 : ℚ) / 12) * ((7 : ℚ) + (m : ℚ)) * ((-6 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (m : ℚ))) * ((-5 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (m : ℚ))) * ((-4 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (m : ℚ)))) * PE.ev (m : ℚ) (k : ℚ) tK35 = PE.ev (m : ℚ) (k : ℚ) tK36 := by
-    simp only [tK35, tK36, PE.ev]
-    push_cast
-    ring
-  have hphF4 : (1 : ℚ) * (((-1 : ℚ) / 12) * ((8 : ℚ) + (m : ℚ)) * ((-7 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (m : ℚ))) * ((-6 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (m : ℚ))) * ((-5 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (m : ℚ)))) * PE.ev (m : ℚ) (k : ℚ) tK37 = PE.ev (m : ℚ) (k : ℚ) tK38 := by
-    simp only [tK37, tK38, PE.ev]
-    push_cast
-    ring
-  have hdhG0 : PE.ev (m : ℚ) (k : ℚ) tDen ≠ 0 := ne1 m k
-  have hphG0 : PE.ev (m : ℚ) (k : ℚ) tKn / PE.ev (m : ℚ) (k : ℚ) tDen * PE.ev (m : ℚ) (k : ℚ) tDen = PE.ev (m : ℚ) (k : ℚ) tKn := (eq_div_iff hdhG0).mp rfl
-  have hdhG1 : PE.ev (m : ℚ) (k : ℚ) (PE.shift tDen) ≠ 0 := ne2 m k
-  have hphG1 : PE.ev (m : ℚ) (k : ℚ) (PE.shift tKn) / PE.ev (m : ℚ) (k : ℚ) (PE.shift tDen) * PE.ev (m : ℚ) (k : ℚ) (PE.shift tDen) = PE.ev (m : ℚ) (k : ℚ) (PE.shift tKn) := (eq_div_iff hdhG1).mp rfl
-  have hF0u : T (m) k * PE.ev (m : ℚ) (k : ℚ) tK39 = PE.ev (m : ℚ) (k : ℚ) tK40 * ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k)) := by
-    simp only [T, tK39, tK40, PE.ev]
-    linear_combination ((Nat.choose (m + k + 3) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK15 * PE.ev (m : ℚ) (k : ℚ) tOne * (-1 : ℚ) ^ (m + k)) * hphF0 + (PE.ev (m : ℚ) (k : ℚ) tK30 * (-1 : ℚ) ^ (m + k) * (Nat.factorial (k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne) * f5 + (PE.ev (m : ℚ) (k : ℚ) tK30 * (-1 : ℚ) ^ (m + k) * PE.ev (m : ℚ) (k : ℚ) tK16 * (Nat.choose (m + k + 7) (2 * k) : ℚ)) * fb1
-  have hF0 := hF0u
-  have hF1u : T (m + 1) k * PE.ev (m : ℚ) (k : ℚ) tK41 = PE.ev (m : ℚ) (k : ℚ) tK42 * ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k)) := by
-    simp only [T, tK41, tK42, PE.ev]
-    push_cast
-    linear_combination ((Nat.choose ((m + 1) + k + 3) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK11 * PE.ev (m : ℚ) (k : ℚ) tOne * (-1 : ℚ) ^ (m + k)) * hphF1 + (PE.ev (m : ℚ) (k : ℚ) tK32 * (-1 : ℚ) ^ (m + k) * (Nat.factorial (k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne) * f4 + (PE.ev (m : ℚ) (k : ℚ) tK32 * (-1 : ℚ) ^ (m + k) * PE.ev (m : ℚ) (k : ℚ) tK12 * (Nat.choose (m + k + 7) (2 * k) : ℚ)) * fb1
-  have hF1 := hF1u
-  have hF2u : T (m + 2) k * PE.ev (m : ℚ) (k : ℚ) tK43 = PE.ev (m : ℚ) (k : ℚ) tK44 * ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k)) := by
-    simp only [T, tK43, tK44, PE.ev]
-    push_cast
-    linear_combination ((Nat.choose ((m + 2) + k + 3) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK7 * PE.ev (m : ℚ) (k : ℚ) tOne * (-1 : ℚ) ^ (m + k)) * hphF2 + (PE.ev (m : ℚ) (k : ℚ) tK34 * (-1 : ℚ) ^ (m + k) * (Nat.factorial (k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne) * f3 + (PE.ev (m : ℚ) (k : ℚ) tK34 * (-1 : ℚ) ^ (m + k) * PE.ev (m : ℚ) (k : ℚ) tK8 * (Nat.choose (m + k + 7) (2 * k) : ℚ)) * fb1
-  have hF2 := hF2u
-  have hF3u : T (m + 3) k * PE.ev (m : ℚ) (k : ℚ) tK45 = PE.ev (m : ℚ) (k : ℚ) tK46 * ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k)) := by
-    simp only [T, tK45, tK46, PE.ev]
-    push_cast
-    linear_combination ((Nat.choose ((m + 3) + k + 3) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK3 * PE.ev (m : ℚ) (k : ℚ) tOne * (-1 : ℚ) ^ (m + k)) * hphF3 + (PE.ev (m : ℚ) (k : ℚ) tK36 * (-1 : ℚ) ^ (m + k) * (Nat.factorial (k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne) * f2 + (PE.ev (m : ℚ) (k : ℚ) tK36 * (-1 : ℚ) ^ (m + k) * PE.ev (m : ℚ) (k : ℚ) tK4 * (Nat.choose (m + k + 7) (2 * k) : ℚ)) * fb1
-  have hF3 := hF3u
-  have hF4u : T (m + 4) k * PE.ev (m : ℚ) (k : ℚ) tK47 = PE.ev (m : ℚ) (k : ℚ) tK48 * ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k)) := by
-    simp only [T, tK47, tK48, PE.ev]
-    push_cast
-    linear_combination ((Nat.choose ((m + 4) + k + 3) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne * PE.ev (m : ℚ) (k : ℚ) tOne * (-1 : ℚ) ^ (m + k)) * hphF4 + (PE.ev (m : ℚ) (k : ℚ) tK38 * (-1 : ℚ) ^ (m + k) * (Nat.factorial (k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne) * f1 + (PE.ev (m : ℚ) (k : ℚ) tK38 * (-1 : ℚ) ^ (m + k) * PE.ev (m : ℚ) (k : ℚ) tOne * (Nat.choose (m + k + 7) (2 * k) : ℚ)) * fb1
-  have hF4 := hF4u
-  have hG0u : G m k * PE.ev (m : ℚ) (k : ℚ) tK49 = PE.ev (m : ℚ) (k : ℚ) tK50 * ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k)) := by
-    simp only [G, tK49, tK50, PE.ev]
-    linear_combination ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne * PE.ev (m : ℚ) (k : ℚ) tOne * (-1 : ℚ) ^ (m + k)) * hphG0 + (PE.ev (m : ℚ) (k : ℚ) tKn * (-1 : ℚ) ^ (m + k) * (Nat.factorial (k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne) * fb0 + (PE.ev (m : ℚ) (k : ℚ) tKn * (-1 : ℚ) ^ (m + k) * PE.ev (m : ℚ) (k : ℚ) tOne * (Nat.choose (m + k + 7) (2 * k) : ℚ)) * fb1
-  have hG0 := hG0u
-  have hG1u : G1 m k * PE.ev (m : ℚ) (k : ℚ) tK51 = PE.ev (m : ℚ) (k : ℚ) tK52 * ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k)) := by
-    simp only [G1, tK51, tK52, PE.ev]
-    push_cast
-    simp only [PE.ev_shift]
-    linear_combination (-1 : ℚ) * (((Nat.choose (m + k + 8) (2 * k + 2) : ℚ) * (Nat.factorial (k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK23 * PE.ev (m : ℚ) (k : ℚ) tK27 * (-1 : ℚ) ^ (m + k)) * hphG1) + (-1 : ℚ) * ((PE.ev (m : ℚ) (k : ℚ) (PE.shift tKn) * (-1 : ℚ) ^ (m + k) * (Nat.factorial (k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK27) * f7) + (-1 : ℚ) * ((PE.ev (m : ℚ) (k : ℚ) (PE.shift tKn) * (-1 : ℚ) ^ (m + k) * PE.ev (m : ℚ) (k : ℚ) tK24 * (Nat.choose (m + k + 7) (2 * k) : ℚ)) * f8)
-  have e1hG1 := PE.eq_of tK51 (PE.mul tK54 tK53) (by decide +kernel) (m : ℚ) (k : ℚ)
-  simp only [PE.ev] at e1hG1
-  have e2hG1 := PE.eq_of tK52 (PE.mul tK55 tK53) (by decide +kernel) (m : ℚ) (k : ℚ)
-  simp only [PE.ev] at e2hG1
-  have hghG1 : PE.ev (m : ℚ) (k : ℚ) tK53 ≠ 0 := ne3 m k
-  have hG1 : G1 m k * PE.ev (m : ℚ) (k : ℚ) tK54 = PE.ev (m : ℚ) (k : ℚ) tK55 * ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k)) := by
-    apply mul_right_cancel₀ hghG1
-    linear_combination hG1u - (G1 m k) * e1hG1 + ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k)) * e2hG1
-  have hD : PE.ev (m : ℚ) (k : ℚ) tK56 ≠ 0 := ne4 m k
-  have EhF0 := PE.eq_of (PE.mul tK39 tK57) tK56 (by decide +kernel) (m : ℚ) (k : ℚ)
-  simp only [PE.ev] at EhF0
-  have hchF0 : PE.ev (m : ℚ) (k : ℚ) tK58 = (((9 : ℚ) + ((2 : ℚ) * (m : ℚ))) ^ 2 * ((5 : ℚ) + (m : ℚ)) * ((2744 : ℚ) + ((263 : ℚ) * (m : ℚ)))) := by
-    simp only [tK58, PE.ev]
-    push_cast
-    ring
-  have EhF1 := PE.eq_of (PE.mul tK41 tK59) tK56 (by decide +kernel) (m : ℚ) (k : ℚ)
-  simp only [PE.ev] at EhF1
-  have hchF1 : PE.ev (m : ℚ) (k : ℚ) tK60 = ((-29922576 : ℚ) + ((-19371030 : ℚ) * (m : ℚ)) + ((-4389305 : ℚ) * (m : ℚ) ^ 2) + ((-361649 : ℚ) * (m : ℚ) ^ 3) + ((1052 : ℚ) * (m : ℚ) ^ 5) + ((1424 : ℚ) * (m : ℚ) ^ 4)) := by
-    simp only [tK60, PE.ev]
-    push_cast
-    ring
-  have EhF2 := PE.eq_of (PE.mul tK43 tK61) tK56 (by decide +kernel) (m : ℚ) (k : ℚ)
-  simp only [PE.ev] at EhF2
-  have hchF2 : PE.ev (m : ℚ) (k : ℚ) tK62 = ((-2 : ℚ) * ((4 : ℚ) + (m : ℚ)) * ((8009880 : ℚ) + ((12140 : ℚ) * (m : ℚ) ^ 4) + ((270328 : ℚ) * (m : ℚ) ^ 3) + ((2163175 : ℚ) * (m : ℚ) ^ 2) + ((7193108 : ℚ) * (m : ℚ)))) := by
-    simp only [tK62, PE.ev]
-    push_cast
-    ring
-  have EhF3 := PE.eq_of (PE.mul tK45 tK63) tK56 (by decide +kernel) (m : ℚ) (k : ℚ)
-  simp only [PE.ev] at EhF3
-  have hchF3 : PE.ev (m : ℚ) (k : ℚ) tK64 = ((-1 : ℚ) * ((5 : ℚ) + (m : ℚ)) * ((6048720 : ℚ) + ((25332 : ℚ) * (m : ℚ) ^ 4) + ((433388 : ℚ) * (m : ℚ) ^ 3) + ((2572505 : ℚ) * (m : ℚ) ^ 2) + ((6508782 : ℚ) * (m : ℚ)))) := by
-    simp only [tK64, PE.ev]
-    push_cast
-    ring
-  have EhF4 := PE.eq_of (PE.mul tK47 tK65) tK56 (by decide +kernel) (m : ℚ) (k : ℚ)
-  simp only [PE.ev] at EhF4
-  have hchF4 : PE.ev (m : ℚ) (k : ℚ) tK66 = ((3 : ℚ) * ((7 : ℚ) + ((2 : ℚ) * (m : ℚ))) ^ 2 * ((4 : ℚ) + (m : ℚ)) * ((8585 : ℚ) + ((2111 : ℚ) * (m : ℚ)))) := by
-    simp only [tK66, PE.ev]
-    push_cast
-    ring
-  have EhG0 := PE.eq_of (PE.mul tK49 tK67) tK56 (by decide +kernel) (m : ℚ) (k : ℚ)
-  simp only [PE.ev] at EhG0
-  have EhG1 := PE.eq_of (PE.mul tK54 tK68) tK56 (by decide +kernel) (m : ℚ) (k : ℚ)
-  simp only [PE.ev] at EhG1
-  have hI := PE.zero_of (PE.add (PE.mul tK58 (PE.mul tK57 tK40)) (PE.add (PE.mul tK60 (PE.mul tK59 tK42)) (PE.add (PE.mul tK62 (PE.mul tK61 tK44)) (PE.add (PE.mul tK64 (PE.mul tK63 tK46)) (PE.add (PE.mul tK66 (PE.mul tK65 tK48)) (PE.add (PE.mul tK67 tK50) (PE.mul (PE.c (-1)) (PE.mul tK68 tK55)))))))) (by decide +kernel) (m : ℚ) (k : ℚ)
-  simp only [PE.ev] at hI
-  push_cast at hI
-  apply mul_right_cancel₀ hD
-  linear_combination ((((9 : ℚ) + ((2 : ℚ) * (m : ℚ))) ^ 2 * ((5 : ℚ) + (m : ℚ)) * ((2744 : ℚ) + ((263 : ℚ) * (m : ℚ)))) * PE.ev (m : ℚ) (k : ℚ) tK57) * hF0 - ((((9 : ℚ) + ((2 : ℚ) * (m : ℚ))) ^ 2 * ((5 : ℚ) + (m : ℚ)) * ((2744 : ℚ) + ((263 : ℚ) * (m : ℚ)))) * T (m) k) * EhF0 - (PE.ev (m : ℚ) (k : ℚ) tK57 * PE.ev (m : ℚ) (k : ℚ) tK40 * ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k))) * hchF0 + (((-29922576 : ℚ) + ((-19371030 : ℚ) * (m : ℚ)) + ((-4389305 : ℚ) * (m : ℚ) ^ 2) + ((-361649 : ℚ) * (m : ℚ) ^ 3) + ((1052 : ℚ) * (m : ℚ) ^ 5) + ((1424 : ℚ) * (m : ℚ) ^ 4)) * PE.ev (m : ℚ) (k : ℚ) tK59) * hF1 - (((-29922576 : ℚ) + ((-19371030 : ℚ) * (m : ℚ)) + ((-4389305 : ℚ) * (m : ℚ) ^ 2) + ((-361649 : ℚ) * (m : ℚ) ^ 3) + ((1052 : ℚ) * (m : ℚ) ^ 5) + ((1424 : ℚ) * (m : ℚ) ^ 4)) * T (m + 1) k) * EhF1 - (PE.ev (m : ℚ) (k : ℚ) tK59 * PE.ev (m : ℚ) (k : ℚ) tK42 * ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k))) * hchF1 + (((-2 : ℚ) * ((4 : ℚ) + (m : ℚ)) * ((8009880 : ℚ) + ((12140 : ℚ) * (m : ℚ) ^ 4) + ((270328 : ℚ) * (m : ℚ) ^ 3) + ((2163175 : ℚ) * (m : ℚ) ^ 2) + ((7193108 : ℚ) * (m : ℚ)))) * PE.ev (m : ℚ) (k : ℚ) tK61) * hF2 - (((-2 : ℚ) * ((4 : ℚ) + (m : ℚ)) * ((8009880 : ℚ) + ((12140 : ℚ) * (m : ℚ) ^ 4) + ((270328 : ℚ) * (m : ℚ) ^ 3) + ((2163175 : ℚ) * (m : ℚ) ^ 2) + ((7193108 : ℚ) * (m : ℚ)))) * T (m + 2) k) * EhF2 - (PE.ev (m : ℚ) (k : ℚ) tK61 * PE.ev (m : ℚ) (k : ℚ) tK44 * ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k))) * hchF2 + (((-1 : ℚ) * ((5 : ℚ) + (m : ℚ)) * ((6048720 : ℚ) + ((25332 : ℚ) * (m : ℚ) ^ 4) + ((433388 : ℚ) * (m : ℚ) ^ 3) + ((2572505 : ℚ) * (m : ℚ) ^ 2) + ((6508782 : ℚ) * (m : ℚ)))) * PE.ev (m : ℚ) (k : ℚ) tK63) * hF3 - (((-1 : ℚ) * ((5 : ℚ) + (m : ℚ)) * ((6048720 : ℚ) + ((25332 : ℚ) * (m : ℚ) ^ 4) + ((433388 : ℚ) * (m : ℚ) ^ 3) + ((2572505 : ℚ) * (m : ℚ) ^ 2) + ((6508782 : ℚ) * (m : ℚ)))) * T (m + 3) k) * EhF3 - (PE.ev (m : ℚ) (k : ℚ) tK63 * PE.ev (m : ℚ) (k : ℚ) tK46 * ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k))) * hchF3 + (((3 : ℚ) * ((7 : ℚ) + ((2 : ℚ) * (m : ℚ))) ^ 2 * ((4 : ℚ) + (m : ℚ)) * ((8585 : ℚ) + ((2111 : ℚ) * (m : ℚ)))) * PE.ev (m : ℚ) (k : ℚ) tK65) * hF4 - (((3 : ℚ) * ((7 : ℚ) + ((2 : ℚ) * (m : ℚ))) ^ 2 * ((4 : ℚ) + (m : ℚ)) * ((8585 : ℚ) + ((2111 : ℚ) * (m : ℚ)))) * T (m + 4) k) * EhF4 - (PE.ev (m : ℚ) (k : ℚ) tK65 * PE.ev (m : ℚ) (k : ℚ) tK48 * ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k))) * hchF4 + (PE.ev (m : ℚ) (k : ℚ) tK67) * hG0 - (G m k) * EhG0 - (PE.ev (m : ℚ) (k : ℚ) tK68) * hG1 + (G1 m k) * EhG1 + ((Nat.choose (m + k + 7) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (m + k)) * hI
+    linear_combination -e
 
-lemma chs (j : ℕ) : ((j + 4).choose 4 : ℚ) = ((j : ℚ) + 4) * ((j : ℚ) + 3) * ((j : ℚ) + 2) * ((j : ℚ) + 1) / 24 := by
-  have h4 := L3 (j + 3) 3 (j + 4) 4 rfl rfl
-  have h3 := L3 (j + 2) 2 (j + 3) 3 rfl rfl
-  have h2 := L3 (j + 1) 1 (j + 2) 2 rfl rfl
-  have h1 : ((j + 1).choose 1 : ℚ) = (j : ℚ) + 1 := by
-    rw [Nat.choose_one_right]
-    push_cast
-    ring
-  push_cast at h4 h3 h2
-  rw [eq_div_iff (by norm_num)]
-  linear_combination 6 * h4 + 2 * ((j : ℚ) + 4) * h3 + 1 * ((j : ℚ) + 4) * ((j : ℚ) + 3) * h2 + 1 * ((j : ℚ) + 4) * ((j : ℚ) + 3) * ((j : ℚ) + 2) * h1
+theorem p513_Wp (p : ℕ) (hp : p.Prime) : ∃ G : Polynomial ℤ,
+    p513_W p = 1 + Polynomial.C 2 * Polynomial.X ^ p + Polynomial.C (p : ℤ) * G := by
+  have hp1 : 1 ≤ p := hp.one_lt.le
+  have hd : Polynomial.C (p : ℤ) ∣ p513_W p - 1 - Polynomial.C 2 * Polynomial.X ^ p := by
+    rw [Polynomial.C_dvd_iff_dvd_coeff]
+    intro i
+    rw [Polynomial.coeff_sub, Polynomial.coeff_sub, Polynomial.coeff_one, Polynomial.coeff_C_mul,
+      Polynomial.coeff_X_pow]
+    rcases lt_trichotomy i p with h | h | h
+    · rcases Nat.eq_zero_or_pos i with h0 | h0
+      · subst h0
+        rw [(p513_cmain p 0).2.2 (p - 1) (by omega), if_pos rfl, if_neg (by omega)]
+        simp only [Nat.choose_zero_right]
+        norm_num
+      · rw [if_neg (by omega), if_neg (by omega)]
+        have h3 := p513_c3 p i hp1 h.le
+        have h4 : (p : ℤ) ∣ (2 * (p : ℤ) - (i : ℤ)) * (p513_W p).coeff i :=
+          ⟨2 * ((2 * p - i).choose i : ℤ), by linear_combination h3⟩
+        rcases (Nat.prime_iff_prime_int.mp hp).dvd_or_dvd h4 with h5 | h5
+        · exfalso
+          obtain ⟨z, hz⟩ := h5
+          have h6 : (p : ℤ) ∣ (i : ℤ) := ⟨2 - z, by linear_combination -hz⟩
+          have h7 := Nat.le_of_dvd h0 (Int.natCast_dvd_natCast.mp h6)
+          omega
+        · simpa only [mul_zero, sub_zero] using h5
+    · subst h
+      rw [(p513_cmain i i).2.1 rfl, if_neg (by omega), if_pos rfl]
+      norm_num
+    · rw [(p513_cmain p i).1 h, if_neg (by omega), if_neg (by omega)]
+      norm_num
+  obtain ⟨G, hG⟩ := hd
+  exact ⟨G, by linear_combination hG⟩
 
-lemma Tp (N k : ℕ) (h1 : N < k) (h2 : k ≤ N + 3) : T N k = 0 := by
-  have hk : k = N + 1 ∨ k = N + 2 ∨ k = N + 3 := by omega
-  unfold T
-  rcases hk with rfl | rfl | rfl <;>
-  · push_cast
+-- MODULE 3: the integer form of a(n)
+noncomputable def p513_F (n : ℕ) : ℤ :=
+  ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ i * (i.choose 4 : ℤ) * (p513_W n).coeff i * ((n - i).factorial : ℤ)
+
+theorem p513_link (m : ℕ) : a (m + 4) = (p513_F (m + 4) : ℚ) := by
+  have hk : m + 4 - 4 = m := by omega
+  unfold a tri p513_F
+  rw [if_neg (by omega), hk, show m + 4 + 1 = 4 + (m + 1) by omega, Finset.sum_range_add _ 4 (m + 1),
+    Finset.sum_eq_zero (s := Finset.range 4), zero_add, Int.cast_sum]
+  · apply Finset.sum_congr rfl
+    intro j hj
+    have hj' : j ≤ m := by have := Finset.mem_range.mp hj; omega
+    have h3 := p513_c3 (m + 4) (4 + j) (by omega) (by omega)
+    have h3q : (2 * ((m : ℚ) + 4) - (4 + (j : ℚ))) * ((p513_W (m + 4)).coeff (4 + j) : ℚ)
+        = 2 * ((m : ℚ) + 4) * ((2 * (m + 4) - (4 + j)).choose (4 + j) : ℚ) := by exact_mod_cast h3
+    have hD : ((m : ℚ) + 4) + (m : ℚ) - (j : ℚ) ≠ 0 := by
+      have h1 : (j : ℚ) ≤ (m : ℚ) := by exact_mod_cast hj'
+      have h2 : (0 : ℚ) ≤ (m : ℚ) := Nat.cast_nonneg m
+      linarith
+    have hc : ((p513_W (m + 4)).coeff (4 + j) : ℚ)
+        = 2 * ((m : ℚ) + 4) * ((2 * (m + 4) - (4 + j)).choose (4 + j) : ℚ) / (((m : ℚ) + 4) + (m : ℚ) - (j : ℚ)) := by
+      rw [eq_div_iff hD]; linear_combination h3q
+    rw [show m + 4 - m = 4 by omega, show m + 4 + m - j = 2 * (m + 4) - (4 + j) by omega,
+      show m + 4 - (4 + j) = m - j by omega, pow_add]
+    push_cast
+    rw [hc]
+    ring
+  · intro i hi
+    rw [Nat.choose_eq_zero_of_lt (Finset.mem_range.mp hi)]
+    push_cast
     ring
 
-lemma aq0 (N : ℕ) : ∑ k ∈ Finset.range (N + 1 + 3), T N k = ∑ k ∈ Finset.range (N + 1), T N k := by
-  symm
-  apply Finset.sum_subset
-  · intro x hx
-    rw [Finset.mem_range] at hx ⊢
-    omega
-  · intro x hx1 hx2
-    rw [Finset.mem_range] at hx1 hx2
-    exact Tp N x (by omega) (by omega)
+-- MODULE 4: van Hoeij's congruence
+theorem p513_shift (s N : ℕ) (g q : ℕ → ℤ) :
+    ∑ i ∈ Finset.range (s + N), g i * (if s ≤ i then q (i - s) else 0) = ∑ x ∈ Finset.range N, g (s + x) * q x := by
+  rw [Finset.sum_range_add]
+  have h1 : ∑ i ∈ Finset.range s, g i * (if s ≤ i then q (i - s) else 0) = 0 := by
+    apply Finset.sum_eq_zero
+    intro i hi
+    rw [if_neg (by have := Finset.mem_range.mp hi; omega), mul_zero]
+  rw [h1, zero_add]
+  apply Finset.sum_congr rfl
+  intro x _
+  rw [if_pos (Nat.le_add_right s x), Nat.add_sub_cancel_left]
 
-lemma Tz (N k : ℕ) (h : N + 3 < k) : T N k = 0 := by
-  have z : Nat.choose (N + k + 3) (2 * k) = 0 := Nat.choose_eq_zero_of_lt (by omega)
-  unfold T
-  rw [z]
-  simp
-
-lemma aq (N : ℕ) : a (N + 4) = ∑ k ∈ Finset.range (N + 1 + 3), T N k := by
-  rw [aq0, ← Finset.sum_range_reflect (T N) (N + 1)]
-  unfold a tri
-  rw [if_neg (by omega), show N + 4 - 4 = N from by omega]
-  refine Finset.sum_congr rfl (fun j hj => ?_)
-  rw [Finset.mem_range] at hj
-  obtain ⟨d, rfl⟩ : ∃ d, N = j + d := ⟨N - j, by omega⟩
-  have c4 := chs j
-  have s1 : (j + d + d + 4).choose (j + 4) = (j + d + d + 4).choose (2 * d) := by
-    have h := Nat.choose_symm (by omega : 2 * d ≤ j + d + d + 4)
-    rw [show j + d + d + 4 - 2 * d = j + 4 from by omega] at h
-    exact h
-  have l1 := L1 (j + d + d + 3) (2 * d) (j + d + d + 4) (2 * d) (by ring) rfl
-  push_cast at l1
-  have l2 : ((j + d + d + 4).choose (2 * d) : ℚ)
-      = ((j : ℚ) + 2 * (d : ℚ) + 4) * ((j + d + d + 3).choose (2 * d) : ℚ) / ((j : ℚ) + 4) := by
-    rw [eq_div_iff (by positivity)]
-    linear_combination l1
-  have hp : (-1 : ℚ) ^ (j + d + d) = (-1) ^ j := by
-    rw [add_assoc, pow_add, ← two_mul, pow_mul]
+theorem p513_ch4 (p x : ℕ) (hp : p.Prime) (h3 : 3 < p) :
+    (p : ℤ) ∣ ((p + x).choose 4 : ℤ) - (x.choose 4 : ℤ) := by
+  have e : (p + x).choose 4 = x.choose 4 + p.choose 1 * x.choose 3 + p.choose 2 * x.choose 2
+      + p.choose 3 * x.choose 1 + p.choose 4 * x.choose 0 := by
+    rw [Nat.add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right]
     norm_num
-  have hden : ((j + d + 4 : ℕ) : ℚ) + ((j + d : ℕ) : ℚ) - (j : ℚ) = (j : ℚ) + 2 * (d : ℚ) + 4 := by
-    push_cast
-    ring
-  have hden0 : (j : ℚ) + 2 * (d : ℚ) + 4 ≠ 0 := by positivity
-  have hj4 : (j : ℚ) + 4 ≠ 0 := by positivity
-  rw [show j + d - j = d from by omega, show j + d + 4 - (j + d) + j = j + 4 from by omega,
-    show j + d + 4 - (j + d) = 4 from by omega,
-    show j + d + 4 + (j + d) - j = j + d + d + 4 from by omega, show j + d + 1 - 1 - j = d from by omega,
-    hden, c4, s1, l2, T, hp]
+  have h5 : 4 < p := by
+    rcases Nat.lt_or_ge 4 p with h | h
+    · exact h
+    · have h6 : p = 4 := by omega
+      rw [h6] at hp
+      exact absurd hp (by norm_num)
+  obtain ⟨k1, h1⟩ := hp.dvd_choose_self (k := 1) (by omega) (by omega)
+  obtain ⟨k2, h2⟩ := hp.dvd_choose_self (k := 2) (by omega) (by omega)
+  obtain ⟨k3, h3'⟩ := hp.dvd_choose_self (k := 3) (by omega) (by omega)
+  obtain ⟨k4, h4⟩ := hp.dvd_choose_self (k := 4) (by omega) (by omega)
+  rw [e, h1, h2, h3', h4]
+  refine ⟨(k1 : ℤ) * (x.choose 3 : ℤ) + (k2 : ℤ) * (x.choose 2 : ℤ) + (k3 : ℤ) * (x.choose 1 : ℤ)
+    + (k4 : ℤ) * (x.choose 0 : ℤ), ?_⟩
   push_cast
-  field_simp
   ring
 
-lemma aqe (N M : ℕ) (h : N + 1 + 3 ≤ M) : a (N + 4) = ∑ k ∈ Finset.range M, T N k := by
-  rw [aq]
-  apply Finset.sum_subset
-  · intro x hx
-    rw [Finset.mem_range] at hx ⊢
-    omega
-  · intro x _ hx
-    rw [Finset.mem_range] at hx
-    exact Tz N x (by omega)
+theorem p513_Fcong (p n : ℕ) (hp : p.Prime) (h3 : 3 < p) :
+    (p : ℤ) ∣ p513_F n + 2 * p513_F (n + p) + p513_F (n + 2 * p) := by
+  obtain ⟨G, hG⟩ := p513_Wp p hp
+  have hW : p513_W (n + 2 * p) = p513_W (n + p) + Polynomial.C 2 * (Polynomial.X ^ p * p513_W (n + p))
+      - Polynomial.X ^ (2 * p) * p513_W n + Polynomial.C (p : ℤ) * (G * p513_W (n + p)) := by
+    rw [show n + 2 * p = 2 * p + n by omega, show n + p = p + n by omega, p513_Wadd, hG]
+    ring
+  have hc : ∀ i : ℕ, (p513_W (n + 2 * p)).coeff i = (p513_W (n + p)).coeff i
+      + 2 * (if p ≤ i then (p513_W (n + p)).coeff (i - p) else 0)
+      - (if 2 * p ≤ i then (p513_W n).coeff (i - 2 * p) else 0) + (p : ℤ) * (G * p513_W (n + p)).coeff i := by
+    intro i
+    rw [hW]
+    simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul']
+  obtain ⟨g, hg⟩ : ∃ g : ℕ → ℤ, g = fun i => (-1 : ℤ) ^ i * (i.choose 4 : ℤ) * ((n + 2 * p - i).factorial : ℤ) :=
+    ⟨_, rfl⟩
+  have e0 : p513_F (n + 2 * p) = ∑ i ∈ Finset.range (n + 2 * p + 1), g i * (p513_W (n + p)).coeff i
+      + 2 * ∑ i ∈ Finset.range (p + (n + p + 1)), g i * (if p ≤ i then (p513_W (n + p)).coeff (i - p) else 0)
+      - ∑ i ∈ Finset.range (2 * p + (n + 1)), g i * (if 2 * p ≤ i then (p513_W n).coeff (i - 2 * p) else 0)
+      + (p : ℤ) * ∑ i ∈ Finset.range (n + 2 * p + 1), g i * (G * p513_W (n + p)).coeff i := by
+    rw [show p + (n + p + 1) = n + 2 * p + 1 by omega, show 2 * p + (n + 1) = n + 2 * p + 1 by omega]
+    unfold p513_F
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib,
+      ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [hc i, hg]
+    ring
+  rw [p513_shift, p513_shift] at e0
+  have d1 : (p : ℤ) ∣ ∑ i ∈ Finset.range (n + 2 * p + 1), g i * (p513_W (n + p)).coeff i := by
+    apply Finset.dvd_sum
+    intro i _
+    by_cases hi : i ≤ n + p
+    · have hf : (p : ℤ) ∣ ((n + 2 * p - i).factorial : ℤ) :=
+        Int.natCast_dvd_natCast.mpr ((Nat.Prime.dvd_factorial hp).mpr (by omega))
+      rw [hg]
+      exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_right hf _) _
+    · rw [(p513_cmain (n + p) i).1 (by omega), mul_zero]
+      exact dvd_zero _
+  have d2 : (p : ℤ) ∣ ∑ x ∈ Finset.range (n + p + 1), g (p + x) * (p513_W (n + p)).coeff x + p513_F (n + p) := by
+    unfold p513_F
+    rw [← Finset.sum_add_distrib]
+    apply Finset.dvd_sum
+    intro x _
+    obtain ⟨k, hk⟩ := p513_ch4 p x hp h3
+    rw [hg]
+    simp only []
+    rw [show n + 2 * p - (p + x) = n + p - x by omega, pow_add, (hp.odd_of_ne_two (by omega)).neg_one_pow]
+    exact ⟨-((-1 : ℤ) ^ x * (p513_W (n + p)).coeff x * ((n + p - x).factorial : ℤ) * k), by
+      linear_combination (-((-1 : ℤ) ^ x * (p513_W (n + p)).coeff x * ((n + p - x).factorial : ℤ))) * hk⟩
+  have d3 : (p : ℤ) ∣ ∑ x ∈ Finset.range (n + 1), g (2 * p + x) * (p513_W n).coeff x - p513_F n := by
+    unfold p513_F
+    rw [← Finset.sum_sub_distrib]
+    apply Finset.dvd_sum
+    intro x _
+    obtain ⟨k, hk⟩ := p513_ch4 p x hp h3
+    obtain ⟨k', hk'⟩ := p513_ch4 p (p + x) hp h3
+    rw [hg]
+    simp only []
+    rw [show n + 2 * p - (2 * p + x) = n - x by omega, pow_add, pow_mul, neg_one_sq, one_pow, one_mul,
+      show 2 * p + x = p + (p + x) by omega]
+    exact ⟨(-1 : ℤ) ^ x * (p513_W n).coeff x * ((n - x).factorial : ℤ) * (k + k'), by
+      linear_combination ((-1 : ℤ) ^ x * (p513_W n).coeff x * ((n - x).factorial : ℤ)) * (hk + hk')⟩
+  have e1 : p513_F n + 2 * p513_F (n + p) + p513_F (n + 2 * p)
+      = ∑ i ∈ Finset.range (n + 2 * p + 1), g i * (p513_W (n + p)).coeff i
+      + 2 * (∑ x ∈ Finset.range (n + p + 1), g (p + x) * (p513_W (n + p)).coeff x + p513_F (n + p))
+      - (∑ x ∈ Finset.range (n + 1), g (2 * p + x) * (p513_W n).coeff x - p513_F n)
+      + (p : ℤ) * ∑ i ∈ Finset.range (n + 2 * p + 1), g i * (G * p513_W (n + p)).coeff i := by
+    rw [e0]; ring
+  rw [e1]
+  exact dvd_add (dvd_sub (dvd_add d1 (dvd_mul_of_dvd_right d2 2)) d3) (dvd_mul_right _ _)
 
-lemma G0 (m : ℕ) : G m 0 = 0 := by
-  simp only [G, tKn, Nat.cast_zero, PE.ev_y_mul, zero_div, zero_mul]
+theorem p513_cong : ∀ p n : ℕ, p.Prime → 3 < p → 4 ≤ n →
+      ∃ z : ℤ, a n + 2 * a (n + p) + a (n + 2 * p) = (p : ℚ) * (z : ℚ) := by
+  intro p n hp h3 h4
+  obtain ⟨z, hz⟩ := p513_Fcong p n hp h3
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
+  refine ⟨z, ?_⟩
+  rw [show m + 4 + p = (m + p) + 4 by omega, show m + 4 + 2 * p = (m + 2 * p) + 4 by omega, p513_link, p513_link,
+    p513_link]
+  rw [show m + 4 + p = (m + p) + 4 by omega, show m + 4 + 2 * p = (m + 2 * p) + 4 by omega] at hz
+  exact_mod_cast hz
 
-lemma G1G (m k : ℕ) : G1 m k = G m (k + 1) := by
-  have e2 : ((k + 1 : ℕ) : ℚ) = (k : ℚ) + 1 := by
+-- MODULE 5: the polynomials U and their two identities
+noncomputable def p513_U (n : ℕ) : Polynomial ℤ :=
+  ∑ i ∈ Finset.range (n + 1), Polynomial.monomial i ((p513_W n).coeff i * ((n - i).factorial : ℤ))
+
+theorem p513_U_coeff (n i : ℕ) : (p513_U n).coeff i = (p513_W n).coeff i * ((n - i).factorial : ℤ) := by
+  unfold p513_U
+  rw [Polynomial.finsetSum_coeff]
+  simp only [Polynomial.coeff_monomial]
+  rw [Finset.sum_ite_eq']
+  by_cases h : i ≤ n
+  · rw [if_pos (Finset.mem_range.mpr (by omega))]
+  · rw [if_neg (by rw [Finset.mem_range]; omega), (p513_cmain n i).1 (by omega), zero_mul]
+
+theorem p513_P1 (n : ℕ) : p513_U (n + 2) = (Polynomial.C ((n : ℤ) + 2) + Polynomial.C 2 * Polynomial.X) * p513_U (n + 1)
+    - Polynomial.X * Polynomial.derivative (p513_U (n + 1)) - Polynomial.X ^ 2 * p513_U n := by
+  have e : (Polynomial.C ((n : ℤ) + 2) + Polynomial.C 2 * Polynomial.X) * p513_U (n + 1)
+      - Polynomial.X * Polynomial.derivative (p513_U (n + 1)) - Polynomial.X ^ 2 * p513_U n
+      = Polynomial.C ((n : ℤ) + 2) * p513_U (n + 1) + Polynomial.C 2 * (Polynomial.X * p513_U (n + 1))
+      - Polynomial.X * Polynomial.derivative (p513_U (n + 1)) - Polynomial.X ^ 2 * p513_U n := by ring
+  rw [e]
+  ext i
+  rcases i with _ | _ | k
+  · simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_C_mul, Polynomial.coeff_X_mul_zero,
+      Polynomial.coeff_X_pow_mul', p513_U_coeff, p513_c0]
+    rw [if_neg (by omega), Nat.sub_zero, Nat.sub_zero, Nat.factorial_succ (n + 1)]
     push_cast
     ring
-  unfold G1 G
-  rw [e2, show m + k + 8 = m + (k + 1) + 7 from by ring, show 2 * k + 2 = 2 * (k + 1) from by ring, show m + k + 1 = m + (k + 1) from by ring]
+  · have hX := Polynomial.coeff_X_mul (p513_U (n + 1)) 0
+    have hX' := Polynomial.coeff_X_mul (Polynomial.derivative (p513_U (n + 1))) 0
+    simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_C_mul, hX, hX',
+      Polynomial.coeff_X_pow_mul', Polynomial.coeff_derivative, p513_U_coeff, zero_add, p513_c1]
+    rw [if_neg (by omega), show n + 2 - 1 = n + 1 by omega, show n + 1 - 1 = n by omega, Nat.sub_zero,
+      Nat.factorial_succ n]
+    push_cast
+    ring
+  · rw [show k + 1 + 1 = k + 2 from rfl]
+    have hX := Polynomial.coeff_X_mul (p513_U (n + 1)) (k + 1)
+    have hX' := Polynomial.coeff_X_mul (Polynomial.derivative (p513_U (n + 1))) (k + 1)
+    simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_C_mul, hX, hX',
+      Polynomial.coeff_X_pow_mul, Polynomial.coeff_derivative, p513_U_coeff, p513_c2]
+    by_cases hk : k < n
+    · obtain ⟨r, rfl⟩ : ∃ r, n = k + 1 + r := ⟨n - k - 1, by omega⟩
+      rw [show k + 1 + r + 2 - (k + 2) = r + 1 by omega, show k + 1 + r + 1 - (k + 1 + 1) = r by omega,
+        show k + 1 + r + 1 - (k + 1) = r + 1 by omega, show k + 1 + r - k = r + 1 by omega, Nat.factorial_succ r]
+      push_cast
+      ring
+    · rw [(p513_cmain (n + 1) (k + 1 + 1)).1 (by omega), show n + 2 - (k + 2) = n - k by omega,
+        show n + 1 - (k + 1) = n - k by omega]
+      ring
 
-lemma Gtop (m : ℕ) : G m (m + 4 + 1 + 3) = 0 := by
-  have z : Nat.choose (m + (m + 4 + 1 + 3) + 7) (2 * (m + 4 + 1 + 3)) = 0 := Nat.choose_eq_zero_of_lt (by omega)
-  unfold G
-  rw [z]
-  simp only [Nat.cast_zero, zero_mul, mul_zero]
+theorem p513_K (n i : ℕ) (hn : 1 ≤ n) (hi : i < n) :
+    ((i : ℤ) + 1) * (2 * (n : ℤ) - 1 - (i : ℤ)) * (p513_W n).coeff (i + 1)
+      = (2 * (n : ℤ) - 1 - 2 * (i : ℤ)) * (2 * (n : ℤ) - 2 * (i : ℤ)) * (p513_W n).coeff i := by
+  obtain ⟨b, hb⟩ : ∃ b, 2 * n - i = b + 1 := ⟨2 * n - i - 1, by omega⟩
+  have hA : 2 * (n : ℤ) = (b : ℤ) + 1 + (i : ℤ) := by omega
+  have ha := p513_c3 n i hn hi.le
+  have hb' := p513_c3 n (i + 1) hn hi
+  rw [hb] at ha
+  rw [show 2 * n - (i + 1) = b by omega] at hb'
+  have e1 : (b.choose (i + 1) : ℤ) * ((i : ℤ) + 1) = (b.choose i : ℤ) * ((b : ℤ) - (i : ℤ)) := by
+    have := Nat.choose_succ_right_eq b i
+    zify [show i ≤ b by omega] at this
+    linear_combination this
+  have e2 : (b.choose i : ℤ) * ((b : ℤ) + 1) = ((b + 1).choose i : ℤ) * ((b : ℤ) + 1 - (i : ℤ)) := by
+    have := Nat.choose_mul_succ_eq b i
+    zify [show i ≤ b + 1 by omega] at this
+    linear_combination this
+  push_cast at ha hb'
+  rw [hA] at ha hb' ⊢
+  have hne : (b : ℤ) + 1 ≠ 0 := by omega
+  apply mul_left_cancel₀ hne
+  linear_combination ((i : ℤ) + 1) * ((b : ℤ) + 1) * hb' + ((b : ℤ) + 1 + (i : ℤ)) * ((b : ℤ) + 1) * e1
+    + ((b : ℤ) + 1 + (i : ℤ)) * ((b : ℤ) - (i : ℤ)) * e2 - ((b : ℤ) - (i : ℤ)) * ((b : ℤ) + 1 - (i : ℤ)) * ha
 
-lemma recQ (m : ℕ) :
-    (((9 : ℚ) + ((2 : ℚ) * (m : ℚ))) ^ 2 * ((5 : ℚ) + (m : ℚ)) * ((2744 : ℚ) + ((263 : ℚ) * (m : ℚ)))) * a (m + 4) + ((-29922576 : ℚ) + ((-19371030 : ℚ) * (m : ℚ)) + ((-4389305 : ℚ) * (m : ℚ) ^ 2) + ((-361649 : ℚ) * (m : ℚ) ^ 3) + ((1052 : ℚ) * (m : ℚ) ^ 5) + ((1424 : ℚ) * (m : ℚ) ^ 4)) * a (m + 1 + 4) + ((-2 : ℚ) * ((4 : ℚ) + (m : ℚ)) * ((8009880 : ℚ) + ((12140 : ℚ) * (m : ℚ) ^ 4) + ((270328 : ℚ) * (m : ℚ) ^ 3) + ((2163175 : ℚ) * (m : ℚ) ^ 2) + ((7193108 : ℚ) * (m : ℚ)))) * a (m + 2 + 4) + ((-1 : ℚ) * ((5 : ℚ) + (m : ℚ)) * ((6048720 : ℚ) + ((25332 : ℚ) * (m : ℚ) ^ 4) + ((433388 : ℚ) * (m : ℚ) ^ 3) + ((2572505 : ℚ) * (m : ℚ) ^ 2) + ((6508782 : ℚ) * (m : ℚ)))) * a (m + 3 + 4) + ((3 : ℚ) * ((7 : ℚ) + ((2 : ℚ) * (m : ℚ))) ^ 2 * ((4 : ℚ) + (m : ℚ)) * ((8585 : ℚ) + ((2111 : ℚ) * (m : ℚ)))) * a (m + 4 + 4) = 0 := by
-  have h := Finset.sum_congr (rfl : Finset.range (m + 4 + 1 + 3) = Finset.range (m + 4 + 1 + 3))
-    (fun k _ => pt m k)
-  simp only [G1G] at h
-  rw [Finset.sum_range_sub, G0, Gtop] at h
-  simp only [Finset.sum_add_distrib, ← Finset.mul_sum] at h
-  rw [aqe (m) (m + 4 + 1 + 3) (by omega), aqe (m + 1) (m + 4 + 1 + 3) (by omega), aqe (m + 2) (m + 4 + 1 + 3) (by omega), aqe (m + 3) (m + 4 + 1 + 3) (by omega), aqe (m + 4) (m + 4 + 1 + 3) (by omega)]
-  linear_combination h
+theorem p513_uK (n i : ℕ) (hn : 1 ≤ n) :
+    -(((i : ℤ) + 1) * (2 * (n : ℤ) - 1 - (i : ℤ))) * (p513_U n).coeff (i + 1)
+      + 2 * (2 * (n : ℤ) - 1 - 2 * (i : ℤ)) * (p513_U n).coeff i = if i = n then -4 else 0 := by
+  rw [p513_U_coeff, p513_U_coeff]
+  rcases lt_trichotomy i n with h | h | h
+  · have hK := p513_K n i hn h
+    rw [if_neg (by omega), show n - i = (n - (i + 1)) + 1 by omega, Nat.factorial_succ,
+      show n - (i + 1) + 1 = n - i by omega]
+    push_cast [show i ≤ n by omega]
+    linear_combination (-((n - (i + 1)).factorial : ℤ)) * hK
+  · subst h
+    rw [if_pos rfl, (p513_cmain i (i + 1)).1 (by omega), (p513_cmain i i).2.1 rfl, Nat.sub_self, Nat.factorial_zero]
+    push_cast
+    ring
+  · rw [if_neg (by omega), (p513_cmain n (i + 1)).1 (by omega), (p513_cmain n i).1 (by omega)]
+    ring
 
-end R1
+theorem p513_P2 (n : ℕ) (hn : 1 ≤ n) :
+    Polynomial.X * Polynomial.derivative (Polynomial.derivative (p513_U n))
+      - (Polynomial.C (2 * (n : ℤ) - 1) + Polynomial.C 4 * Polynomial.X) * Polynomial.derivative (p513_U n)
+      + Polynomial.C (2 * (2 * (n : ℤ) - 1)) * p513_U n = -(Polynomial.C 4 * Polynomial.X ^ n) := by
+  have e : Polynomial.X * Polynomial.derivative (Polynomial.derivative (p513_U n))
+      - (Polynomial.C (2 * (n : ℤ) - 1) + Polynomial.C 4 * Polynomial.X) * Polynomial.derivative (p513_U n)
+      + Polynomial.C (2 * (2 * (n : ℤ) - 1)) * p513_U n
+      = Polynomial.X * Polynomial.derivative (Polynomial.derivative (p513_U n))
+      - Polynomial.C (2 * (n : ℤ) - 1) * Polynomial.derivative (p513_U n)
+      - Polynomial.C 4 * (Polynomial.X * Polynomial.derivative (p513_U n))
+      + Polynomial.C (2 * (2 * (n : ℤ) - 1)) * p513_U n := by ring
+  rw [e]
+  ext i
+  have hK := p513_uK n i hn
+  rcases i with _ | k
+  · simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_neg, Polynomial.coeff_C_mul,
+      Polynomial.coeff_X_mul_zero, Polynomial.coeff_derivative, Polynomial.coeff_X_pow]
+    rw [if_neg (by omega)] at hK
+    rw [if_neg (by omega)]
+    push_cast at hK ⊢
+    linear_combination hK
+  · have hX := Polynomial.coeff_X_mul (Polynomial.derivative (p513_U n)) k
+    have hX' := Polynomial.coeff_X_mul (Polynomial.derivative (Polynomial.derivative (p513_U n))) k
+    simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_neg, Polynomial.coeff_C_mul,
+      hX, hX', Polynomial.coeff_derivative, Polynomial.coeff_X_pow]
+    by_cases h : k + 1 = n
+    · rw [if_pos h] at hK
+      rw [if_pos h]
+      push_cast at hK ⊢
+      linear_combination hK
+    · rw [if_neg h] at hK
+      rw [if_neg h]
+      push_cast at hK ⊢
+      linear_combination hK
 
-end OMA.P000181
+-- MODULE 6: the hit numbers T h n and their two recurrences
+noncomputable def p513_T (h n : ℕ) : ℤ := (Polynomial.taylor (-1) (p513_U n)).coeff h
 
-open OMA.S_oeis_a000181 OMA.P000181 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a000181.main := by
-  intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 8 := ⟨n - 8, by omega⟩
-  have e1 : m + 8 - 1 = m + 3 + 4 := by omega
-  have e2 : m + 8 - 2 = m + 2 + 4 := by omega
-  have e3 : m + 8 - 3 = m + 1 + 4 := by omega
-  have e4 : m + 8 - 4 = m + 4 := by omega
-  rw [e1, e2, e3, e4]
-  have r := R1.recQ m
+theorem p513_dtaylor (f : Polynomial ℤ) :
+    Polynomial.taylor (-1) (Polynomial.derivative f) = Polynomial.derivative (Polynomial.taylor (-1) f) := by
+  rw [Polynomial.taylor_apply, Polynomial.taylor_apply, Polynomial.derivative_comp, Polynomial.derivative_add,
+    Polynomial.derivative_X, Polynomial.derivative_C, add_zero, one_mul]
+
+theorem p513_R1 (h n : ℕ) : p513_T (h + 2) (n + 2) = ((n : ℤ) - (h : ℤ) - 2) * p513_T (h + 2) (n + 1)
+    + 2 * p513_T (h + 1) (n + 1) + ((h : ℤ) + 3) * p513_T (h + 3) (n + 1)
+    - p513_T h n + 2 * p513_T (h + 1) n - p513_T (h + 2) n := by
+  have hP := congrArg (Polynomial.taylor (-1)) (p513_P1 n)
+  simp only [map_sub, map_add, Polynomial.taylor_mul, Polynomial.taylor_C, Polynomial.taylor_X,
+    Polynomial.taylor_pow, p513_dtaylor, Polynomial.C_neg, Polynomial.C_1] at hP
+  obtain ⟨V0, hV0⟩ : ∃ V0, V0 = Polynomial.taylor (-1) (p513_U n) := ⟨_, rfl⟩
+  obtain ⟨V1, hV1⟩ : ∃ V1, V1 = Polynomial.taylor (-1) (p513_U (n + 1)) := ⟨_, rfl⟩
+  rw [← hV0, ← hV1] at hP
+  have e : Polynomial.taylor (-1) (p513_U (n + 2)) = Polynomial.C ((n : ℤ) + 2) * V1
+      + Polynomial.C 2 * (Polynomial.X * V1) - Polynomial.C 2 * V1
+      - Polynomial.X * Polynomial.derivative V1 + Polynomial.derivative V1
+      - Polynomial.X ^ 2 * V0 + Polynomial.C 2 * (Polynomial.X * V0) - V0 := by
+    have h2 : (Polynomial.C (2 : ℤ)) = 2 := Polynomial.C_ofNat 2
+    rw [hP]
+    simp only [Polynomial.C_add, h2]
+    ring
+  have hX := Polynomial.coeff_X_mul V1 (h + 1)
+  have hX' := Polynomial.coeff_X_mul (Polynomial.derivative V1) (h + 1)
+  have hX0 := Polynomial.coeff_X_mul V0 (h + 1)
+  unfold p513_T
+  rw [e, ← hV0, ← hV1]
+  simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_C_mul, hX, hX', hX0,
+    Polynomial.coeff_X_pow_mul, Polynomial.coeff_derivative]
   push_cast
-  linear_combination r
+  ring
+
+theorem p513_R2 (h n : ℕ) (hn : 1 ≤ n) : ((h : ℤ) + 2) * ((h : ℤ) + 1) * p513_T (h + 2) n
+    = ((h : ℤ) + 1) * ((h : ℤ) - 2 * (n : ℤ) + 5) * p513_T (h + 1) n
+      + (4 * (n : ℤ) - 2 - 4 * (h : ℤ)) * p513_T h n + 4 * ((-1 : ℤ) ^ (n - h) * (n.choose h : ℤ)) := by
+  have hP := congrArg (Polynomial.taylor (-1)) (p513_P2 n hn)
+  simp only [map_sub, map_add, map_neg, Polynomial.taylor_mul, Polynomial.taylor_C, Polynomial.taylor_X,
+    Polynomial.taylor_pow, p513_dtaylor] at hP
+  obtain ⟨V, hV⟩ : ∃ V, V = Polynomial.taylor (-1) (p513_U n) := ⟨_, rfl⟩
+  rw [← hV] at hP
+  have e : Polynomial.X * Polynomial.derivative (Polynomial.derivative V)
+      - Polynomial.derivative (Polynomial.derivative V)
+      - Polynomial.C (2 * (n : ℤ) - 1) * Polynomial.derivative V
+      - Polynomial.C 4 * (Polynomial.X * Polynomial.derivative V) + Polynomial.C 4 * Polynomial.derivative V
+      + Polynomial.C (2 * (2 * (n : ℤ) - 1)) * V
+      = -(Polynomial.C 4 * (Polynomial.X + Polynomial.C (-1)) ^ n) := by
+    have h1 : (Polynomial.C (1 : ℤ)) = 1 := Polynomial.C_1
+    simp only [Polynomial.C_neg, Polynomial.C_sub, h1] at hP ⊢
+    linear_combination hP
+  have ec := congrArg (fun q => Polynomial.coeff q h) e
+  unfold p513_T
+  rw [← hV]
+  rcases h with _ | k
+  · simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_neg, Polynomial.coeff_C_mul,
+      Polynomial.coeff_X_mul_zero, Polynomial.coeff_derivative, Polynomial.coeff_X_add_C_pow] at ec
+    push_cast at ec ⊢
+    linear_combination -ec
+  · have hX := Polynomial.coeff_X_mul (Polynomial.derivative V) k
+    have hX' := Polynomial.coeff_X_mul (Polynomial.derivative (Polynomial.derivative V)) k
+    simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_neg, Polynomial.coeff_C_mul,
+      hX, hX', Polynomial.coeff_derivative, Polynomial.coeff_X_add_C_pow] at ec
+    push_cast at ec ⊢
+    linear_combination -ec
+
+theorem p513_T4 (n : ℕ) : p513_T 4 n = p513_F n := by
+  unfold p513_T p513_F p513_U
+  rw [Polynomial.taylor_coeff, map_sum, Polynomial.eval_finsetSum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Polynomial.hasseDeriv_monomial, Polynomial.eval_monomial]
+  by_cases hi : i < 4
+  · rw [Nat.choose_eq_zero_of_lt hi]
+    push_cast
+    ring
+  · obtain ⟨j, rfl⟩ : ∃ j, i = 4 + j := ⟨i - 4, by omega⟩
+    rw [Nat.add_sub_cancel_left, pow_add]
+    ring
+
+-- MODULE 7: Mathar's recurrence from 19 instances of the two recurrences (certificate computed by tools/p513_cert.py)
+theorem p513_ch3 (m : ℕ) : ((m.choose 3 : ℕ) : ℚ) = (m : ℚ) * ((m : ℚ)
+      - 1) * ((m : ℚ) - 2) / 6 := by
+  induction m with
+  | zero =>
+    have h : Nat.choose 0 3 = 0 := rfl
+    rw [h]
+    push_cast
+    ring
+       | succ m ih =>
+    rw [Nat.choose_succ_succ' m 2, Nat.cast_add, ih, Nat.cast_choose_two]
+    push_cast
+    ring
+
+theorem p513_main1 : ∀ n : ℕ, 8 ≤ n →
+         3 * (2111 * (n : ℚ) - 8303) * ((n : ℚ) - 4) * (-9 + 2 * (n : ℚ)) ^ 2 * a n
+      - ((n : ℚ) - 3)
+        * (25332 * (n : ℚ) ^ 4 - 377236 * (n : ℚ) ^ 3
+      + 1898681 * (n : ℚ) ^ 2 - 3320738 * (n : ℚ) + 484000)
+        * a (n - 1)
+      - 2 * ((n : ℚ) - 4)
+        * (12140 * (n : ℚ) ^ 4 - 118152 * (n : ℚ) ^ 3
+      + 337063 * (n : ℚ) ^ 2 - 377436 * (n : ℚ) + 225720)
+        * a (n - 2)
+      + (1052 * (n : ℚ) ^ 5 - 40656 * (n : ℚ) ^ 4 + 266063 * (n : ℚ) ^ 3
+      - 549153 * (n : ℚ) ^ 2 + 49850 * (n : ℚ) + 655200)
+        * a (n - 3)
+      + (263 * (n : ℚ) + 640) * ((n : ℚ) - 3) * (-7 + 2 * (n : ℚ)) ^ 2 * a (n
+      - 4)
+      = 0 := by
+  intro n hn
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 8 := ⟨n - 8, by omega⟩
+  have l0 : a (k + 8) = ((p513_T 4 (k + 8) : ℤ) : ℚ) := by rw [p513_T4]; exact p513_link (k + 4)
+  have l1 : a (k + 7) = ((p513_T 4 (k + 7) : ℤ) : ℚ) := by rw [p513_T4]; exact p513_link (k + 3)
+  have l2 : a (k + 6) = ((p513_T 4 (k + 6) : ℤ) : ℚ) := by rw [p513_T4]; exact p513_link (k + 2)
+  have l3 : a (k + 5) = ((p513_T 4 (k + 5) : ℤ) : ℚ) := by rw [p513_T4]; exact p513_link (k + 1)
+  have l4 : a (k + 4) = ((p513_T 4 (k + 4) : ℤ) : ℚ) := by rw [p513_T4]; exact p513_link (k + 0)
+  have q0 := congrArg (Int.cast : ℤ → ℚ) (p513_R1 0 (k + 5))
+  simp only [Nat.add_assoc, Nat.reduceAdd] at q0
+  push_cast at q0
+  have q1 := congrArg (Int.cast : ℤ → ℚ) (p513_R1 0 (k + 4))
+  simp only [Nat.add_assoc, Nat.reduceAdd] at q1
+  push_cast at q1
+  have q2 := congrArg (Int.cast : ℤ → ℚ) (p513_R1 1 (k + 5))
+  simp only [Nat.add_assoc, Nat.reduceAdd] at q2
+  push_cast at q2
+  have q3 := congrArg (Int.cast : ℤ → ℚ) (p513_R1 1 (k + 4))
+  simp only [Nat.add_assoc, Nat.reduceAdd] at q3
+  push_cast at q3
+  have q4 := congrArg (Int.cast : ℤ → ℚ) (p513_R1 2 (k + 6))
+  simp only [Nat.add_assoc, Nat.reduceAdd] at q4
+  push_cast at q4
+  have q5 := congrArg (Int.cast : ℤ → ℚ) (p513_R1 2 (k + 5))
+  simp only [Nat.add_assoc, Nat.reduceAdd] at q5
+  push_cast at q5
+  have q6 := congrArg (Int.cast : ℤ → ℚ) (p513_R1 2 (k + 4))
+  simp only [Nat.add_assoc, Nat.reduceAdd] at q6
+  push_cast at q6
+  have r7 := p513_R2 0 (k + 5) (by omega)
+  rw [show k + 5 - 0 = k + 5 by omega, pow_add] at r7
+  have q7 := congrArg (Int.cast : ℤ → ℚ) r7
+  simp only [Nat.reduceAdd] at q7
+  push_cast [p513_ch3, Nat.cast_choose_two, Nat.choose_one_right, Nat.choose_zero_right] at q7
+  have r8 := p513_R2 0 (k + 4) (by omega)
+  rw [show k + 4 - 0 = k + 4 by omega, pow_add] at r8
+  have q8 := congrArg (Int.cast : ℤ → ℚ) r8
+  simp only [Nat.reduceAdd] at q8
+  push_cast [p513_ch3, Nat.cast_choose_two, Nat.choose_one_right, Nat.choose_zero_right] at q8
+  have r9 := p513_R2 1 (k + 6) (by omega)
+  rw [show k + 6 - 1 = k + 5 by omega, pow_add] at r9
+  have q9 := congrArg (Int.cast : ℤ → ℚ) r9
+  simp only [Nat.reduceAdd] at q9
+  push_cast [p513_ch3, Nat.cast_choose_two, Nat.choose_one_right, Nat.choose_zero_right] at q9
+  have r10 := p513_R2 1 (k + 5) (by omega)
+  rw [show k + 5 - 1 = k + 4 by omega, pow_add] at r10
+  have q10 := congrArg (Int.cast : ℤ → ℚ) r10
+  simp only [Nat.reduceAdd] at q10
+  push_cast [p513_ch3, Nat.cast_choose_two, Nat.choose_one_right, Nat.choose_zero_right] at q10
+  have r11 := p513_R2 1 (k + 4) (by omega)
+  rw [show k + 4 - 1 = k + 3 by omega, pow_add] at r11
+  have q11 := congrArg (Int.cast : ℤ → ℚ) r11
+  simp only [Nat.reduceAdd] at q11
+  push_cast [p513_ch3, Nat.cast_choose_two, Nat.choose_one_right, Nat.choose_zero_right] at q11
+  have r12 := p513_R2 2 (k + 7) (by omega)
+  rw [show k + 7 - 2 = k + 5 by omega, pow_add] at r12
+  have q12 := congrArg (Int.cast : ℤ → ℚ) r12
+  simp only [Nat.reduceAdd] at q12
+  push_cast [p513_ch3, Nat.cast_choose_two, Nat.choose_one_right, Nat.choose_zero_right] at q12
+  have r13 := p513_R2 2 (k + 6) (by omega)
+  rw [show k + 6 - 2 = k + 4 by omega, pow_add] at r13
+  have q13 := congrArg (Int.cast : ℤ → ℚ) r13
+  simp only [Nat.reduceAdd] at q13
+  push_cast [p513_ch3, Nat.cast_choose_two, Nat.choose_one_right, Nat.choose_zero_right] at q13
+  have r14 := p513_R2 2 (k + 5) (by omega)
+  rw [show k + 5 - 2 = k + 3 by omega, pow_add] at r14
+  have q14 := congrArg (Int.cast : ℤ → ℚ) r14
+  simp only [Nat.reduceAdd] at q14
+  push_cast [p513_ch3, Nat.cast_choose_two, Nat.choose_one_right, Nat.choose_zero_right] at q14
+  have r15 := p513_R2 2 (k + 4) (by omega)
+  rw [show k + 4 - 2 = k + 2 by omega, pow_add] at r15
+  have q15 := congrArg (Int.cast : ℤ → ℚ) r15
+  simp only [Nat.reduceAdd] at q15
+  push_cast [p513_ch3, Nat.cast_choose_two, Nat.choose_one_right, Nat.choose_zero_right] at q15
+  have r16 := p513_R2 3 (k + 7) (by omega)
+  rw [show k + 7 - 3 = k + 4 by omega, pow_add] at r16
+  have q16 := congrArg (Int.cast : ℤ → ℚ) r16
+  simp only [Nat.reduceAdd] at q16
+  push_cast [p513_ch3, Nat.cast_choose_two, Nat.choose_one_right, Nat.choose_zero_right] at q16
+  have r17 := p513_R2 3 (k + 6) (by omega)
+  rw [show k + 6 - 3 = k + 3 by omega, pow_add] at r17
+  have q17 := congrArg (Int.cast : ℤ → ℚ) r17
+  simp only [Nat.reduceAdd] at q17
+  push_cast [p513_ch3, Nat.cast_choose_two, Nat.choose_one_right, Nat.choose_zero_right] at q17
+  have r18 := p513_R2 3 (k + 5) (by omega)
+  rw [show k + 5 - 3 = k + 2 by omega, pow_add] at r18
+  have q18 := congrArg (Int.cast : ℤ → ℚ) r18
+  simp only [Nat.reduceAdd] at q18
+  push_cast [p513_ch3, Nat.cast_choose_two, Nat.choose_one_right, Nat.choose_zero_right] at q18
+  rw [show k + 8 - 1 = k + 7 by omega, show k + 8 - 2 = k + 6 by omega, show k + 8 - 3 = k + 5 by omega,
+    show k + 8 - 4 = k + 4 by omega, l0, l1, l2, l3, l4]
+  push_cast
+  linear_combination (-199916199 + (772286219 / 2) * ((k : ℚ) + 8) - 313102685 * ((k : ℚ) + 8) ^ 2 + (830685061 / 6) * ((k : ℚ) + 8) ^ 3 - (108362584 / 3) * ((k : ℚ)
+      + 8) ^ 4 + (16710772 / 3) * ((k : ℚ) + 8) ^ 5 - (1413104 / 3) * ((k : ℚ) + 8) ^ 6 + 16888 * ((k : ℚ) + 8) ^ 7) * q0
+    + (50626296 - (149272197 / 2) * ((k : ℚ) + 8) + (134376896 / 3) * ((k : ℚ) + 8) ^ 2 - (84294103 / 6) * ((k : ℚ) + 8) ^ 3 + (7312411 / 3) * ((k : ℚ)
+      + 8) ^ 4 - (668554 / 3) * ((k : ℚ) + 8) ^ 5 + 8444 * ((k : ℚ) + 8) ^ 6) * q1
+    + ((730752759 / 2) - (2772053901 / 4) * ((k : ℚ) + 8) + 549095316 * ((k : ℚ) + 8) ^ 2 - (945541143 / 4) * ((k : ℚ) + 8) ^ 3 + 59881781 * ((k : ℚ)
+      + 8) ^ 4 - 8947944 * ((k : ℚ) + 8) ^ 5 + 731884 * ((k : ℚ) + 8) ^ 6 - 25332 * ((k : ℚ) + 8) ^ 7) * q2
+    + (-105342090 + (599715429 / 4) * ((k : ℚ) + 8) - (172345031 / 2) * ((k : ℚ) + 8) ^ 2 + (102693355 / 4) * ((k : ℚ) + 8) ^ 3 - (8398303 / 2) * ((k : ℚ)
+      + 8) ^ 4 + 359609 * ((k : ℚ) + 8) ^ 5 - 12666 * ((k : ℚ) + 8) ^ 6) * q3
+    + (8070516 - 7656417 * ((k : ℚ) + 8) + 2720193 * ((k : ℚ) + 8) ^ 2 - 428952 * ((k : ℚ) + 8) ^ 3 + 25332 * ((k : ℚ) + 8) ^ 4) * q4
+    + (-137622678 + 232878341 * ((k : ℚ) + 8) - 160242406 * ((k : ℚ) + 8) ^ 2 + 57546797 * ((k : ℚ) + 8) ^ 3 - 11402030 * ((k : ℚ) + 8) ^ 4
+      + 1185116 * ((k : ℚ) + 8) ^ 5 - 50664 * ((k : ℚ) + 8) ^ 6) * q5
+    + (33495504 - 42177184 * ((k : ℚ) + 8) + 20506089 * ((k : ℚ) + 8) ^ 2 - 4831163 * ((k : ℚ) + 8) ^ 3 + 555612 * ((k : ℚ) + 8) ^ 4 - 25332 * ((k : ℚ)
+      + 8) ^ 5) * q6
+    + ((28559457 / 2) - (94006913 / 4) * ((k : ℚ) + 8) + 15649698 * ((k : ℚ) + 8) ^ 2 - (65013187 / 12) * ((k : ℚ) + 8) ^ 3 + (2064257 / 2) * ((k : ℚ)
+      + 8) ^ 4 - (308945 / 3) * ((k : ℚ) + 8) ^ 5 + 4222 * ((k : ℚ) + 8) ^ 6) * q7
+    + (-2812572 + (42257207 / 12) * ((k : ℚ) + 8) - (10235521 / 6) * ((k : ℚ) + 8) ^ 2 + (4816891 / 12) * ((k : ℚ) + 8) ^ 3 - (138640 / 3) * ((k : ℚ)
+      + 8) ^ 4 + 2111 * ((k : ℚ) + 8) ^ 5) * q8
+    + (-28559457 + (94006913 / 2) * ((k : ℚ) + 8) - 31299396 * ((k : ℚ) + 8) ^ 2 + (65013187 / 6) * ((k : ℚ) + 8) ^ 3 - 2064257 * ((k : ℚ) + 8) ^ 4
+      + (617890 / 3) * ((k : ℚ) + 8) ^ 5 - 8444 * ((k : ℚ) + 8) ^ 6) * q9
+    + (-28159954 + (610872809 / 12) * ((k : ℚ) + 8) - (441961123 / 12) * ((k : ℚ) + 8) ^ 2 + (41161180 / 3) * ((k : ℚ) + 8) ^ 3 - (16726015 / 6) * ((k : ℚ)
+      + 8) ^ 4 + 294168 * ((k : ℚ) + 8) ^ 5 - 12666 * ((k : ℚ) + 8) ^ 6) * q10
+    + (7728693 - (29574886 / 3) * ((k : ℚ) + 8) + (19473473 / 4) * ((k : ℚ) + 8) ^ 2 - (14000597 / 12) * ((k : ℚ) + 8) ^ 3 + 136529 * ((k : ℚ)
+      + 8) ^ 4 - 6333 * ((k : ℚ) + 8) ^ 5) * q11
+    + ((28559457 / 2) - (94006913 / 4) * ((k : ℚ) + 8) + 15649698 * ((k : ℚ) + 8) ^ 2 - (65013187 / 12) * ((k : ℚ) + 8) ^ 3 + (2064257 / 2) * ((k : ℚ)
+      + 8) ^ 4 - (308945 / 3) * ((k : ℚ) + 8) ^ 5 + 4222 * ((k : ℚ) + 8) ^ 6) * q12
+    + (61135989 - (1423676845 / 12) * ((k : ℚ) + 8) + (1142515987 / 12) * ((k : ℚ) + 8) ^ 2 - (493923979 / 12) * ((k : ℚ) + 8) ^ 3 + (41574219 / 4) * ((k : ℚ)
+      + 8) ^ 4 - (9231557 / 6) * ((k : ℚ) + 8) ^ 5 + (372275 / 3) * ((k : ℚ) + 8) ^ 6 - 4222 * ((k : ℚ) + 8) ^ 7) * q13
+    + (-(13686243 / 2) + (13388055 / 2) * ((k : ℚ) + 8) - (19783091 / 12) * ((k : ℚ) + 8) ^ 2 - (2040223 / 6) * ((k : ℚ) + 8) ^ 3 + (2729603 / 12) * ((k : ℚ)
+      + 8) ^ 4 - (113308 / 3) * ((k : ℚ) + 8) ^ 5 + 2111 * ((k : ℚ) + 8) ^ 6) * q14
+    + (-2799132 + (42223643 / 12) * ((k : ℚ) + 8) - (10248355 / 6) * ((k : ℚ) + 8) ^ 2 + (4823203 / 12) * ((k : ℚ) + 8) ^ 3 - (138640 / 3) * ((k : ℚ)
+      + 8) ^ 4 + 2111 * ((k : ℚ) + 8) ^ 5) * q15
+    + (2017629 - (7656417 / 4) * ((k : ℚ) + 8) + (2720193 / 4) * ((k : ℚ) + 8) ^ 2 - 107238 * ((k : ℚ) + 8) ^ 3 + 6333 * ((k : ℚ) + 8) ^ 4) * q16
+    + (-(68811339 / 2) + (232878341 / 4) * ((k : ℚ) + 8) - (80121203 / 2) * ((k : ℚ) + 8) ^ 2 + (57546797 / 4) * ((k : ℚ) + 8) ^ 3 - (5701015 / 2) * ((k : ℚ)
+      + 8) ^ 4 + 296279 * ((k : ℚ) + 8) ^ 5 - 12666 * ((k : ℚ) + 8) ^ 6) * q17
+    + (8373876 - 10544296 * ((k : ℚ) + 8) + (20506089 / 4) * ((k : ℚ) + 8) ^ 2 - (4831163 / 4) * ((k : ℚ) + 8) ^ 3 + 138903 * ((k : ℚ) + 8) ^ 4
+      - 6333 * ((k : ℚ) + 8) ^ 5) * q18
+
+end OeisA000181Corrected
+
+open OMA.S_oeis_a000181 OeisA000181Corrected in
+theorem OMA.solution : type_of% @OMA.S_oeis_a000181.main := by
+  exact ⟨p513_main1, p513_cong⟩

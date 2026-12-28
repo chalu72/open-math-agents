@@ -28,8 +28,12 @@ Conventions:
   exactly the range in which the indices n, ..., n-4 are all at least the offset 4.
 * The identity is stated in `ℚ`, with the natural number `n` cast to `ℚ`, so the subtractions
   in the polynomial coefficients are exact.
-* The entry also records a different conjecture (M. van Hoeij, divisibility of
-  a(n) + 2*a(n+p) + a(n+2*p) by primes p); it is not part of this statement.
+* The entry also records a different conjecture (M. van Hoeij, Jun 10 2019): a(n) + 2*a(n+p) + a(n+2*p) is
+  divisible by p for any prime p > 3. It is the second part of `main`, for every `n ≥ 4` (the offset; below it
+  `a` is not the sequence), stated as: the sum equals `p` times an integer.
+
+Corrected statement, following issue 338475: van Hoeij's conjecture of the entry was not part of the statement.
+`main` keeps Mathar's recurrence and adds van Hoeij's congruence.
 -/
 
 namespace OMA.S_oeis_a000181
@@ -46,8 +50,8 @@ def tri (n k : ℕ) : ℚ :=
 /-- A000181 (offset 4): a(n) = A058087(n, n-4). -/
 def a (n : ℕ) : ℚ := tri n (n - 4)
 
-/-- The conjectured recurrence of order 4, for every `n ≥ 8`. -/
-theorem main : ∀ n : ℕ, 8 ≤ n →
+/-- The conjectured recurrence of order 4, for every `n ≥ 8`, and van Hoeij's congruence, for every `n ≥ 4`. -/
+theorem main : (∀ n : ℕ, 8 ≤ n →
     3 * (2111 * (n : ℚ) - 8303) * ((n : ℚ) - 4) * (-9 + 2 * (n : ℚ)) ^ 2 * a n
       - ((n : ℚ) - 3)
         * (25332 * (n : ℚ) ^ 4 - 377236 * (n : ℚ) ^ 3 + 1898681 * (n : ℚ) ^ 2 - 3320738 * (n : ℚ) + 484000)
@@ -58,7 +62,9 @@ theorem main : ∀ n : ℕ, 8 ≤ n →
       + (1052 * (n : ℚ) ^ 5 - 40656 * (n : ℚ) ^ 4 + 266063 * (n : ℚ) ^ 3 - 549153 * (n : ℚ) ^ 2 + 49850 * (n : ℚ) + 655200)
         * a (n - 3)
       + (263 * (n : ℚ) + 640) * ((n : ℚ) - 3) * (-7 + 2 * (n : ℚ)) ^ 2 * a (n - 4)
-      = 0 := by
+      = 0) ∧
+    (∀ p n : ℕ, p.Prime → 3 < p → 4 ≤ n →
+      ∃ z : ℤ, a n + 2 * a (n + p) + a (n + 2 * p) = (p : ℚ) * (z : ℚ)) := by
   sorry
 
 end OMA.S_oeis_a000181
