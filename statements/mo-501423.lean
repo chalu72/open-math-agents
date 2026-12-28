@@ -18,13 +18,14 @@ MathOverflow question 501423 by Aaron Trout (2025-10-09). Verbatim:
 
   Conjecture 2: The set $\mathbb{X}$ of barycenters is dense in $\mathbb{R}^3$.
 
-Which part is formalized. Only Conjecture 1, stated as true. The answer by RavenclawPrefect
+Which part is formalized. Both conjectures, stated as true: Conjecture 1 is the first part of `main`,
+Conjecture 2 (density) the second. The answer by RavenclawPrefect
 (https://mathoverflow.net/a/502021) proves it. Stacking over the face `bcd` of the tetrahedron
 `abcd` replaces `a` by its reflection `(2b + 2c + 2d - 3a)/3` across the plane `bcd`. Take
 `T₀ = {(1,0,0), (0,1,0), (0,0,1), (1,1,1)}`, up to similarity. Along a sequence of stackings that
 never immediately undoes itself, the newest vertex has 3-adic valuation exactly `-k` after `k`
 steps, so the barycenter's denominators keep gaining factors of `3` and never return to that of
-`T₀`. The same answer sketches Conjecture 2 (density), which is not part of this file.
+`T₀`. The same answer sketches Conjecture 2 (density).
 
 Reading choices.
 * A tetrahedron is its set of four vertices, a `Finset` of card `4` in `EuclideanSpace ℝ (Fin 3)`.
@@ -37,6 +38,9 @@ Reading choices.
   itself (zero stackings). This is `Relation.ReflTransGen` of the stacking relation.
 * The barycenter of a tetrahedron is the average `(1/4) • ∑ v` of its four vertices.
 * `T₀` is an arbitrary unit regular tetrahedron, as in the source ("choose some").
+
+Corrected statement, following issue 199695: only Conjecture 1 of the question was formalized.
+`main` keeps Conjecture 1 and adds Conjecture 2 (the barycenters are dense).
 -/
 
 namespace OMA.S_mo_501423
@@ -58,11 +62,13 @@ noncomputable def barycenter (T : Finset P3) : P3 :=
   (1 / 4 : ℝ) • ∑ v ∈ T, v
 
 /-- Conjecture 1: in the stacking class `𝕋` of a unit regular tetrahedron `T₀`, distinct
-tetrahedra have distinct barycenters. -/
+tetrahedra have distinct barycenters. Conjecture 2: the set of their barycenters is dense. -/
 theorem main :
-    ∀ T₀ : Finset P3, IsUnitRegTet T₀ →
+    (∀ T₀ : Finset P3, IsUnitRegTet T₀ →
       ∀ S S' : Finset P3, Relation.ReflTransGen Stack T₀ S → Relation.ReflTransGen Stack T₀ S' →
-        barycenter S = barycenter S' → S = S' := by
+        barycenter S = barycenter S' → S = S') ∧
+    (∀ T₀ : Finset P3, IsUnitRegTet T₀ →
+      Dense {x : P3 | ∃ S : Finset P3, Relation.ReflTransGen Stack T₀ S ∧ barycenter S = x}) := by
   sorry
 
 end OMA.S_mo_501423
