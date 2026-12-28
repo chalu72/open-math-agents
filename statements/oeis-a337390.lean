@@ -28,12 +28,16 @@ Formalization notes.
   `Finset.range (n + 1 - 2 * k)`, which is empty exactly in that case. For n >= 1 and
   2*k + j <= n the top entry 3*n-2*k-j-1 is nonnegative; for n = 0 the only term is
   binomial(-1, 0) = 1, which is also what the truncated natural subtraction gives (binomial(0,0)).
-* The remarks that follow the conjecture in the entry (Gauss congruences if the conjecture holds,
-  a numerical observation about supercongruences, and an observed formula for a(n)^2) are separate
-  claims and are not stated here.
+* Of the remarks that follow the conjecture in the entry, the observed formula
+  "It appears that a(n)^2 = Sum_{k = 0..2*n} (-1)^k*2^(2*n-k)*binomial(2*k,k)^2*binomial(2*n+k,2*k)"
+  is the second part of `main` (over the integers). The Gauss congruences and the numerical observation
+  about supercongruences are separate claims and are not stated here.
 
 Data check: `a` reproduces the 11 DATA terms listed above, and the double sum agrees with `a` for
 n = 0 .. 12.
+
+Corrected statement: the entry's observed formula for a(n)^2, which the docstring listed as not stated, is added.
+`main` keeps Bala's conjecture in both forms and adds the square formula.
 -/
 
 namespace OMA.S_oeis_a337390
@@ -47,11 +51,14 @@ def a (n : ℕ) : ℕ :=
 /-- `(1 + x^2) * (1 + x)^2 / (1 - x)^2`. -/
 noncomputable def F : PowerSeries ℚ := (1 + X ^ 2) * (1 + X) ^ 2 * ((1 - X) ^ 2)⁻¹
 
-/-- Bala's conjecture, in both forms given in the entry. -/
-theorem main : ∀ n : ℕ,
-    (a n : ℚ) = coeff n (F ^ n) ∧
-    a n = ∑ k ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1 - 2 * k),
-      n.choose k * (2 * n).choose j * (3 * n - 2 * k - j - 1).choose (n - 2 * k - j) := by
+/-- Bala's conjecture, in both forms given in the entry, and his observed formula for `a(n)^2`. -/
+theorem main :
+    (∀ n : ℕ,
+      (a n : ℚ) = coeff n (F ^ n) ∧
+      a n = ∑ k ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1 - 2 * k),
+        n.choose k * (2 * n).choose j * (3 * n - 2 * k - j - 1).choose (n - 2 * k - j)) ∧
+    (∀ n : ℕ, ((a n : ℤ)) ^ 2 = ∑ k ∈ Finset.range (2 * n + 1),
+      (-1 : ℤ) ^ k * 2 ^ (2 * n - k) * ((2 * k).choose k : ℤ) ^ 2 * ((2 * n + k).choose (2 * k) : ℤ)) := by
   sorry
 
 end OMA.S_oeis_a337390
