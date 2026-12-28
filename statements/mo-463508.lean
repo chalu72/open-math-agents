@@ -10,20 +10,28 @@ Let `R` be a finite commutative principal ideal ring (not necessarily local or a
 `M` be a finitely generated `R`-module. The dual module is `M^∨ = Hom_R(M, R)` (`M →ₗ[R] R`).
 The question conjectures that `M^∨` and `M` have equal length as `R`-modules:
 `Module.length R (M →ₗ[R] R) = Module.length R M`.
+The question's first request is whether `M^∨` is isomorphic to `M`; this is the second part of `main`:
+`Nonempty ((M →ₗ[R] R) ≃ₗ[R] M)`.
 
 Conventions:
 * `CommRing R`, `Finite R`, and `IsPrincipalIdealRing R` formalize a finite commutative principal
   ideal ring without assuming `R` is local or an integral domain.
 * `Module.Finite R M` formalizes that `M` is finitely generated over `R`.
 * `Module.length R` is the composition-series length in `ℕ∞`.
+
+Corrected statement, following the comments in issue 245272: the question asks when the dual is isomorphic to
+the module; only the equality of lengths was stated. `main` keeps it and adds the isomorphism.
 -/
 
 namespace OMA.S_mo_463508
 
 theorem main :
-    ∀ (R : Type) [CommRing R] [Finite R] [IsPrincipalIdealRing R]
+    (∀ (R : Type) [CommRing R] [Finite R] [IsPrincipalIdealRing R]
       (M : Type) [AddCommGroup M] [Module R M] [Module.Finite R M],
-      Module.length R (M →ₗ[R] R) = Module.length R M := by
+      Module.length R (M →ₗ[R] R) = Module.length R M) ∧
+    (∀ (R : Type) [CommRing R] [Finite R] [IsPrincipalIdealRing R]
+      (M : Type) [AddCommGroup M] [Module R M] [Module.Finite R M],
+      Nonempty ((M →ₗ[R] R) ≃ₗ[R] M)) := by
   sorry
 
 end OMA.S_mo_463508
