@@ -14,8 +14,9 @@ The conjecture formalised here is the first sentence of the `Conjecture` comment
 (Alexander Adamchuk): for every regular prime `p > 3` and every integer `k > 0`, the numerator of
 the Bernoulli number `B_{2 * p^k}` is divisible by `p^k`.
 
-The same comment states two further sentences, which are recorded here but are NOT part of `main`
-(a conjunction of claims is a weaker target than the sharpest single one):
+The same comment states two further sentences, which are the second and third part of `main`,
+for positive even `m` (for odd `m > 1` the numerator of `B_m` is `0`, which every `p^k` divides; this is
+the convention of `IsA122270` below):
 - for every regular prime `p > 3` and `k > 0`, `m = 2 * p^k` is the smallest index whose Bernoulli
   numerator is divisible by `p^k`;
 - for every regular prime `p > 3` and `k > 0`, every `m` whose Bernoulli numerator is divisible by
@@ -27,6 +28,9 @@ Conventions used below:
   convention for `B_1` is irrelevant for even indices;
 - the exponent `p ^ k` is computed in `ℕ`, so the index `2 * p ^ k` is a natural number;
 - divisibility is in `ℤ`, where `(bernoulli n).num` lives (the numerator of a rational).
+
+Corrected statement, following issue 199616: only the first of the three sentences of the conjecture was stated.
+`main` keeps it and adds the other two, for positive even indices.
 -/
 
 namespace OMA.S_oeis_a122270
@@ -46,8 +50,12 @@ def IsRegularPrime (p : ℕ) : Prop :=
   p.Prime ∧ ∀ k : ℕ, k ∈ Finset.Icc 2 (p - 3) → Even k → ¬ (p : ℤ) ∣ (bernoulli k).num
 
 theorem main :
-    ∀ p k : ℕ, IsRegularPrime p → 3 < p → 0 < k →
-      (p : ℤ) ^ k ∣ (bernoulli (2 * p ^ k)).num := by
+    (∀ p k : ℕ, IsRegularPrime p → 3 < p → 0 < k →
+      (p : ℤ) ^ k ∣ (bernoulli (2 * p ^ k)).num) ∧
+    (∀ p k m : ℕ, IsRegularPrime p → 3 < p → 0 < k → 0 < m → Even m →
+      (p : ℤ) ^ k ∣ (bernoulli m).num → 2 * p ^ k ≤ m) ∧
+    (∀ p k m : ℕ, IsRegularPrime p → 3 < p → 0 < k → 0 < m → Even m →
+      (p : ℤ) ^ k ∣ (bernoulli m).num → ∃ s : ℕ, 0 < s ∧ m = 2 * s * p ^ k) := by
   sorry
 
 end OMA.S_oeis_a122270
