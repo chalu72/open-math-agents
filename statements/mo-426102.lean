@@ -14,7 +14,14 @@ Answer to Q1: yes. The allowed pairs are the finite orbit of (0,1)
 under the standard A and B processes. The displayed ratio requires k ≠ 0.
 I read the question and its displayed comment on 2026-11-29 UTC.
 There was no accepted answer. The answer and contraction argument are this
-submission’s own. Q2, on existence and uniqueness of a limit point, is omitted.
+submission’s own.
+
+Added (second part of `main`): Q2. For every positive integer r there is exactly one point of ℝ × ℝ that lies
+in the closure of the set of orbit pairs with k ≠ 0 and |l/k - r| < ε for every ε > 0. (This reading of
+"limit point" includes the case where the point is itself an orbit pair, as for r = 1.)
+
+Supplemented statement, following issue 271414: Q2 of the source (existence and uniqueness of a limit point) was
+left out. `main` keeps Q1 and adds Q2.
 -/
 
 namespace OMA.S_mo_426102
@@ -26,12 +33,18 @@ noncomputable def bProcess (p : ℝ × ℝ) : ℝ × ℝ :=
   (p.2 - 1 / 2, p.1 + 1 / 2)
 
 theorem main :
-    ∀ r : ℕ, 0 < r → ∀ ε : ℝ, 0 < ε →
+    (∀ r : ℕ, 0 < r → ∀ ε : ℝ, 0 < ε →
       ∃ p : ℝ × ℝ,
         Relation.ReflTransGen
           (fun x y : ℝ × ℝ => y = aProcess x ∨ y = bProcess x)
           (0, 1) p ∧
-        p.1 ≠ 0 ∧ |p.2 / p.1 - (r : ℝ)| < ε := by
+        p.1 ≠ 0 ∧ |p.2 / p.1 - (r : ℝ)| < ε) ∧
+    (∀ r : ℕ, 0 < r → ∃! q : ℝ × ℝ, ∀ ε : ℝ, 0 < ε →
+      q ∈ closure {p : ℝ × ℝ |
+        Relation.ReflTransGen
+          (fun x y : ℝ × ℝ => y = aProcess x ∨ y = bProcess x)
+          (0, 1) p ∧
+        p.1 ≠ 0 ∧ |p.2 / p.1 - (r : ℝ)| < ε}) := by
   sorry
 
 end OMA.S_mo_426102
