@@ -19,7 +19,10 @@ second case I think it could be 1/2pi^2, realized by u(x,y)=cos(pi x)sin(pi y).'
 
 Stated here: the guess of the post for case ii), namely that the optimal (least) constant is
 `1 / (2 * π ^ 2)` and that it is realized by `cos (π x) * sin (π y)`.
-Cases i) and iii) of the post are not stated in this file.
+Cases i) and iii) are added as second and third part of `main`, in the same form, with the
+values and functions the problem page gives as the asker's guesses: `1 / π ^ 2` with `sin (π y)`,
+and `1 / (4 * π ^ 2)` with `sin (2 π y)`; case iii) is case ii) plus `u (0, y) = u (1, y)`
+(equality of the values on the vertical sides only).
 
 Reading choices.
 * Function class: instead of the Sobolev space `W^{1,2}` of the square, the functions are the
@@ -39,6 +42,9 @@ Reading choices.
 
 The dump of the page used (ending April 2024) shows no answer; later answers were not
 available. The post itself only presumes the value, it does not prove it.
+
+Supplemented statement: the earlier docstring said that cases i) and iii) of the post are not stated.
+`main` keeps case ii) and adds cases i) and iii) in the same form.
 -/
 
 open MeasureTheory
@@ -64,13 +70,38 @@ noncomputable def energy (u : ℝ × ℝ → ℝ) : ℝ :=
 noncomputable def extremal : ℝ × ℝ → ℝ :=
   fun p => Real.cos (Real.pi * p.1) * Real.sin (Real.pi * p.2)
 
-/-- The optimal constant in case ii) is `1 / (2 * π ^ 2)`, and it is realized by
-`cos (π x) * sin (π y)`. -/
+/-- Condition i) of the post for a `C^1` function: zero on the two horizontal sides of the
+unit square. -/
+def AdmissibleI (u : ℝ × ℝ → ℝ) : Prop :=
+  ContDiff ℝ 1 u ∧ ∀ x ∈ Set.Icc (0 : ℝ) 1, u (x, 0) = 0 ∧ u (x, 1) = 0
+
+/-- Condition iii) for a `C^1` function: condition ii) and equal values on the two vertical
+sides, `u (0, y) = u (1, y)` for `0 ≤ y ≤ 1`. -/
+def AdmissibleIII (u : ℝ × ℝ → ℝ) : Prop :=
+  Admissible u ∧ ∀ y ∈ Set.Icc (0 : ℝ) 1, u (0, y) = u (1, y)
+
+/-- The function `sin (π y)` proposed for case i). -/
+noncomputable def extremalI : ℝ × ℝ → ℝ := fun p => Real.sin (Real.pi * p.2)
+
+/-- The function `sin (2 π y)` proposed for case iii). -/
+noncomputable def extremalIII : ℝ × ℝ → ℝ := fun p => Real.sin (2 * Real.pi * p.2)
+
+/-- The optimal constant in case ii) is `1 / (2 * π ^ 2)`, realized by `cos (π x) * sin (π y)`
+(first part); in case i) it is `1 / π ^ 2`, realized by `sin (π y)` (second part); in case iii)
+it is `1 / (4 * π ^ 2)`, realized by `sin (2 π y)` (third part). -/
 theorem main :
-    IsLeast {C : ℝ | ∀ u : ℝ × ℝ → ℝ, Admissible u → sqNorm u ≤ C * energy u}
+    (IsLeast {C : ℝ | ∀ u : ℝ × ℝ → ℝ, Admissible u → sqNorm u ≤ C * energy u}
         (1 / (2 * Real.pi ^ 2)) ∧
       Admissible extremal ∧
-      sqNorm extremal = 1 / (2 * Real.pi ^ 2) * energy extremal := by
+      sqNorm extremal = 1 / (2 * Real.pi ^ 2) * energy extremal) ∧
+    (IsLeast {C : ℝ | ∀ u : ℝ × ℝ → ℝ, AdmissibleI u → sqNorm u ≤ C * energy u}
+        (1 / Real.pi ^ 2) ∧
+      AdmissibleI extremalI ∧
+      sqNorm extremalI = 1 / Real.pi ^ 2 * energy extremalI) ∧
+    (IsLeast {C : ℝ | ∀ u : ℝ × ℝ → ℝ, AdmissibleIII u → sqNorm u ≤ C * energy u}
+        (1 / (4 * Real.pi ^ 2)) ∧
+      AdmissibleIII extremalIII ∧
+      sqNorm extremalIII = 1 / (4 * Real.pi ^ 2) * energy extremalIII) := by
   sorry
 
 end OMA.S_mo_357028
