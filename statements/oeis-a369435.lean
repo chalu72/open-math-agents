@@ -11,9 +11,15 @@ Formula section of A369435 (the bracketed remark is by Peter Luschny, Apr 26 202
 
 Scope: the catalogue row also carries the heading of the comment section of the entry (The following
 formulae are conjectures:), which there introduces four other items (1)-(4) (a determinant, two
-recurrences, a Stirling number expansion). Those items are separate comments, are not part of the
-row text and are NOT stated here. Only the self-contained formula item quoted above is formalized,
-completely.
+recurrences, a Stirling number expansion). Those items are separate comments and are not part of the
+row text. They are added here as further parts of `main`, after the formula item quoted above:
+  (1) det(A(0..n, k..k+n)) = (Product_{i=1..n} i!)^2 for k >= 0 and n >= 0.
+  (2) A(n, k) = 1 + k * (Sum_{i=0..n-1} binomial(n, i) * A(i, k)) for n > 0, A(0, k) = 1.
+  (3) A(n, k) = (k+1)^n + k * (Sum_{i=0..n-2} binomial(n, i) * A(i, k) * ((k+1)^(n-i) - (k+1) * k^(n-1-i)))
+      for n > 1, A(n, k) = (k+1)^n for n < 2.
+  (4) With B(n, k) = (k!) * (Sum_{i=k..n} (i!) * S2(i, k) * S2(n+1, i+1)), S2 the Stirling numbers of the
+      second kind (`Nat.stirlingSecond`): (a) B(n, k) = Sum_{i=0..k} (-1)^(k-i) * binomial(k, i) * A(n, i)
+      for 0 <= k <= n; (b) e.g.f. of row n: exp(x) * (Sum_{k=0..n} B(n, k) * x^k / (k!)).
 
 Conventions:
 * `A n k` is n! times the coefficient of t^n in exp(t)/(1+k-k*exp(t)), a formal power series over ℚ
@@ -34,6 +40,9 @@ series handled with its pole) gives
     compared with DATA of A321189: identical for all 17 terms;
   A(n, n): 1, 2, 15, 292, 10845, 653406, 58018051, 7123041416, 1155276253305, 239189245299010, ...
     equal to (n+1)*a(n) for n < 20.
+
+Supplemented statement: the earlier docstring said that items (1)-(4) of the entry's comment section (the
+following formulae are conjectures) are not stated. `main` keeps the earlier claim and adds them.
 -/
 
 namespace OMA.S_oeis_a369435
@@ -49,8 +58,30 @@ noncomputable def a (n : ℕ) : ℚ :=
     (1 - 1 / ((n : LaurentSeries ℚ) - 1 / ((PowerSeries.exp ℚ - 1 : PowerSeries ℚ) : LaurentSeries ℚ)))
     (n : ℤ)
 
-/-- The conjecture: A(n, n) = (n + 1) * A321189(n) for n >= 0. -/
-theorem main : ∀ n : ℕ, A n n = ((n : ℚ) + 1) * a n := by
+/-- B(n, k) = k! * Sum_{i=k..n} i! * S2(i, k) * S2(n+1, i+1) of item (4) of the comment section
+(zero for k > n, where the sum is empty). -/
+noncomputable def B (n k : ℕ) : ℚ :=
+  (k.factorial : ℚ) * ∑ i ∈ Finset.Icc k n,
+    (i.factorial : ℚ) * (Nat.stirlingSecond i k : ℚ) * (Nat.stirlingSecond (n + 1) (i + 1) : ℚ)
+
+/-- The conjecture A(n, n) = (n + 1) * A321189(n) for n >= 0 (first part), and items (1)-(4) of the
+comment section: the determinant, the two recurrences with their initial values, (4a) for 0 <= k <= n and
+(4b) as an identity of formal power series (the e.g.f. of row n is the series with coefficients A(n, k)/k!). -/
+theorem main :
+    (∀ n : ℕ, A n n = ((n : ℚ) + 1) * a n) ∧
+    (∀ k n : ℕ, (Matrix.of fun i j : Fin (n + 1) => A (i : ℕ) (k + (j : ℕ))).det
+        = (∏ i ∈ Finset.Icc 1 n, (i.factorial : ℚ)) ^ 2) ∧
+    (∀ k : ℕ, A 0 k = 1 ∧ ∀ n : ℕ, 0 < n →
+        A n k = 1 + (k : ℚ) * ∑ i ∈ Finset.range n, (n.choose i : ℚ) * A i k) ∧
+    (∀ k n : ℕ, (n < 2 → A n k = ((k : ℚ) + 1) ^ n) ∧ (1 < n →
+        A n k = ((k : ℚ) + 1) ^ n + (k : ℚ) * ∑ i ∈ Finset.range (n - 1),
+          (n.choose i : ℚ) * A i k *
+            (((k : ℚ) + 1) ^ (n - i) - ((k : ℚ) + 1) * (k : ℚ) ^ (n - 1 - i)))) ∧
+    (∀ n k : ℕ, k ≤ n →
+        B n k = ∑ i ∈ Finset.range (k + 1), (-1 : ℚ) ^ (k - i) * (k.choose i : ℚ) * A n i) ∧
+    (∀ n : ℕ, PowerSeries.mk (fun k => A n k / (k.factorial : ℚ)) =
+        PowerSeries.exp ℚ * ∑ k ∈ Finset.range (n + 1),
+          PowerSeries.C (B n k / (k.factorial : ℚ)) * PowerSeries.X ^ k) := by
   sorry
 
 end OMA.S_oeis_a369435
