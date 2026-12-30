@@ -10,9 +10,10 @@ Formula section of A369580 (unsigned line, hence by the author of the entry, Tad
 Jan 26 2024):
   9*a(n) - a(n+1) = 2*A162326(n) (conjectured).
 
-This is the only conjecture of the row and it is stated completely. Not stated: the comment
-'It appears that a(n) for any n is divisible by 2^(A001511(n))', which is a separate sentence
-(a different observation in the comment section, not part of the catalogue row).
+This is the only conjecture of the row and it is stated completely. Added as second part of
+`main`: the comment 'It appears that a(n) for any n is divisible by 2^(A001511(n))', a separate
+observation in the comment section (A001511(n) = `padicValNat 2 n + 1`, the exponent of the
+highest power of 2 dividing 2n; stated as: a(n) is 2^(A001511(n)) times an integer, for n ≥ 1).
 
 Conventions:
 * `f` is the table of the name of A369580, with rational values because f(0,0) = 1/3:
@@ -35,6 +36,9 @@ b(0..21) = 1, 1, 3, 13, 71, 441, 2955, 20805, 151695, 1135345, 8671763, 67320573
 1251606057754605, 10416531069771111, 87029307323766681;
 compared with DATA: identical for all 22 terms of A369580 and all 22 terms of A162326.
 The identity was checked exactly for 1 ≤ n < 70.
+
+Supplemented statement, following the earlier docstring and a comment in issue 332157: the entry's observation
+that a(n) is divisible by 2^(A001511(n)) was not stated. `main` keeps the earlier identity and adds it.
 -/
 
 namespace OMA.S_oeis_a369580
@@ -56,8 +60,11 @@ def b : ℕ → ℚ
   | n + 2 => (2 * (-7 + 5 * ((n : ℚ) + 2)) * b (n + 1) + 9 * (2 - ((n : ℚ) + 2)) * b n) /
       ((n : ℚ) + 2)
 
-/-- The conjectured formula: 9*a(n) - a(n+1) = 2*A162326(n) for n ≥ 1. -/
-theorem main : ∀ n : ℕ, 1 ≤ n → 9 * a n - a (n + 1) = 2 * b n := by
+/-- The conjectured formula 9*a(n) - a(n+1) = 2*A162326(n) for n ≥ 1 (first part), and the observation of
+the comment section: for n ≥ 1, a(n) is an integer multiple of 2^(A001511(n)), A001511(n) = v₂(n) + 1. -/
+theorem main :
+    (∀ n : ℕ, 1 ≤ n → 9 * a n - a (n + 1) = 2 * b n) ∧
+    (∀ n : ℕ, 1 ≤ n → ∃ m : ℤ, a n = (2 : ℚ) ^ (padicValNat 2 n + 1) * (m : ℚ)) := by
   sorry
 
 end OMA.S_oeis_a369580
