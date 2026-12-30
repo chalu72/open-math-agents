@@ -13,14 +13,20 @@ patterns for the triangle `T(n,k)`, and observes in particular that `T(n,n)` see
 the pattern `2, 3, 2, 3, ...`.
 
 This file formalizes that observed pattern: for every `n ≥ 1`, `T(n,n) = 3` if `n` is even
-and `T(n,n) = 2` if `n` is odd. The other questions in the post (general formulas,
-asymptotics, the pattern of `T(n,n-1)`) are not formalized here.
+and `T(n,n) = 2` if `n` is odd (first part of `main`), and the second observed pattern of the
+post, 'T(n,n-1) appears to go 3,8,6,11,9,14,... (alternately +5 and -2)', read as: for every
+`n ≥ 2`, `T(n,n-1) = 3 * (n / 2)` if `n` is even and `3 * (n / 2) + 5` if `n` is odd (second
+part of `main`; `n / 2` is the floor). The other questions in the post (general formulas,
+asymptotics) are not formalized here.
 
 Translation choices.
 * A polynomial with coefficients `0` or `1` and degree at most `n` is determined by its set of
   exponents `S ⊆ {0, ..., n}`; it is `poly S = ∑_{i ∈ S} X^i` in `ℤ[X]`, and `T n k` counts
   the subsets `S` of `Finset.range (n + 1)` whose polynomial has thickness `k`.
 * `thickness p` is the largest absolute value of a coefficient of `p^2` (and `0` for `p = 0`).
+
+Supplemented statement: the earlier docstring said that the pattern of T(n,n-1) is not formalized.
+`main` keeps the pattern of T(n,n) and adds the pattern of T(n,n-1).
 -/
 
 namespace OMA.S_mo_464279
@@ -37,7 +43,9 @@ noncomputable def thickness (p : ℤ[X]) : ℕ := (p ^ 2).support.sup fun j => (
 noncomputable def T (n k : ℕ) : ℕ :=
   ((Finset.range (n + 1)).powerset.filter fun S => thickness (poly S) = k).card
 
-theorem main : ∀ n : ℕ, 1 ≤ n → T n n = if Even n then 3 else 2 := by
+theorem main :
+    (∀ n : ℕ, 1 ≤ n → T n n = if Even n then 3 else 2) ∧
+    (∀ n : ℕ, 2 ≤ n → T n (n - 1) = if Even n then 3 * (n / 2) else 3 * (n / 2) + 5) := by
   sorry
 
 end OMA.S_mo_464279
